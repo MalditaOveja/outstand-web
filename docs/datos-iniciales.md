@@ -29,6 +29,7 @@ Bloques globales: Menú, Pie, CTA de contacto, Cifras, Logos de clientes y Presu
 - **Conservación de los mensajes**: 12 meses provisionales.
 - **Textos legales**: de relleno, con los marcadores `{{titulares}}`, `{{correo}}`, `{{tabla_cookies}}` y `{{fecha_actualizacion}}`. Los titulares (nombre, NIF y domicilio) no se cargan: se introducen en el panel.
 - **Fotos**: las del modelo, provisionales. Se cambiarán desde el panel (fase 3).
+- **Lista de servicios de Inicio** («Marcas que permanecen en la memoria»): centrada y con el título en mayúsculas, como en el modelo aprobado (fase 2, parte 1; antes estaba alineada a la izquierda).
 - Como «Pop-up stores» ya viene en los datos iniciales, la prueba de la fase 3 (crear un subservicio desde el panel) se hará con otro nombre.
 
 ## Notas técnicas

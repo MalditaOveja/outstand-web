@@ -6,7 +6,7 @@ Documentación del proyecto (en el proyecto de Claude «purawebxpress»):
 - `claude/outstand-requisitos.md`: contexto, decisiones y pendientes.
 - `claude/outstand-especificacion-panel.md`: especificación técnica (v2, 27/11/2026).
 
-En este repositorio: `docs/fase1-parte1.md`, `docs/fase1-parte2.md` y `docs/fase1-parte3.md` (qué se construyó y por qué, con la lista de rutas de la API y las pantallas del panel) y `docs/datos-iniciales.md` (qué páginas trae la base de datos local).
+En este repositorio: `docs/fase1-parte1.md`, `docs/fase1-parte2.md`, `docs/fase1-parte3.md` y `docs/fase2-parte1.md` (qué se construyó y por qué, con la lista de rutas de la API y las pantallas del panel) y `docs/datos-iniciales.md` (qué páginas trae la base de datos local).
 
 ## Primera vez en un ordenador
 
@@ -22,7 +22,7 @@ npm run db:reset            # crea la base de datos local y carga los datos inic
 |---|---|
 | `npm run dev` | Solo la web, con recarga al instante: http://localhost:5173 (sin base de datos ni API). |
 | `npm run dev:cf` | Web **y** funciones de Cloudflare con la base de datos y el R2 locales: http://localhost:8788. **El panel, en http://localhost:8788/admin**. Para pararlo: Ctrl+C. |
-| `npm test` | Pruebas automáticas (esquema, datos iniciales, URL, funciones, catálogo, saneador, API del panel, permisos, cliente de la API y formularios del panel). |
+| `npm test` | Pruebas automáticas (esquema, datos iniciales, URL, funciones, catálogo, saneador, API del panel, permisos, cliente de la API, formularios del panel, colores y contraste, y los componentes de la web dibujados y arrancados en un navegador simulado). |
 | `npm run comprobar:dist` | Genera `dist/` y comprueba que la web pública no lleva el código del panel ni ningún secreto. |
 | `npm run verificar` | `npm test` y `npm run comprobar:dist` seguidos. |
 | `npm run db:reset` | Borra la base de datos y el R2 locales y los vuelve a crear con los datos iniciales. **Antes, para `dev:cf`.** |
@@ -46,13 +46,23 @@ src/admin/            el panel: se descarga aparte, con import() diferido
   api.js              cliente único de la API del panel
   formularios.js      formularios generados desde el catálogo
   pantallas/          una por pantalla
+src/site/             la web pública (la usan el build, el navegador y la vista previa del panel)
+  Sitio.jsx           cabecera, secciones de la página y pie
+  sections/<tipo>.jsx un componente por tipo de sección (los 19 del catálogo)
+  chrome/             cabecera, selector de idioma y pie
+  site.css            estilos públicos, todos bajo .os-site, con container queries
+src/entry-server.jsx  render(url, datos) → HTML, para el build (fase 4) y las pruebas
 src/shared/           JavaScript puro que usan la web, el panel, la API y el build
   schemas/            catálogo de secciones (campos, opciones y valores por defecto)
   validate.js         validación de todo lo que se guarda
   sanitize.js         saneador de HTML (el mismo en navegador, API y build)
+  theme.js            contraste WCAG y colores automáticos según el fondo
+  sitio.js            los datos de la web en una sola estructura y sus consultas
+  i18n.js, links.js, images.js   textos por idioma, enlaces por id, srcset y encuadre
 src/server/           solo para las funciones (no llega al navegador)
   admin/              rutas de la API del panel
-tests/                pruebas automáticas (se ejecutan en el mismo motor que Cloudflare)
+tests/                pruebas automáticas (en el mismo motor que Cloudflare)
+tests/web/            pruebas de los componentes de la web (navegador simulado)
 public/_routes.json   solo /api y /media pasan por las funciones; el resto es estático
 public/_redirects     /admin/* sirve el panel
 scripts/comprobar-dist.mjs   comprobación de dist/ (sin panel en la web pública, sin secretos)
@@ -64,6 +74,8 @@ scripts/comprobar-dist.mjs   comprobación de dist/ (sin panel en la web públic
 
 ## Estado
 
-Fase 1 terminada (solo local): base de datos, datos iniciales, API del panel (`/api/admin/*`) con las reglas de seguridad del §13.3 y **el esqueleto del panel en `/admin`** con todas las pantallas del §3. Lo que depende de fases posteriores aparece marcado como «Llega en la fase X». La web pública sigue siendo la página provisional «Hola» hasta la fase 2. Toda la web lleva `noindex` hasta el lanzamiento.
+Fase 1 terminada (solo local): base de datos, datos iniciales, API del panel (`/api/admin/*`) con las reglas de seguridad del §13.3 y **el esqueleto del panel en `/admin`** con todas las pantallas del §3.
+
+Fase 2, parte 1 (solo local): **el motor visual** (los 19 tipos de sección, cabecera y pie, colores automáticos, versión móvil) y **la vista previa a pantalla completa** del borrador en `/admin/vista-previa/es` (y `/admin/vista-previa/es/stands`, `/admin/vista-previa/es/retail`…). Lo que depende de fases posteriores aparece marcado como «Llega en la fase X». `http://localhost:8788/` sigue siendo la página provisional «Hola» hasta que el build genere la web (fase 4). Toda la web lleva `noindex` hasta el lanzamiento.
 
 Para abrir el panel en local: `npm run dev:cf` y http://localhost:8788/admin (se entra directamente con la identidad de desarrollo de `.dev.vars`).

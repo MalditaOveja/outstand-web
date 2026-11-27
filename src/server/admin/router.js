@@ -17,6 +17,7 @@ import * as mensajes from './mensajes.js'
 import * as actividad from './actividad.js'
 import * as blog from './blog.js'
 import * as medios from './medios.js'
+import * as vistaPrevia from './vista-previa.js'
 
 const PARAMETROS = {
   id: /^[a-z0-9_]{1,64}$/,
@@ -79,6 +80,7 @@ export const RUTAS = [
 
   ['GET', '/blog', blog.listar],
   ['GET', '/media', medios.listar],
+  ['GET', '/vista-previa', vistaPrevia.leer],
 
   ['GET', '/mensajes', mensajes.listar],
   ['PUT', '/mensajes/:id', mensajes.marcar],

@@ -15,7 +15,7 @@ import FormularioGuardable from '../componentes/FormularioGuardable.jsx'
 import { esquemaDe, tiposBiblioteca, GRUPOS_BIBLIOTECA } from '../../shared/schemas/index.js'
 import { camposPagina } from '../../shared/modelos.js'
 import { primerTexto, moverId } from '../formularios.js'
-import { rutaDe } from '../rutas.js'
+import { rutaDe, rutaVistaPrevia } from '../rutas.js'
 
 const TIPOS = { inicio: 'Inicio', servicio: 'Servicio', subservicio: 'Subservicio', pagina: 'Página libre', trabajo: 'Trabajo' }
 const CLAVES_AJUSTES = ['internal_name', 'title', 'slug', 'header_style', 'visible', 'show_in_lists', 'seo', 'meta']
@@ -61,7 +61,9 @@ export default function EditorPagina({ params }) {
         )}
         acciones={(
           <>
-            <button type="button" className="op-boton" disabled title="Llega en la fase 2">Vista previa a pantalla completa · fase 2</button>
+            <a className="op-boton" href={rutaVistaPrevia(pagina.path?.[idioma] ?? pagina.path?.es ?? '/')} target="_blank" rel="noopener">
+              Vista previa a pantalla completa<span className="op-oculto"> (se abre en otra pestaña)</span>
+            </a>
             <button type="button" className="op-boton" disabled title="Llega en la fase 4">Descartar cambios de esta página · fase 4</button>
           </>
         )}

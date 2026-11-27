@@ -1,5 +1,5 @@
-// Pantallas pequeñas: no encontrada, vista previa (fase 2) y sin acceso.
-import { Cabecera, Enlace, Hueco } from '../componentes/comun.jsx'
+// Pantallas pequeñas: no encontrada y sin acceso. (La vista previa está en VistaPrevia.jsx.)
+import { Cabecera, Enlace } from '../componentes/comun.jsx'
 
 export function NoEncontrada({ modulo }) {
   return (
@@ -9,17 +9,6 @@ export function NoEncontrada({ modulo }) {
         <p>{modulo ? `Esta pantalla solo existe con el módulo «${modulo}» activado (Ajustes → Módulos).` : 'Esta pantalla del panel no existe.'}</p>
         <p><Enlace a="/admin">Volver al inicio del panel</Enlace></p>
       </div>
-    </>
-  )
-}
-
-export function VistaPrevia({ params }) {
-  return (
-    <>
-      <Cabecera titulo="Vista previa" descripcion={params?.ruta ? `/${params.ruta}` : null} />
-      <Hueco fase={2} titulo="Vista previa a pantalla completa">
-        <p>Aquí se verá el borrador con los mismos componentes que la web pública, con la banda «Vista previa del borrador · no es la web pública», en escritorio, tableta o móvil.</p>
-      </Hueco>
     </>
   )
 }

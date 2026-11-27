@@ -76,7 +76,7 @@ function alcanzables(pagina) {
 }
 
 // Marcas que solo tiene el código del panel (src/admin/).
-const MARCAS_PANEL = ['/api/admin', 'X-Outstand-Panel', 'Cambios sin publicar', 'op-panel', 'Idioma de edición']
+const MARCAS_PANEL = ['/api/admin', 'X-Outstand-Panel', 'Cambios sin publicar', 'op-panel', 'Idioma de edición', 'Vista previa del borrador']
 const conMarcas = (f) => {
   const ruta = join(DIST, f)
   if (!existsSync(ruta) || !TEXTO.test(f)) return []

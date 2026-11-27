@@ -1,4 +1,6 @@
-/* Colores de los tokens DTCG de Outstand (claude/outstand-tokens.colors.dtcg.json) */
+/* Página provisional «Hola» (fase 0) de la web pública, hasta que el build
+   genere la web completa en la fase 4. Los estilos de la web de verdad están en
+   src/site/site.css (todos bajo .os-site). */
 :root {
   --c-fondo: #F9FCF6;
   --c-texto: #171915;

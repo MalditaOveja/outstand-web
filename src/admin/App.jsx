@@ -30,7 +30,8 @@ import Newsletter from './pantallas/Newsletter.jsx'
 import Mensajes from './pantallas/Mensajes.jsx'
 import Ajustes from './pantallas/Ajustes.jsx'
 import Seguridad from './pantallas/Seguridad.jsx'
-import { NoEncontrada, VistaPrevia, SinAcceso } from './pantallas/Varias.jsx'
+import { NoEncontrada, SinAcceso } from './pantallas/Varias.jsx'
+import VistaPrevia from './pantallas/VistaPrevia.jsx'
 
 const PANTALLA = {
   inicio: Inicio, paginas: Paginas, editor: EditorPagina, bloques: Bloques, bloque: EditorBloque, menu_pie: MenuPie,
@@ -149,6 +150,15 @@ function App() {
       <div className="op-panel op-panel--arranque">
         <AvisoError error={arranque.error} alReintentar={arrancar} />
       </div>
+    )
+  }
+
+  // La vista previa a pantalla completa va sin el menú ni la barra del panel (§8.2).
+  if (ruta.pantalla === 'vista_previa') {
+    return (
+      <ContextoPanel.Provider value={contexto}>
+        <VistaPrevia params={ruta.params} />
+      </ContextoPanel.Provider>
     )
   }
 

@@ -68,7 +68,8 @@ export const PAGINAS = [
       } },
       { bloque: BLQ.cifras },
       { bloque: BLQ.cta },
-      { type: 'lista_enlaces', design: { tamano: 'grande', flecha: true, alineacion: 'izquierda' }, content: {
+      // Como el modelo aprobado: centrada y el título en mayúsculas (fase 2).
+      { type: 'lista_enlaces', design: { tamano: 'grande', flecha: true, mayusculas: true }, content: {
         titulo: es('Marcas que permanecen en la memoria.'),
         introduccion: es('Concepto, diseño y producción para que las marcas no solo estén presentes, sino que destaquen.'),
         origen: 'manual',

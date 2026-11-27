@@ -110,3 +110,36 @@ export function pantallaDelMenu(pantalla) {
   if (pantalla === 'bloque') return 'bloques'
   return pantalla
 }
+
+// ── Vista previa a pantalla completa (§8.2) ──────────────────────────
+const IDIOMAS_VISTA = ['es', 'en', 'ca']
+export const BASE_VISTA_PREVIA = `${BASE}/vista-previa`
+
+/**
+ * Qué página de la web enseña la vista previa: 'es/stands' → { idioma: 'es', ruta: '/stands' };
+ * 'en' → { idioma: 'en', ruta: '/en' }; '' → inicio en español.
+ * @param {string} resto  lo que va después de /admin/vista-previa/
+ */
+export function leerRutaVistaPrevia(resto = '') {
+  const partes = String(resto ?? '').split('/').filter(Boolean).map((p) => {
+    try { return decodeURIComponent(p) } catch { return p }
+  })
+  const idioma = IDIOMAS_VISTA.includes(partes[0]) ? partes.shift() : 'es'
+  const camino = partes.join('/')
+  const prefijo = idioma === 'es' ? '' : `/${idioma}`
+  return { idioma, ruta: camino ? `${prefijo}/${camino}` : (prefijo || '/') }
+}
+
+/**
+ * Dirección de la vista previa para una dirección de la web:
+ * '/stands' → '/admin/vista-previa/es/stands'; '/en/stands' → '/admin/vista-previa/en/stands'.
+ * Conserva el #ancla.
+ */
+export function rutaVistaPrevia(ruta = '/') {
+  const [camino, ancla] = String(ruta ?? '/').split('#')
+  const limpio = `/${camino.split('?')[0]}`.replace(/\/{2,}/g, '/').replace(/\/+$/, '')
+  const partes = limpio.split('/').filter(Boolean)
+  const idioma = IDIOMAS_VISTA.includes(partes[0]) && partes[0] !== 'es' ? partes.shift() : 'es'
+  const destino = [BASE_VISTA_PREVIA, idioma, ...partes].join('/')
+  return ancla ? `${destino}#${ancla}` : destino
+}

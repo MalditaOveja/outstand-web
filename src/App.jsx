@@ -1,5 +1,8 @@
-// Fase 0: página provisional para comprobar que git push → Cloudflare Pages funciona.
-// Se sustituye entera en la fase 2.
+// Página provisional «Hola» (fase 0). La web pública completa la genera el
+// build a partir de lo publicado (fase 4); hasta entonces, dist/index.html sin
+// datos enseña esto. La web de verdad está en src/site/Sitio.jsx.
+import './hola.css'
+
 export default function App() {
   return (
     <main className="hola">

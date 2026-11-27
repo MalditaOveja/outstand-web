@@ -326,3 +326,22 @@ textarea.op-entrada { resize: vertical; line-height: 1.5; }
 @media (max-width: 520px) {
   .op-color { flex-direction: column; }
 }
+
+/* ── Fase 2: vista previa a pantalla completa (§8.2) ─────────────── */
+.op-oculto { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.op-vista-previa { min-height: 100vh; }
+body:has(.op-vista-previa) { margin: 0; background: #F9FCF6; }
+.op-banda-previa {
+  position: sticky; top: 0; z-index: 1000;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+  padding: 8px 16px; background: #FFE9E3; color: #171915; border-bottom: 2px solid #CE4B25;
+  font-family: 'TikTok Sans Variable', system-ui, sans-serif; font-size: 14px; line-height: 1.3;
+}
+.op-banda-previa p { margin: 0; }
+.op-banda-previa__texto { flex: 1 1 auto; }
+.op-banda-previa__aviso { flex: 1 1 100%; order: 10; font-weight: 600; color: #922600; }
+.op-banda-previa__idiomas { display: flex; gap: 4px; }
+.op-banda-previa__idiomas a { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 36px; padding: 0 8px; border: 1px solid #171915; border-radius: 999px; color: #171915; text-decoration: none; font-weight: 600; }
+.op-banda-previa__idiomas a[aria-current='true'] { background: #171915; color: #FFFFFF; }
+.op-banda-previa__boton { min-height: 36px; }
+.op-banda-previa :focus-visible { outline: 3px solid #171915; outline-offset: 2px; }
