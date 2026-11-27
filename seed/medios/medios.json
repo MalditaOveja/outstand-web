@@ -1,0 +1,500 @@
+[
+  {
+    "id": "801726a284be492b490e91d5ae792a80",
+    "nombre": "logos-clientes",
+    "title": "Logos de clientes",
+    "alt": {
+      "es": "Viladecans, Kuan Um!, McCann Worldgroup, DWS, Switzerland, IDEAL Centre d'Arts Digitals, Blanc!"
+    },
+    "width": 2677,
+    "height": 175,
+    "dominant_color": "#e3e3e3",
+    "variants": [
+      {
+        "w": 480,
+        "file": "logos-clientes/480.webp",
+        "key": "media/801726a284be492b490e91d5ae792a80/480.webp",
+        "bytes": 2202
+      },
+      {
+        "w": 960,
+        "file": "logos-clientes/960.webp",
+        "key": "media/801726a284be492b490e91d5ae792a80/960.webp",
+        "bytes": 5332
+      },
+      {
+        "w": 1440,
+        "file": "logos-clientes/1440.webp",
+        "key": "media/801726a284be492b490e91d5ae792a80/1440.webp",
+        "bytes": 8480
+      },
+      {
+        "w": 2048,
+        "file": "logos-clientes/2048.webp",
+        "key": "media/801726a284be492b490e91d5ae792a80/2048.webp",
+        "bytes": 13244
+      }
+    ],
+    "decorativa": false
+  },
+  {
+    "id": "76b19bcdf145ee1d6d0a95d86c81ddce",
+    "nombre": "stand-oasis-climatico",
+    "title": "Stand «oasis climático»",
+    "alt": {
+      "es": "Stand «oasis climático» con paneles de madera y jardín vertical"
+    },
+    "width": 1600,
+    "height": 1067,
+    "dominant_color": "#a29e94",
+    "variants": [
+      {
+        "w": 480,
+        "file": "stand-oasis-climatico/480.webp",
+        "key": "media/76b19bcdf145ee1d6d0a95d86c81ddce/480.webp",
+        "bytes": 17392
+      },
+      {
+        "w": 960,
+        "file": "stand-oasis-climatico/960.webp",
+        "key": "media/76b19bcdf145ee1d6d0a95d86c81ddce/960.webp",
+        "bytes": 51452
+      },
+      {
+        "w": 1440,
+        "file": "stand-oasis-climatico/1440.webp",
+        "key": "media/76b19bcdf145ee1d6d0a95d86c81ddce/1440.webp",
+        "bytes": 91766
+      },
+      {
+        "w": 1600,
+        "file": "stand-oasis-climatico/1600.webp",
+        "key": "media/76b19bcdf145ee1d6d0a95d86c81ddce/1600.webp",
+        "bytes": 110792
+      }
+    ],
+    "decorativa": false
+  },
+  {
+    "id": "9d5578b05c88608c1ec5676796ec25c7",
+    "nombre": "instalacion-luz",
+    "title": "Instalación de luz",
+    "alt": {
+      "es": "Visitante ante una instalación de luz amarilla y neones de colores"
+    },
+    "width": 987,
+    "height": 1481,
+    "dominant_color": "#7d6618",
+    "variants": [
+      {
+        "w": 480,
+        "file": "instalacion-luz/480.webp",
+        "key": "media/9d5578b05c88608c1ec5676796ec25c7/480.webp",
+        "bytes": 17638
+      },
+      {
+        "w": 960,
+        "file": "instalacion-luz/960.webp",
+        "key": "media/9d5578b05c88608c1ec5676796ec25c7/960.webp",
+        "bytes": 41070
+      },
+      {
+        "w": 987,
+        "file": "instalacion-luz/987.webp",
+        "key": "media/9d5578b05c88608c1ec5676796ec25c7/987.webp",
+        "bytes": 43190
+      }
+    ],
+    "decorativa": false
+  },
+  {
+    "id": "88e9355cafa686d1fb17c7f26d5fe127",
+    "nombre": "bici-necesito-suiza",
+    "title": "Bicicleta #NecesitoSuiza",
+    "alt": {
+      "es": "Bicicleta publicitaria #NecesitoSuiza frente al Guggenheim de Bilbao"
+    },
+    "width": 1600,
+    "height": 1067,
+    "dominant_color": "#a9a7aa",
+    "variants": [
+      {
+        "w": 480,
+        "file": "bici-necesito-suiza/480.webp",
+        "key": "media/88e9355cafa686d1fb17c7f26d5fe127/480.webp",
+        "bytes": 21272
+      },
+      {
+        "w": 960,
+        "file": "bici-necesito-suiza/960.webp",
+        "key": "media/88e9355cafa686d1fb17c7f26d5fe127/960.webp",
+        "bytes": 53810
+      },
+      {
+        "w": 1440,
+        "file": "bici-necesito-suiza/1440.webp",
+        "key": "media/88e9355cafa686d1fb17c7f26d5fe127/1440.webp",
+        "bytes": 85950
+      },
+      {
+        "w": 1600,
+        "file": "bici-necesito-suiza/1600.webp",
+        "key": "media/88e9355cafa686d1fb17c7f26d5fe127/1600.webp",
+        "bytes": 99706
+      }
+    ],
+    "decorativa": false
+  },
+  {
+    "id": "79cb00e80f65a00d0e636941d97783d0",
+    "nombre": "stand-natura-sens",
+    "title": "Stand Natura Sens",
+    "alt": {
+      "es": "Stand Natura Sens"
+    },
+    "width": 1402,
+    "height": 1122,
+    "dominant_color": "#483b28",
+    "variants": [
+      {
+        "w": 480,
+        "file": "stand-natura-sens/480.webp",
+        "key": "media/79cb00e80f65a00d0e636941d97783d0/480.webp",
+        "bytes": 33684
+      },
+      {
+        "w": 960,
+        "file": "stand-natura-sens/960.webp",
+        "key": "media/79cb00e80f65a00d0e636941d97783d0/960.webp",
+        "bytes": 101046
+      },
+      {
+        "w": 1402,
+        "file": "stand-natura-sens/1402.webp",
+        "key": "media/79cb00e80f65a00d0e636941d97783d0/1402.webp",
+        "bytes": 172482
+      }
+    ],
+    "decorativa": false
+  },
+  {
+    "id": "77fc545bb23deabd1e3ae27e73b919e9",
+    "nombre": "stand-lumina",
+    "title": "Stand Lumina",
+    "alt": {
+      "es": "Stand Lumina"
+    },
+    "width": 1402,
+    "height": 1122,
+    "dominant_color": "#3a2b1e",
+    "variants": [
+      {
+        "w": 480,
+        "file": "stand-lumina/480.webp",
+        "key": "media/77fc545bb23deabd1e3ae27e73b919e9/480.webp",
+        "bytes": 26270
+      },
+      {
+        "w": 960,
+        "file": "stand-lumina/960.webp",
+        "key": "media/77fc545bb23deabd1e3ae27e73b919e9/960.webp",
+        "bytes": 71178
+      },
+      {
+        "w": 1402,
+        "file": "stand-lumina/1402.webp",
+        "key": "media/77fc545bb23deabd1e3ae27e73b919e9/1402.webp",
+        "bytes": 122666
+      }
+    ],
+    "decorativa": false
+  },
+  {
+    "id": "c7b72f52869a30cce5b3605f00b7164d",
+    "nombre": "retail-datafono",
+    "title": "Retail · datáfono",
+    "alt": {},
+    "width": 1600,
+    "height": 1067,
+    "dominant_color": "#a16714",
+    "variants": [
+      {
+        "w": 480,
+        "file": "retail-datafono/480.webp",
+        "key": "media/c7b72f52869a30cce5b3605f00b7164d/480.webp",
+        "bytes": 5040
+      },
+      {
+        "w": 960,
+        "file": "retail-datafono/960.webp",
+        "key": "media/c7b72f52869a30cce5b3605f00b7164d/960.webp",
+        "bytes": 13310
+      },
+      {
+        "w": 1440,
+        "file": "retail-datafono/1440.webp",
+        "key": "media/c7b72f52869a30cce5b3605f00b7164d/1440.webp",
+        "bytes": 23618
+      },
+      {
+        "w": 1600,
+        "file": "retail-datafono/1600.webp",
+        "key": "media/c7b72f52869a30cce5b3605f00b7164d/1600.webp",
+        "bytes": 27860
+      }
+    ],
+    "decorativa": true
+  },
+  {
+    "id": "a6d6300b0890e56aa900874b30610f36",
+    "nombre": "retail-tienda-ropa",
+    "title": "Retail · tienda de ropa",
+    "alt": {},
+    "width": 1600,
+    "height": 1068,
+    "dominant_color": "#2a2323",
+    "variants": [
+      {
+        "w": 480,
+        "file": "retail-tienda-ropa/480.webp",
+        "key": "media/a6d6300b0890e56aa900874b30610f36/480.webp",
+        "bytes": 16590
+      },
+      {
+        "w": 960,
+        "file": "retail-tienda-ropa/960.webp",
+        "key": "media/a6d6300b0890e56aa900874b30610f36/960.webp",
+        "bytes": 42148
+      },
+      {
+        "w": 1440,
+        "file": "retail-tienda-ropa/1440.webp",
+        "key": "media/a6d6300b0890e56aa900874b30610f36/1440.webp",
+        "bytes": 71498
+      },
+      {
+        "w": 1600,
+        "file": "retail-tienda-ropa/1600.webp",
+        "key": "media/a6d6300b0890e56aa900874b30610f36/1600.webp",
+        "bytes": 82782
+      }
+    ],
+    "decorativa": true
+  },
+  {
+    "id": "04c93c026af160abcf373f61926720ed",
+    "nombre": "retail-tienda-ocre",
+    "title": "Retail · tienda ocre",
+    "alt": {},
+    "width": 987,
+    "height": 1480,
+    "dominant_color": "#3b2819",
+    "variants": [
+      {
+        "w": 480,
+        "file": "retail-tienda-ocre/480.webp",
+        "key": "media/04c93c026af160abcf373f61926720ed/480.webp",
+        "bytes": 21200
+      },
+      {
+        "w": 960,
+        "file": "retail-tienda-ocre/960.webp",
+        "key": "media/04c93c026af160abcf373f61926720ed/960.webp",
+        "bytes": 50756
+      },
+      {
+        "w": 987,
+        "file": "retail-tienda-ocre/987.webp",
+        "key": "media/04c93c026af160abcf373f61926720ed/987.webp",
+        "bytes": 54506
+      }
+    ],
+    "decorativa": true
+  },
+  {
+    "id": "7ba6cf3163e6430ff508b5801c9ffd5d",
+    "nombre": "retail-supermercado",
+    "title": "Retail · pop-up supermercado",
+    "alt": {},
+    "width": 1600,
+    "height": 1067,
+    "dominant_color": "#492113",
+    "variants": [
+      {
+        "w": 480,
+        "file": "retail-supermercado/480.webp",
+        "key": "media/7ba6cf3163e6430ff508b5801c9ffd5d/480.webp",
+        "bytes": 17838
+      },
+      {
+        "w": 960,
+        "file": "retail-supermercado/960.webp",
+        "key": "media/7ba6cf3163e6430ff508b5801c9ffd5d/960.webp",
+        "bytes": 45816
+      },
+      {
+        "w": 1440,
+        "file": "retail-supermercado/1440.webp",
+        "key": "media/7ba6cf3163e6430ff508b5801c9ffd5d/1440.webp",
+        "bytes": 75718
+      },
+      {
+        "w": 1600,
+        "file": "retail-supermercado/1600.webp",
+        "key": "media/7ba6cf3163e6430ff508b5801c9ffd5d/1600.webp",
+        "bytes": 89868
+      }
+    ],
+    "decorativa": true
+  },
+  {
+    "id": "10ca884bd62a2e1297f925a35e7be3b7",
+    "nombre": "retail-arco-rojo",
+    "title": "Retail · arco rojo",
+    "alt": {},
+    "width": 987,
+    "height": 1480,
+    "dominant_color": "#4b1821",
+    "variants": [
+      {
+        "w": 480,
+        "file": "retail-arco-rojo/480.webp",
+        "key": "media/10ca884bd62a2e1297f925a35e7be3b7/480.webp",
+        "bytes": 22810
+      },
+      {
+        "w": 960,
+        "file": "retail-arco-rojo/960.webp",
+        "key": "media/10ca884bd62a2e1297f925a35e7be3b7/960.webp",
+        "bytes": 54212
+      },
+      {
+        "w": 987,
+        "file": "retail-arco-rojo/987.webp",
+        "key": "media/10ca884bd62a2e1297f925a35e7be3b7/987.webp",
+        "bytes": 58768
+      }
+    ],
+    "decorativa": true
+  },
+  {
+    "id": "0326e45d830b8cb1cd59525ba4fdd679",
+    "nombre": "retail-popup-terraza",
+    "title": "Retail · pop-up en la calle",
+    "alt": {},
+    "width": 987,
+    "height": 1481,
+    "dominant_color": "#645b4f",
+    "variants": [
+      {
+        "w": 480,
+        "file": "retail-popup-terraza/480.webp",
+        "key": "media/0326e45d830b8cb1cd59525ba4fdd679/480.webp",
+        "bytes": 38554
+      },
+      {
+        "w": 960,
+        "file": "retail-popup-terraza/960.webp",
+        "key": "media/0326e45d830b8cb1cd59525ba4fdd679/960.webp",
+        "bytes": 130856
+      },
+      {
+        "w": 987,
+        "file": "retail-popup-terraza/987.webp",
+        "key": "media/0326e45d830b8cb1cd59525ba4fdd679/987.webp",
+        "bytes": 142952
+      }
+    ],
+    "decorativa": true
+  },
+  {
+    "id": "16ec6d150a7b9fde69f298c1eeefa6d1",
+    "nombre": "logo-lima",
+    "title": "Logo Outstand lima (fondos oscuros)",
+    "alt": {
+      "es": "OUTSTAND"
+    },
+    "width": 1800,
+    "height": 357,
+    "dominant_color": "#99ff00",
+    "variants": [
+      {
+        "w": 480,
+        "file": "logo-lima/480.webp",
+        "key": "media/16ec6d150a7b9fde69f298c1eeefa6d1/480.webp",
+        "bytes": 28398
+      },
+      {
+        "w": 960,
+        "file": "logo-lima/960.webp",
+        "key": "media/16ec6d150a7b9fde69f298c1eeefa6d1/960.webp",
+        "bytes": 82136
+      },
+      {
+        "w": 1440,
+        "file": "logo-lima/1440.webp",
+        "key": "media/16ec6d150a7b9fde69f298c1eeefa6d1/1440.webp",
+        "bytes": 158386
+      },
+      {
+        "w": 1800,
+        "file": "logo-lima/1800.webp",
+        "key": "media/16ec6d150a7b9fde69f298c1eeefa6d1/1800.webp",
+        "bytes": 212182
+      }
+    ],
+    "decorativa": false
+  },
+  {
+    "id": "fb28a3f0168720a4d20c93639a9ba5ac",
+    "nombre": "logo-naranja",
+    "title": "Logo Outstand naranja (cabecera clara)",
+    "alt": {
+      "es": "OUTSTAND"
+    },
+    "width": 600,
+    "height": 119,
+    "dominant_color": "#ff6b41",
+    "variants": [
+      {
+        "w": 480,
+        "file": "logo-naranja/480.webp",
+        "key": "media/fb28a3f0168720a4d20c93639a9ba5ac/480.webp",
+        "bytes": 30844
+      },
+      {
+        "w": 600,
+        "file": "logo-naranja/600.webp",
+        "key": "media/fb28a3f0168720a4d20c93639a9ba5ac/600.webp",
+        "bytes": 40910
+      }
+    ],
+    "decorativa": false
+  },
+  {
+    "id": "a5d8ad627e0242e8a9b6320479b42332",
+    "nombre": "logo-gris",
+    "title": "Logo Outstand gris (pie)",
+    "alt": {
+      "es": "OUTSTAND"
+    },
+    "width": 800,
+    "height": 159,
+    "dominant_color": "#b9b9bb",
+    "variants": [
+      {
+        "w": 480,
+        "file": "logo-gris/480.webp",
+        "key": "media/a5d8ad627e0242e8a9b6320479b42332/480.webp",
+        "bytes": 29640
+      },
+      {
+        "w": 800,
+        "file": "logo-gris/800.webp",
+        "key": "media/a5d8ad627e0242e8a9b6320479b42332/800.webp",
+        "bytes": 62544
+      }
+    ],
+    "decorativa": false
+  }
+]

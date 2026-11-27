@@ -1,0 +1,19 @@
+# Variables para trabajar EN LOCAL (especificación §13.3, regla 10, y §13.5).
+#
+# Cómo se usa:
+#   1. Copia este archivo y llama a la copia .dev.vars (sin «.example»).
+#   2. Rellena DEV_ADMIN_EMAIL con tu correo (o deja el de ejemplo).
+#   .dev.vars NUNCA se sube a git (está en .gitignore).
+#
+# Aquí no hay ninguna contraseña real: las claves de Turnstile, Resend, etc.
+# se añadirán en fases posteriores, cuando hagan falta.
+
+# Entorno. En local siempre «local». En pruebas y producción lo pone
+# Cloudflare («pruebas» o «produccion»).
+ENVIRONMENT=local
+
+# Identidad de desarrollo para entrar al panel en localhost sin Cloudflare Access.
+# Solo funciona con ENVIRONMENT=local y en localhost / 127.0.0.1.
+# Tiene que estar también en la tabla «admins» (npm run db:reset lo añade solo).
+DEV_ADMIN_EMAIL=dev@outstand.local
+DEV_ADMIN_NAME=Desarrollo
