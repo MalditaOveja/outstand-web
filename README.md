@@ -45,6 +45,8 @@ admin.html            página del panel (/admin), con noindex
 src/admin/            el panel: se descarga aparte, con import() diferido
   api.js              cliente único de la API del panel
   formularios.js      formularios generados desde el catálogo
+  vista-en-vivo.js    el sitio con lo que hay en pantalla (vista previa en vivo)
+  componentes/VistaEnVivo.jsx   la web dentro del panel: 1440 · 820 · 390, idioma y clic para elegir
   pantallas/          una por pantalla
 src/site/             la web pública (la usan el build, el navegador y la vista previa del panel)
   Sitio.jsx           cabecera, secciones de la página y pie
@@ -62,7 +64,7 @@ src/shared/           JavaScript puro que usan la web, el panel, la API y el bui
 src/server/           solo para las funciones (no llega al navegador)
   admin/              rutas de la API del panel
 tests/                pruebas automáticas (en el mismo motor que Cloudflare)
-tests/web/            pruebas de los componentes de la web (navegador simulado)
+tests/web/            pruebas de la web, de la vista previa en vivo y de los estilos (navegador simulado)
 public/_routes.json   solo /api y /media pasan por las funciones; el resto es estático
 public/_redirects     /admin/* sirve el panel
 scripts/comprobar-dist.mjs   comprobación de dist/ (sin panel en la web pública, sin secretos)
@@ -77,5 +79,7 @@ scripts/comprobar-dist.mjs   comprobación de dist/ (sin panel en la web públic
 Fase 1 terminada (solo local): base de datos, datos iniciales, API del panel (`/api/admin/*`) con las reglas de seguridad del §13.3 y **el esqueleto del panel en `/admin`** con todas las pantallas del §3.
 
 Fase 2, parte 1 (solo local): **el motor visual** (los 19 tipos de sección, cabecera y pie, colores automáticos, versión móvil) y **la vista previa a pantalla completa** del borrador en `/admin/vista-previa/es` (y `/admin/vista-previa/es/stands`, `/admin/vista-previa/es/retail`…). Lo que depende de fases posteriores aparece marcado como «Llega en la fase X». `http://localhost:8788/` sigue siendo la página provisional «Hola» hasta que el build genere la web (fase 4). Toda la web lleva `noindex` hasta el lanzamiento.
+
+Fase 2, parte 2 (solo local): **la vista previa en vivo dentro del editor** (columna derecha del editor de página y de Bloques globales): Escritorio 1440 · Tableta 820 · Móvil 390, ES · EN · CA, cambia mientras se escribe sin esperar a guardar y un clic en una sección la elige en el formulario. En el móvil, con el botón «Ver la vista previa». Detalle en `docs/fase2-parte2.md`.
 
 Para abrir el panel en local: `npm run dev:cf` y http://localhost:8788/admin (se entra directamente con la identidad de desarrollo de `.dev.vars`).

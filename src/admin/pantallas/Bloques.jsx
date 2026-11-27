@@ -1,11 +1,15 @@
 // Bloques globales (§3.6) y Menú y pie (§3.7).
-import { useCallback, useEffect, useState } from 'react'
+// Al editar un bloque: el mismo formulario que una sección y la vista previa en
+// vivo, con el bloque en una página donde se usa (o en una página de ejemplo).
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { usePanel } from '../contexto.js'
 import {
   Cabecera, Cargando, ErrorCarga, Enlace, Insignia, Hueco, Panel, Confirmar, AvisoError, Hecho, Vacio,
   useCarga, useAccion, useReferencias,
 } from '../componentes/comun.jsx'
 import EditorSeccion from '../componentes/EditorSeccion.jsx'
+import VistaEnVivo, { useVistaMovil, BotonVerVista, ColumnaVista, anchoSegunPantalla } from '../componentes/VistaEnVivo.jsx'
+import { sitioConBloque, conPaginaDeEjemplo, paginasParaBloque, marcasDeBloque } from '../vista-en-vivo.js'
 import { esquemaDe } from '../../shared/schemas/index.js'
 import { rutaDe } from '../rutas.js'
 
@@ -70,8 +74,11 @@ export function Bloques() {
 export function EditorBloque({ params }) {
   const { registrarSalida } = usePanel()
   const carga = useCarga(`/bloques/${params.id}`)
+  const previa = useCarga('/vista-previa')
   const refs = useReferencias()
   const [sucio, setSucio] = useState(false)
+  const [borrador, setBorrador] = useState(null)
+  const vista = useVistaMovil()
   const [nombre, setNombre] = useState('')
   const alCambiarEstado = useCallback((v) => setSucio(v), [])
   const bloque = carga.datos?.bloque
@@ -109,17 +116,62 @@ export function EditorBloque({ params }) {
               rutaGuardar={`/bloques/${bloque.id}`}
               referencias={refs.referencias}
               alCambiarEstado={alCambiarEstado}
+              alCambiarBorrador={setBorrador}
               alRecargar={carga.recargar}
               alGuardar={(r) => carga.setDatos({ ok: true, bloque: r.bloque })}
               extra={{ sucio: nombreSucio, valores: nombreSucio && nombre.trim() ? { name: nombre.trim() } : {}, descartar: () => setNombre(bloque.name) }}
             />
           ) : <AvisoError error={{ tipo: 'servidor', message: `Tipo de bloque desconocido: ${bloque.type}` }} />}
+          <BotonVerVista vista={vista} controla="op-vista-bloque" />
         </section>
-        <aside className="op-editor__vista" aria-label="Vista previa">
-          <Hueco fase={2} titulo="Vista previa en vivo" />
-        </aside>
+        <ColumnaVista vista={vista} id="op-vista-bloque">
+          <VistaDelBloque bloque={bloque} borrador={borrador} previa={previa} vista={vista} />
+        </ColumnaVista>
       </div>
     </>
+  )
+}
+
+/** Vista previa de un bloque: en una página donde se usa o en una página de ejemplo. */
+function VistaDelBloque({ bloque, borrador, previa, vista }) {
+  const base = previa.datos?.sitio ?? null
+  const sitio = useMemo(
+    () => (base ? conPaginaDeEjemplo(sitioConBloque(base, bloque, borrador), bloque.id) : null),
+    [base, bloque, borrador],
+  )
+  const opciones = useMemo(() => paginasParaBloque(bloque, base), [bloque, base])
+  const [verEn, setVerEn] = useState('')
+  const elegida = opciones.some((o) => o.id === verEn) ? verEn : opciones[0]?.id
+  const anchoInicial = useMemo(anchoSegunPantalla, [])
+
+  if (previa.error) return <AvisoError error={previa.error} alReintentar={previa.recargar} />
+  if (!sitio || !elegida) return <Cargando texto="Cargando la vista previa…" />
+  const marcas = marcasDeBloque(bloque, sitio.paginas[elegida])
+  const etiqueta = bloque.type === 'menu' ? 'Menú' : bloque.type === 'pie' ? 'Pie' : bloque.name
+
+  return (
+    <VistaEnVivo
+      sitio={sitio}
+      paginaId={elegida}
+      marcas={marcas}
+      etiquetaMarca={etiqueta}
+      anchoInicial={anchoInicial}
+      alActualizar={previa.recargar}
+      actualizando={previa.cargando}
+      alCerrar={vista.abierta ? vista.cerrar : undefined}
+      botonCerrar={vista.botonCerrar}
+      extra={(
+        <label className="op-previa__ver-en">
+          <span>Ver en</span>
+          <select className="op-entrada" value={elegida} onChange={(e) => setVerEn(e.target.value)}>
+            {opciones.map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
+          </select>
+        </label>
+      )}
+      avisos={!bloque.system && !bloque.usado_en?.length
+        ? <p className="op-previa__aviso">Este bloque no se usa en ninguna página: aquí se ve en una página de ejemplo.</p>
+        : null}
+    />
   )
 }
 

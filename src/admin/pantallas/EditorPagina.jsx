@@ -1,21 +1,25 @@
 // Editor de página (§3.4). Tres zonas en escritorio: secciones (izquierda),
-// formulario de la sección (centro) y vista previa en vivo (derecha, fase 2).
+// formulario de la sección (centro) y vista previa en vivo (derecha): la web
+// con lo que hay en el formulario aunque no se haya guardado, en Escritorio,
+// Tableta o Móvil y en cada idioma; un clic en una sección la elige.
 // Pestaña «Ajustes de la página»: nombre, título, dirección, cabecera,
 // visible, listas, SEO y ficha (servicios y trabajos).
-// En el móvil: una columna (lista → formulario).
-import { useCallback, useEffect, useMemo, useState } from 'react'
+// En el móvil: una columna (lista → formulario) y la vista previa con un botón.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePanel } from '../contexto.js'
 import {
-  Cabecera, Cargando, ErrorCarga, Enlace, Insignia, Hueco, AvisoError, Confirmar, Hecho, Panel,
+  Cabecera, Cargando, ErrorCarga, Enlace, Insignia, AvisoError, Confirmar, Hecho, Panel,
   useCarga, useAccion, useReferencias,
 } from '../componentes/comun.jsx'
 import Modal from '../componentes/Modal.jsx'
 import EditorSeccion from '../componentes/EditorSeccion.jsx'
+import VistaEnVivo, { useVistaMovil, BotonVerVista, ColumnaVista, anchoSegunPantalla } from '../componentes/VistaEnVivo.jsx'
 import FormularioGuardable from '../componentes/FormularioGuardable.jsx'
 import { esquemaDe, tiposBiblioteca, GRUPOS_BIBLIOTECA } from '../../shared/schemas/index.js'
 import { camposPagina } from '../../shared/modelos.js'
 import { primerTexto, moverId } from '../formularios.js'
 import { rutaDe, rutaVistaPrevia } from '../rutas.js'
+import { sitioConPagina } from '../vista-en-vivo.js'
 
 const TIPOS = { inicio: 'Inicio', servicio: 'Servicio', subservicio: 'Subservicio', pagina: 'Página libre', trabajo: 'Trabajo' }
 const CLAVES_AJUSTES = ['internal_name', 'title', 'slug', 'header_style', 'visible', 'show_in_lists', 'seo', 'meta']
@@ -30,6 +34,8 @@ function describirSeccion(s, idioma) {
 export default function EditorPagina({ params }) {
   const { navegar, registrarSalida, idioma } = usePanel()
   const carga = useCarga(`/paginas/${params.id}`)
+  // El resto de la web (menú, pie, bloques, otras páginas) para la vista previa.
+  const previa = useCarga('/vista-previa')
   const refs = useReferencias()
   const [sucio, setSucio] = useState(false)
 
@@ -76,12 +82,12 @@ export default function EditorPagina({ params }) {
       </div>
       {pestana === 'ajustes'
         ? <AjustesPagina pagina={pagina} referencias={refs.referencias} alGuardar={(r) => carga.setDatos({ ok: true, pagina: r.pagina })} alRecargar={carga.recargar} />
-        : <Secciones pagina={pagina} seleccion={params.seccion} ir={ir} recargar={carga.recargar} setDatos={carga.setDatos} referencias={refs.referencias} sucio={sucio} setSucio={setSucio} />}
+        : <Secciones pagina={pagina} seleccion={params.seccion} ir={ir} recargar={carga.recargar} setDatos={carga.setDatos} referencias={refs.referencias} sucio={sucio} setSucio={setSucio} previa={previa} />}
     </>
   )
 }
 
-function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, sucio, setSucio }) {
+function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, sucio, setSucio, previa }) {
   const { cliente, idioma, modulos } = usePanel()
   const accion = useAccion()
   const [biblioteca, setBiblioteca] = useState(null) // { despues_de }
@@ -90,6 +96,11 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, suc
   const secciones = pagina.secciones
   const actual = secciones.find((s) => s.id === seleccion) ?? secciones[0] ?? null
   const alCambiarEstado = useCallback((v) => setSucio(v), [setSucio])
+  // Lo que hay ahora en el formulario de la sección (aunque no se haya guardado).
+  const [borrador, setBorrador] = useState(null)
+  // En el móvil, la vista previa se abre con un botón y ocupa la pantalla.
+  const vista = useVistaMovil()
+  const tituloFormulario = useRef(null)
 
   const hacer = (fn, texto, despues) => accion.ejecutar(async () => {
     const r = await fn()
@@ -146,7 +157,7 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, suc
       <section className="op-editor__formulario" aria-labelledby="ed-formulario">
         {actual ? (
           <>
-            <h2 id="ed-formulario" className="op-tarjeta__titulo">{describirSeccion(actual, idioma).nombre}</h2>
+            <h2 id="ed-formulario" ref={tituloFormulario} tabIndex={-1} className="op-tarjeta__titulo">{describirSeccion(actual, idioma).nombre}</h2>
             {actual.type === 'bloque_global' ? (
               <div className="op-tarjeta">
                 <p>Esta sección muestra el bloque global <strong>«{actual.bloque?.name}»</strong>, que se comparte con otras páginas. Se edita en Bloques globales: el cambio se verá en todas.</p>
@@ -160,19 +171,22 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, suc
                 rutaGuardar={`/secciones/${actual.id}`}
                 referencias={referencias}
                 alCambiarEstado={alCambiarEstado}
+                alCambiarBorrador={setBorrador}
                 alRecargar={recargar}
                 alGuardar={(r) => setDatos((d) => ({ ...d, pagina: { ...d.pagina, secciones: d.pagina.secciones.map((x) => (x.id === r.seccion.id ? r.seccion : x)) } }))}
               />
             )}
           </>
         ) : <p className="op-vacio">Esta página no tiene secciones. Añade la primera.</p>}
+        <BotonVerVista vista={vista} controla="op-vista-pagina" />
       </section>
 
-      <aside className="op-editor__vista" aria-label="Vista previa">
-        <Hueco fase={2} titulo="Vista previa en vivo">
-          <p>Cambiará mientras escribes, con botones Escritorio · Tableta · Móvil y el idioma. Un clic en la vista previa elegirá esa sección.</p>
-        </Hueco>
-      </aside>
+      <VistaDeLaPagina pagina={pagina} actual={actual} borrador={borrador} previa={previa} idioma={idioma} vista={vista}
+        alElegir={(id) => {
+          elegir(id)
+          // En el móvil, después de elegir, se vuelve al formulario de esa sección.
+          if (vista.abierta) { vista.cerrar({ devolverFoco: false }); setTimeout(() => tituloFormulario.current?.focus(), 0) }
+        }} />
 
       {biblioteca ? <Biblioteca modulos={modulos} pagina={pagina} ocupado={accion.ocupado} error={accion.error} alElegir={(c) => anadir({ ...c, despues_de: biblioteca.despues_de })} alCerrar={() => setBiblioteca(null)} /> : null}
       {borrar ? (
@@ -183,6 +197,49 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, suc
       ) : null}
       {copiar ? <CopiarSeccion seccion={copiar} pagina={pagina} paginas={referencias.paginas} alCerrar={() => setCopiar(null)} /> : null}
     </div>
+  )
+}
+
+/**
+ * Columna derecha del editor: la página como se verá en la web, con la sección
+ * del formulario tal como está en pantalla. En el móvil (panel a una columna)
+ * se abre con un botón y ocupa toda la pantalla.
+ */
+function VistaDeLaPagina({ pagina, actual, borrador, previa, alElegir, idioma, vista }) {
+  const sitio = useMemo(
+    () => (previa.datos?.sitio ? sitioConPagina(previa.datos.sitio, { pagina, seleccion: actual?.id, borrador }) : null),
+    [previa.datos, pagina, actual?.id, borrador],
+  )
+  const anchoInicial = useMemo(anchoSegunPantalla, [])
+  const nombreActual = actual ? describirSeccion(actual, idioma).nombre : ''
+  const indice = actual ? pagina.secciones.findIndex((x) => x.id === actual.id) + 1 : 0
+  const avisos = (
+    <>
+      {!pagina.visible ? <p className="op-previa__aviso">Esta página está oculta: no saldrá en la web.</p> : null}
+      {actual?.hidden ? <p className="op-previa__aviso">La sección elegida está oculta: aquí se ve para que puedas editarla, pero no saldrá en la web.</p> : null}
+    </>
+  )
+
+  return (
+    <ColumnaVista vista={vista} id="op-vista-pagina">
+      {previa.error ? <AvisoError error={previa.error} alReintentar={previa.recargar} />
+        : !sitio ? <Cargando texto="Cargando la vista previa…" />
+          : (
+            <VistaEnVivo
+              sitio={sitio}
+              paginaId={pagina.id}
+              marcas={actual ? [{ seccion: actual.id }] : []}
+              etiquetaMarca={actual ? `${indice}. ${nombreActual}` : ''}
+              alElegir={alElegir}
+              avisos={avisos}
+              anchoInicial={anchoInicial}
+              alActualizar={previa.recargar}
+              actualizando={previa.cargando}
+              alCerrar={vista.abierta ? vista.cerrar : undefined}
+              botonCerrar={vista.botonCerrar}
+            />
+          )}
+    </ColumnaVista>
   )
 }
 

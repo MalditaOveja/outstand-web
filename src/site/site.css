@@ -8,6 +8,8 @@
      clase .os-f-<fondo> pone su fondo, su texto y las variables --os-tx,
      --os-en, --os-btn-bg… que usan los componentes.
    ─ Puntos de corte: móvil < 640 px · tableta < 1024 px · menú de móvil < 760 px.
+   ─ El menú del móvil ocupa la pantalla (100svh). En la vista previa del panel,
+     la «pantalla» es la caja de la vista previa (--os-alto-pantalla).
    ════════════════════════════════════════════════════════════════════ */
 
 .os-site {
@@ -170,7 +172,7 @@
 .os-icono-menu--cerrar > span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
 @media (prefers-reduced-motion: reduce) { .os-icono-menu > span { transition: none; } }
 .os-cab--oscura .os-cab__boton { color: var(--os-c-naranja); }
-.os-cab__panel { position: absolute; inset: 0 0 auto 0; z-index: 50; min-height: 100svh; padding: 0 var(--os-margen) 48px; display: flex; flex-direction: column; gap: 32px; }
+.os-cab__panel { position: absolute; inset: 0 0 auto 0; z-index: 50; min-height: var(--os-alto-pantalla, 100svh); padding: 0 var(--os-margen) 48px; display: flex; flex-direction: column; gap: 32px; }
 .os-cab__panel[hidden] { display: none; }
 .os-cab__panel-barra { display: flex; justify-content: flex-end; align-items: center; min-height: 76px; }
 .os-cab__boton--cerrar { display: inline-flex; color: var(--os-c-naranja); }

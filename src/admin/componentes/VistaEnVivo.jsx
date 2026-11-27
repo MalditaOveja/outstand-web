@@ -1,0 +1,302 @@
+// Vista previa en vivo (especificación §3.4, §3.6 y §8.2): la web dibujada con
+// sus mismos componentes (src/site/Sitio.jsx) dentro del panel, sin iframe.
+//
+// - Botones Escritorio (1440), Tableta (820) y Móvil (390): la web se dibuja
+//   en una caja de ese ancho y se escala para que quepa en la columna. Como los
+//   estilos de la web usan container queries (se adaptan al ancho de .os-site,
+//   no al de la ventana), a 390 se ve la versión móvil de verdad.
+// - Idioma: ES · EN · CA, también los apagados (para revisar traducciones).
+// - Un clic en una sección la elige en el formulario (data-seccion), y lo que
+//   está elegido se marca con un recuadro. Los enlaces no navegan y los
+//   formularios no se envían.
+// - Los estilos no se mezclan: la web va bajo .os-site y la caja que la
+//   contiene parte de los valores iniciales de CSS (all: initial), como si
+//   fuera una página aparte; el panel usa el prefijo op- y sus reglas
+//   generales no entran en .os-site (src/admin/admin.css).
+import { Component, useCallback, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import '../../site/site.css'
+import Sitio from '../../site/Sitio.jsx'
+import { usePanel } from '../contexto.js'
+import { rutaVistaPrevia } from '../rutas.js'
+import { ANCHOS, ANCHO_POR_DEFECTO, pxDe, escalaPara, rutaParaIdioma, idiomaValido, seccionDelClic } from '../vista-en-vivo.js'
+
+const CLAVE_ANCHO = 'os_panel_ancho_previa'
+const IDIOMAS = ['es', 'en', 'ca']
+const NOMBRES = { es: 'Español', en: 'English', ca: 'Català' }
+const EN_ESPANOL = { es: 'español', en: 'inglés', ca: 'catalán' }
+const RE_ID = /^[A-Za-z0-9_-]{1,80}$/
+const cx = (...c) => c.filter(Boolean).join(' ')
+
+/** El último ancho elegido (se recuerda en este navegador). */
+function anchoGuardado(inicial) {
+  try {
+    const v = window.localStorage.getItem(CLAVE_ANCHO)
+    if (ANCHOS.some((a) => a.clave === v)) return v
+  } catch { /* sin almacenamiento: el de por defecto */ }
+  return ANCHOS.some((a) => a.clave === inicial) ? inicial : ANCHO_POR_DEFECTO
+}
+
+/**
+ * Si un cambio a medio escribir hace fallar algún componente, la vista previa
+ * lo dice y el formulario sigue funcionando. Con el siguiente cambio lo vuelve
+ * a intentar.
+ */
+class ErrorDeVista extends Component {
+  constructor(props) {
+    super(props)
+    this.state = { error: null }
+  }
+
+  static getDerivedStateFromError(error) {
+    return { error }
+  }
+
+  componentDidCatch(error) {
+    console.error('[vista previa]', error)
+  }
+
+  componentDidUpdate(antes) {
+    if (this.state.error && antes.sitio !== this.props.sitio) this.setState({ error: null })
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <p className="op-previa__fallo" role="status">
+          La vista previa no puede dibujar este cambio todavía. Lo que has escrito no se pierde: sigue editando o guarda.
+        </p>
+      )
+    }
+    return this.props.children
+  }
+}
+
+/**
+ * En el móvil (panel a una columna, §3.4) la vista previa no ocupa sitio: se
+ * abre con un botón y tapa la pantalla hasta cerrarla (botón o Escape). Al
+ * abrir, el foco va a «Cerrar la vista previa»; al cerrar, vuelve al botón.
+ */
+export function useVistaMovil() {
+  const [abierta, setAbierta] = useState(false)
+  const botonAbrir = useRef(null)
+  const botonCerrar = useRef(null)
+  const cerrar = useCallback(({ devolverFoco = true } = {}) => {
+    setAbierta(false)
+    if (devolverFoco) botonAbrir.current?.focus()
+  }, [])
+  useEffect(() => {
+    if (!abierta) return undefined
+    botonCerrar.current?.focus()
+    const alTeclado = (e) => { if (e.key === 'Escape') cerrar() }
+    document.addEventListener('keydown', alTeclado)
+    return () => document.removeEventListener('keydown', alTeclado)
+  }, [abierta, cerrar])
+  return { abierta, abrir: () => setAbierta(true), cerrar, botonAbrir, botonCerrar }
+}
+
+/** Botón «Ver la vista previa» (solo se ve con el panel a una columna). */
+export function BotonVerVista({ vista, controla }) {
+  return (
+    <button ref={vista.botonAbrir} type="button" className="op-boton op-boton--principal op-editor__abrir-vista"
+      aria-expanded={vista.abierta} aria-controls={controla} onClick={vista.abrir}>
+      Ver la vista previa
+    </button>
+  )
+}
+
+/** La columna de la vista previa (en el móvil, abierta, es una ventana a pantalla completa). */
+export function ColumnaVista({ vista, id, children }) {
+  return (
+    <aside id={id} className={cx('op-editor__vista', vista.abierta && 'op-editor__vista--abierta')} aria-label="Vista previa"
+      {...(vista.abierta ? { role: 'dialog', 'aria-modal': 'true' } : {})}>
+      {children}
+    </aside>
+  )
+}
+
+/** Ancho con el que se abre la vista previa la primera vez: móvil en pantallas estrechas. */
+export function anchoSegunPantalla() {
+  try {
+    return window.matchMedia('(max-width: 900px)').matches ? 'movil' : ANCHO_POR_DEFECTO
+  } catch {
+    return ANCHO_POR_DEFECTO
+  }
+}
+
+/** Busca en la vista previa los elementos de una marca: 'cabecera', 'pie' o { seccion }. */
+function elementosDe(lienzo, marca) {
+  const site = lienzo.querySelector('.os-site')
+  if (!site) return []
+  if (marca === 'cabecera' || marca === 'pie') {
+    const etiqueta = marca === 'cabecera' ? 'HEADER' : 'FOOTER'
+    return [...site.children].filter((c) => c.tagName === etiqueta)
+  }
+  if (!marca?.seccion || !RE_ID.test(marca.seccion)) return []
+  return [...site.querySelectorAll(`[data-seccion="${marca.seccion}"]`)]
+}
+
+/**
+ * @param {{
+ *   sitio: object,                el sitio ya con los cambios sin guardar (src/admin/vista-en-vivo.js)
+ *   paginaId: string,             página que se enseña
+ *   marcas?: Array<'cabecera' | 'pie' | { seccion: string }>,  lo que se marca con un recuadro
+ *   etiquetaMarca?: string,       texto del recuadro («Sección elegida»…)
+ *   alElegir?: (idSeccion: string) => void,   clic en una sección
+ *   avisos?: React.ReactNode,     avisos encima de la vista previa
+ *   extra?: React.ReactNode,      controles añadidos a la barra (p. ej. «Ver en»)
+ *   anchoInicial?: 'escritorio' | 'tableta' | 'movil',
+ *   alCerrar?: () => void,        botón «Cerrar» (en el móvil, la vista previa ocupa la pantalla)
+ *   botonCerrar?: React.Ref,
+ *   alActualizar?: () => void,    vuelve a leer el resto de la web
+ *   actualizando?: boolean,
+ * }} props
+ */
+export default function VistaEnVivo({
+  sitio, paginaId, marcas = [], etiquetaMarca = 'Sección elegida', alElegir, avisos = null, extra = null,
+  anchoInicial, alCerrar, botonCerrar, alActualizar, actualizando = false,
+}) {
+  const { idioma: idiomaPanel } = usePanel()
+  const [ancho, setAnchoEstado] = useState(() => anchoGuardado(anchoInicial))
+  const [idioma, setIdioma] = useState(() => idiomaValido(idiomaPanel))
+  // Si cambia el idioma de edición del panel, la vista previa lo sigue.
+  useEffect(() => { setIdioma(idiomaValido(idiomaPanel)) }, [idiomaPanel])
+  const setAncho = (v) => {
+    setAnchoEstado(v)
+    try { window.localStorage.setItem(CLAVE_ANCHO, v) } catch { /* solo esta sesión */ }
+  }
+
+  // Mientras se escribe, el formulario va primero; la vista previa, justo después.
+  const diferido = useDeferredValue(sitio)
+  const pagina = diferido?.paginas?.[paginaId] ?? null
+  const ruta = rutaParaIdioma(pagina, idioma)
+  const datosAncho = ANCHOS.find((a) => a.clave === ancho) ?? ANCHOS[0]
+  const px = pxDe(ancho)
+  const apagado = diferido?.idiomas?.find((i) => i.code === idioma)?.enabled === false
+
+  const marco = useRef(null)
+  const escalaRef = useRef(null)
+  const lienzo = useRef(null)
+  const [medida, setMedida] = useState({ ancho: 0, altoMarco: 0, alto: 0, marcas: [] })
+  const claveMarcas = JSON.stringify(marcas)
+
+  // Medidas: ancho de la columna (para la escala), alto de la web y posición
+  // de lo marcado. Se repiten si cambia la columna o la web (fotos que cargan…).
+  const medir = useCallback(() => {
+    const m = marco.current
+    const l = lienzo.current
+    if (!m || !l) return
+    const lr = l.getBoundingClientRect()
+    const rects = []
+    for (const marca of JSON.parse(claveMarcas)) {
+      for (const el of elementosDe(l, marca)) {
+        const r = el.getBoundingClientRect()
+        rects.push({ arriba: Math.round(r.top - lr.top), alto: Math.round(r.height) })
+      }
+    }
+    const nueva = { ancho: m.clientWidth, altoMarco: m.clientHeight, alto: l.offsetHeight, marcas: rects }
+    setMedida((v) => (JSON.stringify(v) === JSON.stringify(nueva) ? v : nueva))
+  }, [claveMarcas])
+
+  useLayoutEffect(() => { medir() }, [medir, diferido, ruta, px])
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const ro = new ResizeObserver(() => medir())
+    if (marco.current) ro.observe(marco.current)
+    if (lienzo.current) ro.observe(lienzo.current)
+    return () => ro.disconnect()
+  }, [medir])
+
+  // Al elegir otra sección (en la lista), cambiar de ancho o de idioma, lo
+  // marcado se lleva a la vista. Si se eligió con un clic en la propia vista
+  // previa, ya está a la vista: no se mueve.
+  const desdeClic = useRef(null) // id de la sección elegida con un clic aquí
+  const irAMarca = useRef(true)
+  useEffect(() => {
+    const elegidaAqui = marcas.some((m) => m?.seccion && m.seccion === desdeClic.current)
+    desdeClic.current = null
+    irAMarca.current = !elegidaAqui
+  }, [claveMarcas]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { irAMarca.current = true }, [px, idioma])
+  useEffect(() => {
+    const primera = medida.marcas[0]
+    const m = marco.current
+    if (!irAMarca.current || !primera || !m) return
+    irAMarca.current = false
+    const arriba = primera.arriba + (escalaRef.current?.offsetTop ?? 0)
+    const abajo = arriba + Math.min(primera.alto, m.clientHeight)
+    if (arriba < m.scrollTop || abajo > m.scrollTop + m.clientHeight) m.scrollTop = Math.max(0, arriba - 16)
+  }, [medida])
+
+  // Los enlaces de la web no navegan, y un clic en una sección la elige.
+  const alHacerClic = (e) => {
+    if (e.target?.closest?.('a[href]')) e.preventDefault()
+    const id = seccionDelClic(e.target, lienzo.current)
+    if (id && alElegir) {
+      desdeClic.current = id
+      alElegir(id)
+    }
+  }
+
+  const s = escalaPara(medida.ancho, px)
+  const estiloLienzo = { width: `${px}px`, transform: `scale(${s})` }
+  // El menú del móvil ocupa «la pantalla»: aquí, lo que se ve de la caja.
+  if (medida.altoMarco) estiloLienzo['--os-alto-pantalla'] = `${Math.round(medida.altoMarco / s)}px`
+
+  return (
+    <div className="op-previa" data-ancho={ancho} data-idioma={idioma}>
+      <div className="op-previa__barra">
+        <div className="op-previa__grupo" role="group" aria-label="Ancho de la vista previa">
+          {ANCHOS.map((a) => (
+            <button key={a.clave} type="button" className="op-previa__opcion" aria-pressed={ancho === a.clave} onClick={() => setAncho(a.clave)}>
+              {a.nombre} <span className="op-previa__px">{a.px}</span>
+            </button>
+          ))}
+        </div>
+        <div className="op-previa__grupo" role="group" aria-label="Idioma de la vista previa">
+          {IDIOMAS.map((c) => {
+            const off = diferido?.idiomas?.find((i) => i.code === c)?.enabled === false
+            return (
+              <button key={c} type="button" className={cx('op-previa__opcion', off && 'op-previa__opcion--apagado')} aria-pressed={idioma === c}
+                title={`${NOMBRES[c]}${off ? ' · apagado en la web' : ''}`} onClick={() => setIdioma(c)}>
+                {c.toUpperCase()}{off ? <span className="op-oculto"> (apagado en la web)</span> : null}
+              </button>
+            )
+          })}
+        </div>
+        {extra}
+        {alActualizar ? (
+          <button type="button" className="op-boton op-previa__accion" onClick={alActualizar} disabled={actualizando}
+            title="Vuelve a leer el resto de la web (menú, pie, bloques y otras páginas)">
+            {actualizando ? 'Actualizando…' : 'Actualizar'}
+          </button>
+        ) : null}
+        {alCerrar ? <button ref={botonCerrar} type="button" className="op-boton op-boton--principal op-previa__accion op-previa__cerrar" onClick={alCerrar}>Cerrar la vista previa</button> : null}
+      </div>
+      <p className="op-previa__estado">
+        {datosAncho.nombre} · {px} px{s < 1 ? ` · al ${Math.round(s * 100)} %` : ''} · {NOMBRES[idioma]}
+        {alElegir ? <span> · Haz clic en una sección para editarla.</span> : null}
+      </p>
+      {apagado ? (
+        <p className="op-previa__aviso">El {EN_ESPANOL[idioma]} está apagado en la web: aquí lo puedes revisar, y lo que falte se ve en español.</p>
+      ) : null}
+      {avisos}
+      <div ref={marco} className="op-previa__marco" tabIndex={0} aria-label={`Vista previa: ${datosAncho.nombre.toLowerCase()}, ${NOMBRES[idioma]}`}>
+        <div ref={escalaRef} className="op-previa__escala" style={{ width: `${Math.round(px * s)}px`, height: medida.alto ? `${Math.ceil(medida.alto * s)}px` : undefined }}>
+          <div ref={lienzo} className={cx('op-previa__lienzo', alElegir && 'op-previa__lienzo--elegible')} style={estiloLienzo}
+            onClickCapture={alHacerClic} onSubmitCapture={(e) => e.preventDefault()}>
+            <ErrorDeVista sitio={diferido}>
+              {pagina
+                ? <Sitio sitio={diferido} ruta={ruta} rutaA={rutaVistaPrevia} modo="vista_previa" />
+                : <p className="op-previa__fallo">No se encuentra esta página en la vista previa. Pulsa «Actualizar».</p>}
+            </ErrorDeVista>
+          </div>
+          {medida.marcas.map((m, i) => (
+            <div key={i} className="op-previa__marca" style={{ top: `${m.arriba}px`, height: `${m.alto}px` }} aria-hidden="true">
+              {i === 0 && etiquetaMarca ? <span className="op-previa__marca-etiqueta">{etiquetaMarca}</span> : null}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}

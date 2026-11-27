@@ -1,6 +1,9 @@
 /* Panel de Outstand (/admin). Todo bajo .op-panel y con el prefijo «op-», para
-   no mezclarse nunca con los estilos de la web pública (.os-site), que en la
-   fase 2 se verán dentro del panel en la vista previa.
+   no mezclarse nunca con los estilos de la web pública (.os-site), que se ve
+   dentro del panel en la vista previa en vivo.
+   Regla: un selector que no acaba en una clase op- (p. ej. «.op-panel a») lleva
+   :where(:not(.os-site, .os-site *)) para no entrar en la web de la vista previa (sin
+   cambiar su especificidad). Lo comprueba tests/estilos.test.js.
    Colores de los tokens de Outstand; avisos y errores con tonos accesibles.
    Botones y controles de 44 px como mínimo (anexo 02, B.2). */
 
@@ -30,17 +33,17 @@
   line-height: 1.5;
 }
 
-.op-panel *,
-.op-panel *::before,
-.op-panel *::after { box-sizing: border-box; }
+.op-panel *:where(:not(.os-site, .os-site *)),
+.op-panel *:where(:not(.os-site, .os-site *))::before,
+.op-panel *:where(:not(.os-site, .os-site *))::after { box-sizing: border-box; }
 
 body:has(.op-panel) { margin: 0; background: #F9FCF6; }
 .op-arranque { font-family: system-ui, sans-serif; padding: 32px; color: #171915; }
 
-.op-panel :focus-visible { outline: 3px solid var(--op-texto); outline-offset: 2px; }
-.op-panel a { color: var(--op-texto); text-underline-offset: 3px; }
-.op-panel h1, .op-panel h2, .op-panel h3 { line-height: 1.2; margin: 0; }
-.op-panel code { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.9em; background: #EEF1EA; padding: 1px 5px; border-radius: 4px; }
+.op-panel :focus-visible:where(:not(.os-site, .os-site *)) { outline: 3px solid var(--op-texto); outline-offset: 2px; }
+.op-panel a:where(:not(.os-site, .os-site *)) { color: var(--op-texto); text-underline-offset: 3px; }
+.op-panel h1:where(:not(.os-site, .os-site *)), .op-panel h2:where(:not(.os-site, .os-site *)), .op-panel h3:where(:not(.os-site, .os-site *)) { line-height: 1.2; margin: 0; }
+.op-panel code:where(:not(.os-site, .os-site *)) { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.9em; background: #EEF1EA; padding: 1px 5px; border-radius: 4px; }
 
 .op-saltar { position: absolute; left: -9999px; top: 8px; z-index: 100; background: var(--op-lima); color: var(--op-texto); padding: 10px 16px; border-radius: 8px; font-weight: 600; }
 .op-saltar:focus { left: 8px; }
@@ -85,7 +88,7 @@ body:has(.op-panel) { margin: 0; background: #F9FCF6; }
 .op-menu__enlace[aria-current='page'] { background: var(--op-oscuro); color: var(--op-lima); }
 
 .op-contenido { padding: 28px 32px 64px; max-width: 1400px; width: 100%; outline: none; }
-.op-contenido > * + * { margin-top: 20px; }
+.op-contenido > * + *:where(:not(.os-site, .os-site *)) { margin-top: 20px; }
 
 /* ── Cabecera de pantalla ────────────────────────────────────────── */
 .op-cabecera__antes { margin-bottom: 8px; font-size: 14px; }
@@ -227,11 +230,17 @@ textarea.op-entrada { resize: vertical; line-height: 1.5; }
 .op-arbol__acciones { display: flex; gap: 6px; flex: none; }
 
 /* ── Editor de página: tres zonas ────────────────────────────────── */
-.op-editor { display: grid; grid-template-columns: 300px minmax(0, 1fr) 320px; gap: 20px; align-items: start; }
-.op-editor--bloque { grid-template-columns: minmax(0, 1fr) 320px; }
+/* En el editor, el contenido aprovecha más ancho para la vista previa. */
+.op-contenido:has(> .op-editor), .op-contenido:has(> * > .op-editor) { max-width: 1840px; }
+.op-editor { display: grid; grid-template-columns: 260px minmax(360px, 1fr) minmax(380px, 1.15fr); gap: 20px; align-items: start; }
+.op-editor--bloque { grid-template-columns: minmax(360px, 1fr) minmax(380px, 1.3fr); }
 .op-editor__lista, .op-editor__formulario { background: var(--op-blanco); border: 1px solid var(--op-borde); border-radius: var(--op-radio); padding: 16px; display: grid; gap: 12px; min-width: 0; }
 .op-editor__lista { position: sticky; top: calc(var(--op-barra) + 16px); max-height: calc(100vh - var(--op-barra) - 32px); overflow-y: auto; }
-.op-editor__vista { position: sticky; top: calc(var(--op-barra) + 16px); }
+.op-editor__vista {
+  position: sticky; top: calc(var(--op-barra) + 16px); min-width: 0;
+  display: flex; flex-direction: column; height: calc(100vh - var(--op-barra) - 32px); min-height: 420px;
+}
+.op-editor__abrir-vista { display: none; }
 .op-secciones { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .op-secciones__item { border: 1px solid var(--op-borde); border-radius: 8px; overflow: hidden; }
 .op-secciones__item--elegida { border-color: var(--op-texto); border-width: 2px; }
@@ -292,9 +301,9 @@ textarea.op-entrada { resize: vertical; line-height: 1.5; }
 .op-sin-acceso__acciones { display: flex; gap: 8px; }
 
 /* ── Pantallas medianas: la vista previa va debajo ───────────────── */
-@media (max-width: 1280px) {
+@media (max-width: 1360px) {
   .op-editor { grid-template-columns: 280px minmax(0, 1fr); }
-  .op-editor__vista { grid-column: 1 / -1; position: static; }
+  .op-editor__vista { grid-column: 1 / -1; position: static; height: min(85vh, 960px); }
   .op-editor--bloque { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -319,6 +328,16 @@ textarea.op-entrada { resize: vertical; line-height: 1.5; }
   .op-cabecera__titulo { font-size: 24px; }
   .op-editor { grid-template-columns: minmax(0, 1fr); }
   .op-editor__lista { position: static; max-height: none; }
+  /* La vista previa, con un botón (§3.4): abierta, ocupa toda la pantalla. */
+  .op-editor__vista { display: none; }
+  .op-editor__vista--abierta {
+    display: flex; position: fixed; inset: 0; z-index: 60; height: 100dvh; min-height: 0;
+    padding: 10px; background: var(--op-fondo);
+  }
+  .op-editor__vista--abierta .op-previa__cerrar { order: -1; }
+  /* El botón flota abajo a la derecha mientras se edita (y deja sitio debajo). */
+  .op-editor { padding-bottom: 72px; }
+  .op-editor__abrir-vista { display: inline-flex; position: fixed; right: 16px; bottom: 16px; z-index: 40; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); }
   .op-arbol .op-arbol { margin-left: 8px; }
   .op-arbol__fila { flex-wrap: wrap; }
   .op-arbol__acciones { flex-wrap: wrap; }
@@ -345,3 +364,44 @@ body:has(.op-vista-previa) { margin: 0; background: #F9FCF6; }
 .op-banda-previa__idiomas a[aria-current='true'] { background: #171915; color: #FFFFFF; }
 .op-banda-previa__boton { min-height: 36px; }
 .op-banda-previa :focus-visible { outline: 3px solid #171915; outline-offset: 2px; }
+
+/* ── Fase 2, parte 2: vista previa en vivo del editor (§3.4, §3.6) ── */
+.op-previa { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
+.op-previa__barra { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.op-previa__grupo { display: inline-flex; border: 1px solid var(--op-borde-fuerte); border-radius: 999px; overflow: hidden; background: var(--op-blanco); }
+.op-previa__opcion {
+  min-height: 40px; padding: 0 12px; border: 0; border-left: 1px solid var(--op-borde);
+  background: transparent; color: var(--op-texto); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.op-previa__opcion:first-child { border-left: 0; }
+.op-previa__opcion:hover { background: #EEF1EA; }
+.op-previa__opcion[aria-pressed='true'] { background: var(--op-texto); color: #FFFFFF; }
+.op-previa__opcion--apagado { color: var(--op-secundario); font-style: italic; }
+.op-previa__opcion--apagado[aria-pressed='true'] { background: var(--op-secundario); color: #FFFFFF; }
+.op-previa__px { font-weight: 400; font-size: 12px; opacity: 0.8; }
+.op-previa__accion { min-height: 40px; }
+.op-previa__ver-en { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+.op-previa__ver-en .op-entrada { min-height: 40px; max-width: 240px; }
+.op-previa__estado { margin: 0; font-size: 13px; color: var(--op-secundario); }
+.op-previa__aviso { margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--op-ambar-fondo); color: var(--op-ambar-texto); font-size: 14px; font-weight: 600; }
+.op-previa__marco {
+  flex: 1; min-height: 240px; overflow: auto; overscroll-behavior: contain;
+  border: 1px solid var(--op-borde-fuerte); border-radius: var(--op-radio);
+  background: repeating-linear-gradient(45deg, #E9ECE5, #E9ECE5 10px, #E1E5DC 10px, #E1E5DC 20px);
+}
+.op-previa__escala { position: relative; overflow: hidden; margin-inline: auto; min-height: 100%; background: #FFFFFF; }
+/* La caja de la web parte de los valores iniciales de CSS (como una página
+   aparte): nada del panel (fuente, color, interlineado) llega a .os-site. */
+.op-previa__lienzo { all: initial; display: block; position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.op-previa__lienzo--elegible { cursor: pointer; }
+.op-previa__marca {
+  position: absolute; left: 0; right: 0; pointer-events: none; z-index: 2;
+  border: 3px solid #FF6B42; box-shadow: inset 0 0 0 1px #FFFFFF, 0 0 0 1px #FFFFFF;
+}
+.op-previa__marca-etiqueta {
+  position: absolute; top: 0; left: 0; padding: 2px 8px; max-width: 100%;
+  background: #FF6B42; color: #15170B; font-size: 12px; font-weight: 700; line-height: 1.4;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.op-previa__fallo { margin: 0; padding: 24px; font: 600 15px/1.4 'TikTok Sans Variable', system-ui, sans-serif; color: #5C3D00; background: #FFF4D6; }
+

@@ -37,45 +37,56 @@ export function rutaLegal(slug = {}) {
 }
 
 /**
+ * Una página del borrador (fila de D1 o respuesta de la API) con la forma del
+ * sitio, sin secciones. La usan construirSitio y la vista previa del editor.
+ */
+export function normalizarPagina(p) {
+  return {
+    id: p.id,
+    kind: p.kind,
+    system_key: p.system_key ?? null,
+    parent_id: p.parent_id ?? null,
+    internal_name: p.internal_name ?? '',
+    title: p.title ?? {},
+    slug: p.slug ?? {},
+    path: p.path ?? {},
+    seo: p.seo ?? {},
+    meta: p.meta ?? {},
+    header_style: p.header_style === 'oscura' ? 'oscura' : 'clara',
+    visible: p.visible !== false && p.visible !== 0,
+    show_in_lists: p.show_in_lists !== false && p.show_in_lists !== 0,
+    sort_order: p.sort_order ?? 0,
+    secciones: [],
+  }
+}
+
+/** Una sección del borrador con la forma del sitio. */
+export function normalizarSeccion(s) {
+  return {
+    id: s.id,
+    type: s.type,
+    global_block_id: s.global_block_id ?? null,
+    hidden: s.hidden === true || s.hidden === 1,
+    design: s.design ?? {},
+    content: s.content ?? {},
+  }
+}
+
+/**
  * Construye el sitio a partir de las filas del borrador (o de la instantánea).
  * @param {object} filas  { paginas, secciones, bloques, ajustes, tokens, idiomas, medios, legal, titulares, cookies }
  * @param {{ incluirOcultas?: boolean }} [opciones]  incluirOcultas: también las secciones ocultas (para el panel)
  */
 export function construirSitio(filas = {}, { incluirOcultas = false } = {}) {
   const paginas = {}
-  for (const p of filas.paginas ?? []) {
-    paginas[p.id] = {
-      id: p.id,
-      kind: p.kind,
-      system_key: p.system_key ?? null,
-      parent_id: p.parent_id ?? null,
-      internal_name: p.internal_name ?? '',
-      title: p.title ?? {},
-      slug: p.slug ?? {},
-      path: p.path ?? {},
-      seo: p.seo ?? {},
-      meta: p.meta ?? {},
-      header_style: p.header_style === 'oscura' ? 'oscura' : 'clara',
-      visible: p.visible !== false && p.visible !== 0,
-      show_in_lists: p.show_in_lists !== false && p.show_in_lists !== 0,
-      sort_order: p.sort_order ?? 0,
-      secciones: [],
-    }
-  }
+  for (const p of filas.paginas ?? []) paginas[p.id] = normalizarPagina(p)
   const secciones = [...(filas.secciones ?? [])].sort(porOrden)
   for (const s of secciones) {
     const pagina = paginas[s.page_id]
     if (!pagina) continue
-    const oculta = s.hidden === true || s.hidden === 1
-    if (oculta && !incluirOcultas) continue
-    pagina.secciones.push({
-      id: s.id,
-      type: s.type,
-      global_block_id: s.global_block_id ?? null,
-      hidden: oculta,
-      design: s.design ?? {},
-      content: s.content ?? {},
-    })
+    const seccion = normalizarSeccion(s)
+    if (seccion.hidden && !incluirOcultas) continue
+    pagina.secciones.push(seccion)
   }
 
   const bloques = {}
