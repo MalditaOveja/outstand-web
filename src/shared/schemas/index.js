@@ -107,6 +107,16 @@ function contenidoDeCampos(campos, crearId) {
 }
 
 /**
+ * Valores con los que nace un grupo de campos (lo usa también el panel al
+ * añadir un elemento a una lista): mismas reglas que contenidoInicial.
+ * @param {Record<string, object>} campos
+ * @param {() => string} crearId
+ */
+export function valoresIniciales(campos, crearId) {
+  return contenidoDeCampos(campos, crearId)
+}
+
+/**
  * Contenido con el que nace una sección nueva (§3.5): los textos obligatorios
  * llevan «[PENDIENTE: …]» y las listas, el número mínimo de elementos.
  * @param {string} tipo

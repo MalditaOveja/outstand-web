@@ -1,0 +1,10 @@
+# Panel: cualquier dirección de /admin/… la atiende la página del panel
+# (dist/admin.html), y el panel decide qué pantalla enseñar (anexo 02, E.6).
+#
+# Ojo: el destino es «/admin» y NO «/admin.html». Cloudflare Pages redirige
+# siempre «/admin.html» a «/admin» (308), y con «/admin.html» como destino las
+# direcciones /admin/… acababan en un bucle de redirecciones (comprobado con
+# wrangler en la fase 1, parte 3). «/admin» ya lo sirve Pages con admin.html.
+#
+# Sin regla comodín «/*»: las direcciones que no existen dan la página 404.
+/admin/*   /admin   200

@@ -39,6 +39,19 @@ export async function api(metodo, ruta, { cuerpo, cabeceras = {}, origen = ORIGE
   }
   const body = crudo !== undefined ? crudo : cuerpo !== undefined ? JSON.stringify(cuerpo) : escritura && metodo !== 'DELETE' ? '{}' : undefined
   const request = new Request(`${origen}/api/admin${ruta}`, { method: metodo, headers, body })
+  const r = await ejecutar(request, entorno)
+  const texto = await r.text()
+  let json = null
+  try { json = texto ? JSON.parse(texto) : null } catch { json = texto }
+  return { status: r.status, cuerpo: json, headers: r.headers }
+}
+
+/**
+ * Pasa una petición por la misma cadena que en Cloudflare:
+ * functions/_middleware.js → functions/api/admin/_middleware.js → la ruta.
+ * Devuelve la Response tal cual.
+ */
+export async function ejecutar(request, entorno) {
   const base = createPagesEventContext({ request, params: { path: new URL(request.url).pathname.split('/').slice(3).filter(Boolean) }, data: {} })
   const variables = entorno ? { ...env, ...entorno } : env
   const c3 = { ...base, env: variables }
@@ -46,11 +59,25 @@ export async function api(metodo, ruta, { cuerpo, cabeceras = {}, origen = ORIGE
   const c1 = { ...base, env: variables, next: () => puerta.onRequest(c2) }
   // Los tres comparten el mismo objeto «data», como en Cloudflare.
   c3.data = c2.data = c1.data = base.data ?? {}
-  const r = await raiz.onRequest(c1)
-  const texto = await r.text()
-  let json = null
-  try { json = texto ? JSON.parse(texto) : null } catch { json = texto }
-  return { status: r.status, cuerpo: json, headers: r.headers }
+  return raiz.onRequest(c1)
+}
+
+/**
+ * Un «fetch» como el del navegador del panel en http://localhost:8788: en las
+ * escrituras añade la cabecera Origin (la pone el navegador, no el código) y
+ * envía la petición a la API local. Sirve para probar src/admin/api.js de
+ * principio a fin.
+ */
+export function fetchDelNavegador({ origen = ORIGEN_LOCAL, entorno, registro } = {}) {
+  return async (url, opciones = {}) => {
+    const metodo = (opciones.method ?? 'GET').toUpperCase()
+    const headers = new Headers(opciones.headers ?? {})
+    headers.delete('Origin') // JavaScript no puede ponerla: la pone el navegador
+    if (!['GET', 'HEAD'].includes(metodo)) headers.set('Origin', origen)
+    const request = new Request(new URL(url, origen), { method: metodo, headers, body: opciones.body })
+    registro?.push({ metodo, url: String(url), headers: Object.fromEntries(headers), body: opciones.body })
+    return ejecutar(request, entorno)
+  }
 }
 
 /** Atajos. */

@@ -1,0 +1,238 @@
+// Panel de Outstand (/admin): estructura común del §3.0.
+// - Menú lateral con las pantallas (desplegable en el móvil).
+// - Barra superior fija: estado («Todo publicado» o «Cambios sin publicar»),
+//   botón Publicar (desactivado hasta la fase 4), idioma de edición y la
+//   persona que ha entrado.
+// - Si la API responde 401/403: «Acceso no autorizado» y botón de salir.
+//
+// Este archivo y todo lo que importa se cargan con import() diferido desde
+// src/admin/main.js: la web pública no los descarga.
+import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import '@fontsource-variable/tiktok-sans/standard.css'
+import './admin.css'
+import { crearCliente } from './api.js'
+import { ContextoPanel, usePanel } from './contexto.js'
+import { leerRuta, menuVisible, rutaDe, pantallaDelMenu, PANTALLAS } from './rutas.js'
+import { Cargando, AvisoError } from './componentes/comun.jsx'
+import Inicio from './pantallas/Inicio.jsx'
+import Paginas from './pantallas/Paginas.jsx'
+import EditorPagina from './pantallas/EditorPagina.jsx'
+import { Bloques, EditorBloque, MenuPie } from './pantallas/Bloques.jsx'
+import Trabajos from './pantallas/Trabajos.jsx'
+import Blog from './pantallas/Blog.jsx'
+import Medios from './pantallas/Medios.jsx'
+import Marca from './pantallas/Marca.jsx'
+import Legal from './pantallas/Legal.jsx'
+import Cookies from './pantallas/Cookies.jsx'
+import Idiomas from './pantallas/Idiomas.jsx'
+import Newsletter from './pantallas/Newsletter.jsx'
+import Mensajes from './pantallas/Mensajes.jsx'
+import Ajustes from './pantallas/Ajustes.jsx'
+import Seguridad from './pantallas/Seguridad.jsx'
+import { NoEncontrada, VistaPrevia, SinAcceso } from './pantallas/Varias.jsx'
+
+const PANTALLA = {
+  inicio: Inicio, paginas: Paginas, editor: EditorPagina, bloques: Bloques, bloque: EditorBloque, menu_pie: MenuPie,
+  trabajos: Trabajos, blog: Blog, medios: Medios, marca: Marca, legal: Legal, cookies: Cookies, idiomas: Idiomas,
+  newsletter: Newsletter, mensajes: Mensajes, ajustes: Ajustes, seguridad: Seguridad,
+  vista_previa: VistaPrevia, no_encontrada: NoEncontrada,
+}
+
+const CLAVE_IDIOMA = 'os_panel_idioma'
+function idiomaGuardado() {
+  try {
+    const v = window.localStorage.getItem(CLAVE_IDIOMA)
+    return ['es', 'en', 'ca'].includes(v) ? v : 'es'
+  } catch {
+    return 'es'
+  }
+}
+
+/** Sale de Cloudflare Access (en local no hay sesión que cerrar). */
+export const URL_SALIR = '/cdn-cgi/access/logout'
+
+export function montar(raiz) {
+  createRoot(raiz).render(<StrictMode><App /></StrictMode>)
+}
+
+function App() {
+  const [ruta, setRuta] = useState(() => leerRuta(window.location.pathname, window.location.search))
+  const [sinAcceso, setSinAcceso] = useState(null)
+  const [arranque, setArranque] = useState({ cargando: true, error: null })
+  const [yo, setYo] = useState(null)
+  const [estado, setEstado] = useState(null)
+  const [idiomas, setIdiomas] = useState([])
+  const [modulos, setModulos] = useState({ blog: true, trabajos: true, newsletter: false })
+  const [nombres, setNombres] = useState({})
+  const [idioma, setIdiomaEstado] = useState(idiomaGuardado)
+  const [menuAbierto, setMenuAbierto] = useState(false)
+  const alEscribir = useRef(() => {})
+  const salirSinGuardar = useRef(null)
+
+  const cliente = useMemo(() => crearCliente({
+    alSinAcceso: (e) => setSinAcceso(e),
+    alEscribir: (...a) => alEscribir.current(...a),
+  }), [])
+
+  const refrescarEstado = useCallback(() => {
+    cliente.get('/estado').then((e) => setEstado(e), () => {})
+  }, [cliente])
+  alEscribir.current = refrescarEstado
+
+  const recargarIdiomas = useCallback(() => cliente.get('/idiomas').then((r) => setIdiomas(r.idiomas), () => {}), [cliente])
+  const recargarModulos = useCallback(() => cliente.get('/ajustes').then((r) => setModulos(r.ajustes.modulos?.value ?? {}), () => {}), [cliente])
+
+  const arrancar = useCallback(() => {
+    setArranque({ cargando: true, error: null })
+    Promise.all([cliente.get('/yo'), cliente.get('/estado'), cliente.get('/idiomas'), cliente.get('/ajustes'), cliente.get('/administradoras')])
+      .then(([y, e, i, a, adm]) => {
+        setYo(y)
+        setEstado(e)
+        setIdiomas(i.idiomas)
+        setModulos(a.ajustes.modulos?.value ?? {})
+        setNombres(Object.fromEntries(adm.administradoras.map((x) => [x.email, x.name || x.email])))
+        setArranque({ cargando: false, error: null })
+      })
+      .catch((error) => setArranque({ cargando: false, error }))
+  }, [cliente])
+  useEffect(arrancar, [arrancar])
+
+  // Navegación sin recargar la página.
+  const navegar = useCallback((href, { reemplazar = false } = {}) => {
+    if (salirSinGuardar.current && !salirSinGuardar.current()) return
+    if (reemplazar) window.history.replaceState(null, '', href)
+    else window.history.pushState(null, '', href)
+    const u = new URL(href, window.location.origin)
+    setRuta(leerRuta(u.pathname, u.search))
+    setMenuAbierto(false)
+  }, [])
+  useEffect(() => {
+    const alVolver = () => setRuta(leerRuta(window.location.pathname, window.location.search))
+    window.addEventListener('popstate', alVolver)
+    return () => window.removeEventListener('popstate', alVolver)
+  }, [])
+
+  // Al cambiar de pantalla, el foco va a su título (lectores de pantalla y teclado).
+  const primeraVez = useRef(true)
+  useEffect(() => {
+    if (primeraVez.current) { primeraVez.current = false; return undefined }
+    const t = setTimeout(() => {
+      const h = document.querySelector('[data-titulo-pantalla]')
+      if (h) h.focus({ preventScroll: false })
+      window.scrollTo(0, 0)
+    }, 0)
+    return () => clearTimeout(t)
+  }, [ruta.pantalla, ruta.params.id])
+
+  // Título de la pestaña del navegador.
+  useEffect(() => {
+    const p = PANTALLAS[pantallaDelMenu(ruta.pantalla)]
+    document.title = `${p ? p.titulo : 'Panel'} · Panel · Outstand`
+  }, [ruta.pantalla])
+
+  const setIdioma = useCallback((v) => {
+    setIdiomaEstado(v)
+    try { window.localStorage.setItem(CLAVE_IDIOMA, v) } catch { /* sin almacenamiento: solo esta sesión */ }
+  }, [])
+
+  const contexto = useMemo(() => ({
+    cliente, yo, estado, refrescarEstado, idiomas, recargarIdiomas, modulos, recargarModulos, nombres, idioma, setIdioma, navegar, ruta,
+    // Las pantallas con cambios sin guardar pueden avisar antes de salir.
+    registrarSalida: (fn) => { salirSinGuardar.current = fn },
+  }), [cliente, yo, estado, refrescarEstado, idiomas, recargarIdiomas, modulos, recargarModulos, nombres, idioma, setIdioma, navegar, ruta])
+
+  if (sinAcceso) return <SinAcceso error={sinAcceso} />
+  if (arranque.cargando) return <div className="op-panel op-panel--arranque"><Cargando texto="Cargando el panel…" /></div>
+  if (arranque.error) {
+    return (
+      <div className="op-panel op-panel--arranque">
+        <AvisoError error={arranque.error} alReintentar={arrancar} />
+      </div>
+    )
+  }
+
+  const Pantalla = PANTALLA[ruta.pantalla] ?? NoEncontrada
+  // Una pantalla de un módulo apagado (por ejemplo, la Newsletter) no existe.
+  const pantallaMenu = PANTALLAS[ruta.pantalla]
+  const oculta = pantallaMenu?.modulo && modulos[pantallaMenu.modulo] !== true && ruta.pantalla !== 'newsletter'
+
+  return (
+    <ContextoPanel.Provider value={contexto}>
+      <div className="op-panel">
+        <a className="op-saltar" href="#contenido">Saltar al contenido</a>
+        <BarraSuperior menuAbierto={menuAbierto} setMenuAbierto={setMenuAbierto} />
+        <div className="op-cuerpo">
+          <MenuLateral abierto={menuAbierto} actual={pantallaDelMenu(ruta.pantalla)} />
+          <main id="contenido" className="op-contenido" tabIndex={-1}>
+            {oculta ? <NoEncontrada modulo={pantallaMenu.modulo} /> : <Pantalla key={`${ruta.pantalla}:${ruta.params.id ?? ''}`} params={ruta.params} />}
+          </main>
+        </div>
+      </div>
+    </ContextoPanel.Provider>
+  )
+}
+
+function BarraSuperior({ menuAbierto, setMenuAbierto }) {
+  const { estado, idiomas, idioma, setIdioma, yo, nombres, navegar } = usePanel()
+  const sinPublicar = estado?.cambios_sin_publicar
+  const persona = yo ? (yo.name || nombres[yo.email] || yo.email) : ''
+  const local = yo?.entorno === 'local'
+  return (
+    <header className="op-barra">
+      <button type="button" className="op-boton op-barra__menu" aria-expanded={menuAbierto} aria-controls="op-menu" onClick={() => { if (!menuAbierto) window.scrollTo(0, 0); setMenuAbierto(!menuAbierto) }}>
+        {menuAbierto ? 'Cerrar' : 'Menú'}
+      </button>
+      <a href="/admin" className="op-barra__marca" onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navegar('/admin') }}>Outstand <span>panel</span></a>
+      <div className="op-barra__estado" role="status" aria-live="polite">
+        {estado ? (
+          <span className={`op-estado op-estado--${sinPublicar ? 'pendiente' : 'publicado'}`} title={estado.publicado ? `Última publicación: ${estado.publicado.fecha}` : 'Todavía no se ha publicado nunca'}>
+            {sinPublicar ? 'Cambios sin publicar' : 'Todo publicado'}
+          </span>
+        ) : null}
+      </div>
+      <div className="op-barra__publicar">
+        <button type="button" className="op-boton op-boton--lima" disabled aria-describedby="op-publicar-nota">Publicar</button>
+        <span id="op-publicar-nota" className="op-barra__nota">fase 4</span>
+      </div>
+      <label className="op-barra__idioma">
+        <span className="op-barra__etiqueta">Idioma de edición</span>
+        <select className="op-entrada op-entrada--barra" value={idioma} onChange={(e) => setIdioma(e.target.value)}>
+          {(idiomas.length ? idiomas : [{ code: 'es', name: 'Español', enabled: true }]).map((i) => (
+            <option key={i.code} value={i.code}>{i.code.toUpperCase()} · {i.name}{i.enabled ? '' : ' (en preparación)'}</option>
+          ))}
+        </select>
+      </label>
+      <div className="op-barra__persona">
+        <span className="op-barra__nombre" title={yo?.email}>{persona}</span>
+        {local ? <span className="op-insignia op-insignia--lima" title="Identidad de desarrollo: solo en tu ordenador">Local</span> : <a className="op-boton op-boton--fantasma" href={URL_SALIR}>Salir</a>}
+      </div>
+    </header>
+  )
+}
+
+function MenuLateral({ abierto, actual }) {
+  const { modulos, navegar } = usePanel()
+  return (
+    <nav id="op-menu" className="op-menu" data-abierto={abierto ? 'si' : 'no'} aria-label="Pantallas del panel">
+      {menuVisible(modulos).map((g) => (
+        <div key={g.grupo} className="op-menu__grupo">
+          <p className="op-menu__titulo">{g.grupo}</p>
+          <ul>
+            {g.pantallas.map((p) => {
+              const href = rutaDe(p.clave)
+              return (
+                <li key={p.clave}>
+                  <a href={href} className="op-menu__enlace" aria-current={actual === p.clave ? 'page' : undefined}
+                    onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navegar(href) }}>
+                    {p.titulo}
+                  </a>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  )
+}

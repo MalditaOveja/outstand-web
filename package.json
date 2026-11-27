@@ -16,7 +16,9 @@
     "db:reset": "node scripts/reset-local.mjs && npm run db:migrar && npm run db:datos",
     "db:resumen": "node scripts/resumen-local.mjs",
     "test": "vitest run",
-    "test:vigilar": "vitest"
+    "test:vigilar": "vitest",
+    "comprobar:dist": "vite build && node scripts/comprobar-dist.mjs",
+    "verificar": "npm test && npm run comprobar:dist"
   },
   "dependencies": {
     "@fontsource-variable/tiktok-sans": "5.3.0",

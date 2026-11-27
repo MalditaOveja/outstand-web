@@ -1,0 +1,112 @@
+// Pantallas del panel y sus direcciones (especificación §3). JavaScript puro:
+// lo usa App.jsx para saber qué pantalla enseñar y se prueba sin navegador.
+//
+// Todas las direcciones cuelgan de /admin. Cloudflare sirve admin.html para
+// cualquiera de ellas (public/_redirects), y el panel decide la pantalla.
+
+export const BASE = '/admin'
+
+/**
+ * Menú lateral, en orden y por grupos. `modulo`: solo se ve con ese módulo
+ * activado en Ajustes → Módulos (la Newsletter empieza oculta, §3.15).
+ */
+export const MENU = [
+  { grupo: 'Contenido', pantallas: [
+    { clave: 'inicio', titulo: 'Inicio', ruta: '' },
+    { clave: 'paginas', titulo: 'Páginas', ruta: 'paginas' },
+    { clave: 'bloques', titulo: 'Bloques globales', ruta: 'bloques' },
+    { clave: 'menu_pie', titulo: 'Menú y pie', ruta: 'menu-y-pie' },
+    { clave: 'trabajos', titulo: 'Trabajos', ruta: 'trabajos', modulo: 'trabajos' },
+    { clave: 'blog', titulo: 'Blog', ruta: 'blog', modulo: 'blog' },
+    { clave: 'medios', titulo: 'Medios', ruta: 'medios' },
+  ] },
+  { grupo: 'Diseño', pantallas: [
+    { clave: 'marca', titulo: 'Marca', ruta: 'marca' },
+  ] },
+  { grupo: 'Legal e idiomas', pantallas: [
+    { clave: 'legal', titulo: 'Legal', ruta: 'legal' },
+    { clave: 'cookies', titulo: 'Cookies', ruta: 'cookies' },
+    { clave: 'idiomas', titulo: 'Idiomas', ruta: 'idiomas' },
+  ] },
+  { grupo: 'Gestión', pantallas: [
+    { clave: 'newsletter', titulo: 'Newsletter', ruta: 'newsletter', modulo: 'newsletter' },
+    { clave: 'mensajes', titulo: 'Mensajes', ruta: 'mensajes' },
+    { clave: 'ajustes', titulo: 'Ajustes', ruta: 'ajustes' },
+    { clave: 'seguridad', titulo: 'Seguridad', ruta: 'seguridad' },
+  ] },
+]
+
+const TODAS = MENU.flatMap((g) => g.pantallas)
+const POR_RUTA = new Map(TODAS.map((p) => [p.ruta, p]))
+export const PANTALLAS = Object.fromEntries(TODAS.map((p) => [p.clave, p]))
+
+/** Menú con solo las pantallas de los módulos activos. */
+export function menuVisible(modulos = {}) {
+  return MENU
+    .map((g) => ({ ...g, pantallas: g.pantallas.filter((p) => !p.modulo || modulos[p.modulo] === true) }))
+    .filter((g) => g.pantallas.length)
+}
+
+const RE_ID = /^[a-z0-9_]{1,64}$/
+const PESTANAS_EDITOR = ['secciones', 'ajustes']
+
+/**
+ * Qué pantalla corresponde a una dirección.
+ * @param {string} pathname  p. ej. «/admin/paginas/pag_stands»
+ * @param {string} [search]  p. ej. «?seccion=abc»
+ * @returns {{ pantalla: string, params: Record<string, string> }}
+ */
+export function leerRuta(pathname, search = '') {
+  const consulta = new URLSearchParams(search)
+  let resto = String(pathname ?? '')
+  if (resto !== BASE && !resto.startsWith(`${BASE}/`)) return { pantalla: 'no_encontrada', params: {} }
+  resto = resto.slice(BASE.length).replace(/^\/+|\/+$/g, '')
+  const partes = resto ? resto.split('/') : []
+
+  if (partes.length === 0) return { pantalla: 'inicio', params: {} }
+  const [primera, segunda, tercera] = partes
+
+  if (primera === 'paginas' && segunda) {
+    if (!RE_ID.test(segunda) || partes.length > 3) return { pantalla: 'no_encontrada', params: {} }
+    const pestana = tercera ?? 'secciones'
+    if (!PESTANAS_EDITOR.includes(pestana)) return { pantalla: 'no_encontrada', params: {} }
+    const params = { id: segunda, pestana }
+    const seccion = consulta.get('seccion')
+    if (seccion && RE_ID.test(seccion)) params.seccion = seccion
+    return { pantalla: 'editor', params }
+  }
+  if (primera === 'bloques' && segunda) {
+    if (!RE_ID.test(segunda) || partes.length > 2) return { pantalla: 'no_encontrada', params: {} }
+    return { pantalla: 'bloque', params: { id: segunda } }
+  }
+  if (primera === 'vista-previa') return { pantalla: 'vista_previa', params: { ruta: partes.slice(1).join('/') } }
+
+  if (partes.length > 1) return { pantalla: 'no_encontrada', params: {} }
+  const p = POR_RUTA.get(primera)
+  if (!p || p.ruta === '') return { pantalla: 'no_encontrada', params: {} }
+  return { pantalla: p.clave, params: {} }
+}
+
+/**
+ * Dirección de una pantalla.
+ * @param {string} pantalla
+ * @param {Record<string, string>} [params]
+ */
+export function rutaDe(pantalla, params = {}) {
+  if (pantalla === 'editor') {
+    const pestana = params.pestana && params.pestana !== 'secciones' ? `/${params.pestana}` : ''
+    const seccion = params.seccion ? `?seccion=${encodeURIComponent(params.seccion)}` : ''
+    return `${BASE}/paginas/${encodeURIComponent(params.id)}${pestana}${seccion}`
+  }
+  if (pantalla === 'bloque') return `${BASE}/bloques/${encodeURIComponent(params.id)}`
+  const p = PANTALLAS[pantalla]
+  if (!p) throw new Error(`Pantalla desconocida: ${pantalla}`)
+  return p.ruta ? `${BASE}/${p.ruta}` : BASE
+}
+
+/** Qué entrada del menú se marca como actual (el editor cuelga de Páginas, un bloque de Bloques…). */
+export function pantallaDelMenu(pantalla) {
+  if (pantalla === 'editor') return 'paginas'
+  if (pantalla === 'bloque') return 'bloques'
+  return pantalla
+}

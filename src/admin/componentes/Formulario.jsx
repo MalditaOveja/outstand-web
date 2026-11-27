@@ -1,0 +1,356 @@
+// Dibuja un formulario a partir de los campos del catálogo o de los modelos
+// (src/admin/formularios.js → describir). Cada control cambia el valor sin
+// tocar el original y avisa con alCambiar(nuevoValor).
+//
+// En esta fase:
+// - Los textos con formato se escriben como HTML en una caja de texto (el
+//   editor con botones llega en la fase 3); la API los sanea igual.
+// - Las imágenes se ven, pero cambiarlas y encuadrarlas llega en la fase 3.
+import { useId, useMemo } from 'react'
+import { usePanel } from '../contexto.js'
+import {
+  describir, fijar, fijarTraduccion, cambiarTipoEnlace, anadirElemento, quitarElemento, moverElemento,
+  erroresDeCampo, erroresSinSitio, textoPlano, CAMPOS_ENLACE, NOMBRES_IDIOMA,
+} from '../formularios.js'
+import { urlMiniatura } from '../formato.js'
+
+/**
+ * @param {object} p
+ * @param {Record<string, object>} p.campos      campos del catálogo o del modelo
+ * @param {object} p.valor                       valor actual (sin el prefijo)
+ * @param {(v: object) => void} p.alCambiar
+ * @param {string} [p.prefijo]                   prefijo de las rutas de error de la API ('content', 'design', 'value' o '')
+ * @param {Record<string, string>} [p.porCampo]  errores de la API por campo
+ * @param {string[]} [p.omitir]
+ * @param {{ paginas?: object[], medios?: object[] }} [p.referencias]  páginas y medios para los selectores
+ */
+export default function Formulario({ campos, valor, alCambiar, prefijo = '', porCampo = {}, omitir = [], referencias = {}, idioma: idiomaFijo }) {
+  const { idioma: idiomaPanel } = usePanel()
+  const idioma = idiomaFijo ?? idiomaPanel
+  const nodos = useMemo(() => describir(campos, valor, { prefijo, idioma, omitir }), [campos, valor, prefijo, idioma, omitir])
+  const sinSitio = erroresSinSitio(porCampo, nodos)
+  const quitarPrefijo = (partes) => (prefijo ? partes.slice(1) : partes)
+  const ctx = {
+    valor, alCambiar, porCampo, idioma, quitarPrefijo, referencias,
+    medios: new Map((referencias.medios ?? []).map((m) => [m.id, m])),
+  }
+  return (
+    <div className="op-formulario">
+      {sinSitio.length ? (
+        <div className="op-aviso op-aviso--rojo" role="alert">
+          <p>Hay datos que no son válidos:</p>
+          <ul>{sinSitio.map((e) => <li key={e.campo}><code>{e.campo}</code>: {e.mensaje}</li>)}</ul>
+        </div>
+      ) : null}
+      {nodos.map((n) => <Nodo key={n.ruta} nodo={n} ctx={ctx} />)}
+    </div>
+  )
+}
+
+function Nodo({ nodo, ctx }) {
+  if (nodo.clase === 'grupo') return <Grupo nodo={nodo} ctx={ctx} />
+  if (nodo.clase === 'lista') return <Lista nodo={nodo} ctx={ctx} />
+  return <Campo nodo={nodo} ctx={ctx} />
+}
+
+function Grupo({ nodo, ctx }) {
+  return (
+    <fieldset className="op-grupo">
+      <legend className="op-grupo__titulo">{nodo.etiqueta}</legend>
+      {nodo.hijos.length ? nodo.hijos.map((h) => <Nodo key={h.ruta} nodo={h} ctx={ctx} />) : <p className="op-ayuda">Este tipo de página no tiene campos aquí.</p>}
+    </fieldset>
+  )
+}
+
+function Lista({ nodo, ctx }) {
+  const partes = ctx.quitarPrefijo(nodo.partes)
+  const errores = ctx.porCampo[nodo.ruta]
+  return (
+    <fieldset className="op-grupo op-lista">
+      <legend className="op-grupo__titulo">
+        {nodo.etiqueta} <span className="op-ayuda">({nodo.elementos.length} de {nodo.max}{nodo.min ? `, mínimo ${nodo.min}` : ''})</span>
+      </legend>
+      {errores ? <p className="op-error-campo" role="alert">{errores}</p> : null}
+      {nodo.elementos.length === 0 ? <p className="op-ayuda">No hay ningún elemento.</p> : null}
+      <ol className="op-lista__elementos">
+        {nodo.elementos.map((el, i) => (
+          <li key={el.id} className="op-lista__elemento">
+            <div className="op-lista__cabecera">
+              <span className="op-lista__numero">{i + 1}.</span>
+              <span className="op-lista__resumen">{el.resumen || 'Sin texto'}</span>
+              <span className="op-lista__acciones">
+                <button type="button" className="op-boton op-boton--icono" disabled={i === 0} onClick={() => ctx.alCambiar(moverElemento(ctx.valor, partes, i, -1))} aria-label={`Subir el elemento ${i + 1}`}>↑</button>
+                <button type="button" className="op-boton op-boton--icono" disabled={i === nodo.elementos.length - 1} onClick={() => ctx.alCambiar(moverElemento(ctx.valor, partes, i, 1))} aria-label={`Bajar el elemento ${i + 1}`}>↓</button>
+                <button type="button" className="op-boton op-boton--icono" disabled={!nodo.puedeQuitar} onClick={() => ctx.alCambiar(quitarElemento(ctx.valor, partes, i))} aria-label={`Quitar el elemento ${i + 1}`}>✕</button>
+              </span>
+            </div>
+            {el.hijos.map((h) => <Nodo key={h.ruta} nodo={h} ctx={ctx} />)}
+          </li>
+        ))}
+      </ol>
+      <button type="button" className="op-boton" disabled={!nodo.puedeAnadir} onClick={() => ctx.alCambiar(anadirElemento(ctx.valor, partes, nodo.campo))}>
+        + Añadir {nodo.etiqueta.toLowerCase().startsWith('elementos') ? 'elemento' : 'a la lista'}
+      </button>
+    </fieldset>
+  )
+}
+
+/** Etiqueta del campo, con el idioma si es traducible. */
+function Etiqueta({ id, nodo, idioma }) {
+  return (
+    <label htmlFor={id} className="op-campo__etiqueta">
+      {nodo.etiqueta}
+      {nodo.obligatorio ? <span className="op-obligatorio" title="Obligatorio para publicar"> *</span> : null}
+      {idioma ? <span className="op-idioma">{idioma.toUpperCase()}</span> : null}
+    </label>
+  )
+}
+
+function Errores({ lista, id }) {
+  if (!lista.length) return null
+  return <p className="op-error-campo" id={id} role="alert">{lista.map((e) => e.mensaje).join(' ')}</p>
+}
+
+function Campo({ nodo, ctx }) {
+  const id = useId()
+  const partes = ctx.quitarPrefijo(nodo.partes)
+  const errores = erroresDeCampo(ctx.porCampo, nodo)
+  const idError = errores.length ? `${id}-error` : undefined
+  const idAyuda = nodo.ayuda ? `${id}-ayuda` : undefined
+  const describe = [idAyuda, idError].filter(Boolean).join(' ') || undefined
+  const comun = { id, 'aria-invalid': errores.length ? true : undefined, 'aria-describedby': describe }
+  const fijarValor = (v) => ctx.alCambiar(fijar(ctx.valor, partes, v))
+
+  let control
+  switch (nodo.control) {
+    case 'linea':
+    case 'area':
+    case 'html':
+    case 'html_largo': {
+      const multilinea = nodo.control !== 'linea'
+      const html = nodo.control === 'html' || nodo.control === 'html_largo'
+      const alEscribir = (e) => ctx.alCambiar(fijarTraduccion(ctx.valor, partes, ctx.idioma, e.target.value))
+      control = (
+        <>
+          <Etiqueta id={id} nodo={nodo} idioma={ctx.idioma} />
+          {multilinea ? (
+            <textarea {...comun} className={`op-entrada ${html ? 'op-entrada--codigo' : ''}`} rows={nodo.control === 'html_largo' ? 12 : html ? 5 : 3}
+              value={nodo.texto} onChange={alEscribir} maxLength={html ? undefined : nodo.max} placeholder={nodo.referencia ? textoPlano(nodo.referencia) : undefined} />
+          ) : (
+            <input {...comun} type="text" className="op-entrada" value={nodo.texto} onChange={alEscribir} maxLength={nodo.max} placeholder={nodo.referencia ?? undefined} />
+          )}
+          <div className="op-campo__pie">
+            {html ? <span className="op-ayuda">Texto con formato, en HTML ({nodo.control === 'html' ? '<p>, <strong>, <em>, <a>' : 'párrafos, títulos h2 y h3, listas, enlaces…'}). El editor con botones llega en la fase 3.</span> : null}
+            {nodo.max ? <span className="op-contador">{nodo.texto.length} / {nodo.max}</span> : null}
+          </div>
+          {nodo.referencia !== null && nodo.referencia !== undefined ? (
+            <p className="op-referencia"><span>En español:</span> {textoPlano(nodo.referencia) || <em>(vacío)</em>}{!nodo.texto ? ' · sin traducir: se verá el español' : ''}</p>
+          ) : null}
+        </>
+      )
+      break
+    }
+    case 'direcciones': {
+      control = (
+        <>
+          <Etiqueta id={id} nodo={nodo} idioma={ctx.idioma} />
+          <input {...comun} type="text" className="op-entrada" value={nodo.texto} spellCheck={false} autoCapitalize="off"
+            onChange={(e) => ctx.alCambiar(fijarTraduccion(ctx.valor, partes, ctx.idioma, e.target.value.toLowerCase()))}
+            placeholder={nodo.referencia ?? undefined} />
+          <p className="op-ayuda">Solo minúsculas sin tildes, números y guiones.{ctx.idioma !== 'es' ? ' Si se deja vacía, se usa la española.' : ''}</p>
+        </>
+      )
+      break
+    }
+    case 'seleccion':
+      control = (
+        <>
+          <Etiqueta id={id} nodo={nodo} />
+          <select {...comun} className="op-entrada" value={nodo.efectivo ?? ''} onChange={(e) => fijarValor(e.target.value === '' ? undefined : e.target.value)}>
+            {nodo.efectivo === undefined || !nodo.obligatorio ? <option value="">— Sin elegir —</option> : null}
+            {nodo.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
+          </select>
+        </>
+      )
+      break
+    case 'casilla':
+      control = (
+        <label className="op-casilla" htmlFor={id}>
+          <input {...comun} type="checkbox" checked={nodo.efectivo === true} onChange={(e) => fijarValor(e.target.checked)} />
+          <span>{nodo.etiqueta}</span>
+        </label>
+      )
+      break
+    case 'numero':
+      control = (
+        <>
+          <Etiqueta id={id} nodo={nodo} />
+          <input {...comun} type="number" inputMode="numeric" className="op-entrada op-entrada--corta" min={nodo.min} max={nodo.max} step={1}
+            value={nodo.efectivo ?? ''} onChange={(e) => fijarValor(e.target.value === '' ? undefined : Number(e.target.value))} />
+        </>
+      )
+      break
+    case 'cadena':
+    case 'correo':
+    case 'url':
+    case 'ancla':
+    case 'nif': {
+      const tipo = nodo.control === 'correo' ? 'email' : nodo.control === 'url' ? 'url' : 'text'
+      // Vacío: «sin valor» (las direcciones web y el NIF no admiten texto vacío).
+      const vacio = nodo.control === 'url' || nodo.control === 'nif' ? undefined : ''
+      control = (
+        <>
+          <Etiqueta id={id} nodo={nodo} />
+          <input {...comun} type={tipo} className="op-entrada" value={nodo.valor ?? ''} maxLength={nodo.max} spellCheck={nodo.control === 'cadena'}
+            placeholder={nodo.control === 'url' ? 'https://…' : nodo.control === 'nif' ? '12345678Z' : undefined}
+            onChange={(e) => fijarValor(e.target.value === '' ? vacio : e.target.value)} />
+        </>
+      )
+      break
+    }
+    case 'pagina':
+      control = (
+        <>
+          <Etiqueta id={id} nodo={nodo} />
+          <SelectorPagina {...comun} valor={nodo.valor} paginas={ctx.referencias.paginas} alCambiar={(v) => fijarValor(v || undefined)} />
+        </>
+      )
+      break
+    case 'paginas':
+      control = <SelectorPaginas nodo={nodo} ctx={ctx} alCambiar={fijarValor} idError={idError} />
+      break
+    case 'enlace':
+      control = <Enlace nodo={nodo} ctx={ctx} partes={partes} idBase={id} />
+      break
+    case 'imagen':
+    case 'medio':
+      control = <Imagen nodo={nodo} ctx={ctx} partes={partes} idBase={id} />
+      break
+    default:
+      control = <p className="op-error-campo">Campo sin control: {nodo.tipo}</p>
+  }
+
+  return (
+    <div className={`op-campo op-campo--${nodo.control}`}>
+      {control}
+      {nodo.ayuda ? <p className="op-ayuda" id={idAyuda}>{nodo.ayuda}</p> : null}
+      <Errores lista={errores} id={idError} />
+    </div>
+  )
+}
+
+const nombrePagina = (p) => `${p.internal_name}${p.path?.es ? ` (${p.path.es})` : ''}`
+
+function SelectorPagina({ valor, paginas = [], alCambiar, ...resto }) {
+  const existe = !valor || paginas.some((p) => p.id === valor)
+  return (
+    <select {...resto} className="op-entrada" value={valor ?? ''} onChange={(e) => alCambiar(e.target.value)}>
+      <option value="">— Ninguna —</option>
+      {!existe ? <option value={valor}>(página borrada: {valor})</option> : null}
+      {paginas.map((p) => <option key={p.id} value={p.id}>{nombrePagina(p)}</option>)}
+    </select>
+  )
+}
+
+function SelectorPaginas({ nodo, ctx, alCambiar, idError }) {
+  const elegidas = Array.isArray(nodo.valor) ? nodo.valor : []
+  // Para la ficha de un trabajo, solo servicios y subservicios.
+  const lista = (ctx.referencias.paginas ?? []).filter((p) => nodo.clave !== 'servicios' || ['servicio', 'subservicio'].includes(p.kind))
+  return (
+    <fieldset className="op-grupo op-grupo--compacto" aria-describedby={idError}>
+      <legend className="op-campo__etiqueta">{nodo.etiqueta} <span className="op-ayuda">(hasta {nodo.max})</span></legend>
+      {lista.length === 0 ? <p className="op-ayuda">No hay páginas para elegir.</p> : null}
+      {lista.map((p) => {
+        const marcada = elegidas.includes(p.id)
+        return (
+          <label key={p.id} className="op-casilla">
+            <input type="checkbox" checked={marcada} disabled={!marcada && elegidas.length >= nodo.max}
+              onChange={(e) => {
+                const nuevas = e.target.checked ? [...elegidas, p.id] : elegidas.filter((x) => x !== p.id)
+                alCambiar(nuevas.length ? nuevas : undefined)
+              }} />
+            <span>{nombrePagina(p)}</span>
+          </label>
+        )
+      })}
+    </fieldset>
+  )
+}
+
+function Enlace({ nodo, ctx, partes, idBase }) {
+  const enlace = nodo.valor && typeof nodo.valor === 'object' ? nodo.valor : null
+  const tipo = enlace?.tipo ?? ''
+  const fijarEnlace = (v) => ctx.alCambiar(fijar(ctx.valor, partes, v))
+  const fijarParte = (clave, v) => fijarEnlace({ ...enlace, [clave]: v === '' ? undefined : v })
+  const etiqueta = enlace?.etiqueta && typeof enlace.etiqueta === 'object' ? enlace.etiqueta : {}
+  const textoEtiqueta = etiqueta[ctx.idioma] ?? ''
+  return (
+    <fieldset className="op-grupo op-grupo--compacto">
+      <legend className="op-campo__etiqueta">{nodo.etiqueta}{nodo.obligatorio ? <span className="op-obligatorio"> *</span> : null}</legend>
+      <label className="op-campo__etiqueta" htmlFor={`${idBase}-tipo`}>Tipo de enlace</label>
+      <select id={`${idBase}-tipo`} className="op-entrada" value={tipo} onChange={(e) => fijarEnlace(cambiarTipoEnlace(enlace, e.target.value))}>
+        <option value="">{nodo.obligatorio ? '— Elige —' : 'Sin enlace'}</option>
+        {nodo.tiposEnlace.map((t) => <option key={t.valor} value={t.valor}>{t.etiqueta}</option>)}
+      </select>
+      {tipo === 'pagina' ? (
+        <>
+          <label className="op-campo__etiqueta" htmlFor={`${idBase}-pag`}>Página</label>
+          <SelectorPagina id={`${idBase}-pag`} valor={enlace.page_id} paginas={ctx.referencias.paginas} alCambiar={(v) => fijarParte('page_id', v)} />
+        </>
+      ) : null}
+      {['url', 'correo', 'telefono'].includes(tipo) ? (
+        <>
+          <label className="op-campo__etiqueta" htmlFor={`${idBase}-url`}>{tipo === 'url' ? 'Dirección (https://… o /ruta)' : tipo === 'correo' ? 'Correo' : 'Teléfono'}</label>
+          <input id={`${idBase}-url`} className="op-entrada" type={tipo === 'correo' ? 'email' : tipo === 'telefono' ? 'tel' : 'text'} value={enlace.url ?? ''} onChange={(e) => fijarParte('url', e.target.value)} />
+        </>
+      ) : null}
+      {tipo && CAMPOS_ENLACE[tipo].includes('ancla') ? (
+        <>
+          <label className="op-campo__etiqueta" htmlFor={`${idBase}-ancla`}>Ancla {tipo === 'pagina' ? '(opcional)' : ''}</label>
+          <input id={`${idBase}-ancla`} className="op-entrada" type="text" value={enlace.ancla ?? ''} onChange={(e) => fijarParte('ancla', e.target.value.toLowerCase())} placeholder="precios" />
+        </>
+      ) : null}
+      {tipo ? (
+        <>
+          <label className="op-campo__etiqueta" htmlFor={`${idBase}-etq`}>Texto del enlace <span className="op-idioma">{ctx.idioma.toUpperCase()}</span></label>
+          <input id={`${idBase}-etq`} className="op-entrada" type="text" maxLength={80} value={textoEtiqueta}
+            placeholder={ctx.idioma !== 'es' ? etiqueta.es : tipo === 'pagina' ? 'Si se deja vacío, el título de la página' : undefined}
+            onChange={(e) => {
+              const nueva = { ...etiqueta }
+              if (e.target.value) nueva[ctx.idioma] = e.target.value
+              else delete nueva[ctx.idioma]
+              fijarEnlace({ ...enlace, etiqueta: Object.keys(nueva).length ? nueva : undefined })
+            }} />
+        </>
+      ) : null}
+    </fieldset>
+  )
+}
+
+function Imagen({ nodo, ctx, partes, idBase }) {
+  const id = nodo.control === 'medio' ? nodo.valor : nodo.valor?.media
+  const medio = id ? ctx.medios.get(id) : null
+  const url = urlMiniatura(medio, 480)
+  const alt = medio?.alt?.[ctx.idioma] ?? medio?.alt?.es ?? ''
+  return (
+    <div className="op-imagen">
+      <p className="op-campo__etiqueta">{nodo.etiqueta}{nodo.obligatorio ? <span className="op-obligatorio"> *</span> : null}</p>
+      <div className="op-imagen__fila">
+        {url ? <img className="op-imagen__miniatura" src={url} alt={alt} loading="lazy" width={120} height={80} /> : <div className="op-imagen__miniatura op-imagen__miniatura--vacia">{id ? 'No está en la biblioteca' : 'Sin imagen'}</div>}
+        <div className="op-imagen__datos">
+          <p>{medio ? medio.title || 'Imagen sin nombre' : id ? `Imagen ${id}` : 'Sin imagen'}</p>
+          {nodo.control === 'imagen' && nodo.valor ? (
+            <label className="op-casilla" htmlFor={`${idBase}-deco`}>
+              <input id={`${idBase}-deco`} type="checkbox" checked={nodo.valor.decorativa === true}
+                onChange={(e) => ctx.alCambiar(fijar(ctx.valor, [...partes, 'decorativa'], e.target.checked ? true : undefined))} />
+              <span>Imagen decorativa (sin texto alternativo)</span>
+            </label>
+          ) : null}
+          <p className="op-ayuda">Cambiar la imagen y su encuadre llega en la fase 3.</p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export { NOMBRES_IDIOMA }

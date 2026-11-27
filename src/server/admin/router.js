@@ -15,6 +15,8 @@ import * as legal from './legal.js'
 import * as cookies from './cookies.js'
 import * as mensajes from './mensajes.js'
 import * as actividad from './actividad.js'
+import * as blog from './blog.js'
+import * as medios from './medios.js'
 
 const PARAMETROS = {
   id: /^[a-z0-9_]{1,64}$/,
@@ -74,6 +76,9 @@ export const RUTAS = [
   ['POST', '/servicios-externos', cookies.crearServicio],
   ['PUT', '/servicios-externos/:id', cookies.guardarServicio],
   ['DELETE', '/servicios-externos/:id', cookies.borrarServicio],
+
+  ['GET', '/blog', blog.listar],
+  ['GET', '/media', medios.listar],
 
   ['GET', '/mensajes', mensajes.listar],
   ['PUT', '/mensajes/:id', mensajes.marcar],

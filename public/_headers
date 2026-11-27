@@ -10,6 +10,11 @@
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Robots-Tag: noindex, nofollow
 
+# El panel nunca se indexa (anexo 02, E.7), también después del lanzamiento.
+/admin*
+  ! X-Robots-Tag
+  X-Robots-Tag: noindex, nofollow
+
 # Archivos con huella en el nombre: caché de un año, SIN no-cache.
 /assets/*
   ! Cache-Control
