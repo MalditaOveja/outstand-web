@@ -1,0 +1,23 @@
+# Cabeceras de Cloudflare Pages (anexo 02 §E.7 y lecciones del proyecto).
+
+# Todo: el navegador vuelve a preguntar antes de usar su copia (evita páginas en blanco tras publicar).
+# FASE 0-8: la web entera queda fuera de Google. Quitar la línea X-Robots-Tag de este bloque al lanzar.
+/*
+  Cache-Control: no-cache
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Robots-Tag: noindex, nofollow
+
+# Archivos con huella en el nombre: caché de un año, SIN no-cache.
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable
+
+# Las direcciones *.pages.dev nunca se indexan.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex

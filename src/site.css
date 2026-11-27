@@ -1,0 +1,63 @@
+/* Colores de los tokens DTCG de Outstand (claude/outstand-tokens.colors.dtcg.json) */
+:root {
+  --c-fondo: #F9FCF6;
+  --c-texto: #171915;
+  --c-oscuro: #15170B;
+  --c-lima: #99FF00;
+  --c-naranja: #FF6B42;
+  --c-texto-pie: #B8B8B8;
+  --f-sans: 'TikTok Sans Variable', system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--c-oscuro);
+  color: var(--c-fondo);
+  font-family: var(--f-sans);
+}
+
+.hola {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px;
+  text-align: center;
+}
+
+.hola__marca {
+  margin: 0;
+  color: var(--c-naranja);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.hola__titulo {
+  margin: 0;
+  color: var(--c-lima);
+  font-size: clamp(72px, 16vw, 200px);
+  font-weight: 600;
+  font-stretch: 150%;
+  line-height: 0.95;
+}
+
+.hola__texto {
+  margin: 0;
+  font-size: clamp(18px, 2vw, 24px);
+}
+
+.hola__version {
+  margin: 24px 0 0;
+  color: var(--c-texto-pie);
+  font-size: 13px;
+}
