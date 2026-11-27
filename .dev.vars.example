@@ -17,3 +17,7 @@ ENVIRONMENT=local
 # Tiene que estar también en la tabla «admins» (npm run db:reset lo añade solo).
 DEV_ADMIN_EMAIL=dev@outstand.local
 DEV_ADMIN_NAME=Desarrollo
+
+# En pruebas y producción NO se usa la identidad de desarrollo: el panel se
+# protege con Cloudflare Access y hacen falta ACCESS_TEAM_DOMAIN y ACCESS_AUD
+# (se configuran en Cloudflare en la fase 5). Aquí, en local, no se ponen.
