@@ -118,13 +118,17 @@ export function Insignia({ tono = 'neutro', children, titulo }) {
  * - validación (400): el mensaje (los errores por campo se ven junto a cada campo)
  * - lo demás: el mensaje y «Reintentar»
  */
-export function AvisoError({ error, alRecargar, alReintentar }) {
+export function AvisoError({ error, alRecargar, alReintentar, queEs }) {
   const { nombres, yo } = usePanel()
   if (!error) return null
   if (error.tipo === 'conflicto') {
     return (
       <div className="op-aviso op-aviso--ambar" role="alert">
-        <p>{textoConflicto(error, { nombres, yo: yo?.email })} {alRecargar ? null : 'Recarga la página para ver los cambios.'}</p>
+        <p>
+          {textoConflicto(error, { nombres, yo: yo?.email, que: queEs })}{' '}
+          {queEs ? 'Lo que has cambiado después no se ha guardado: al recargar verás su versión. ' : null}
+          {alRecargar ? null : 'Recarga la página para ver los cambios.'}
+        </p>
         {alRecargar ? <button type="button" className="op-boton" onClick={alRecargar}>Recargar</button> : null}
       </div>
     )

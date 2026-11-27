@@ -1,5 +1,5 @@
 // Formulario generado desde un modelo (src/shared/modelos.js) con su botón
-// Guardar: ajustes de página, ajustes generales, titulares, páginas legales,
+// Guardar: ajustes generales, titulares, páginas legales,
 // cookies y servicios externos.
 //
 // modo:

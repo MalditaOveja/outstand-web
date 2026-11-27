@@ -339,7 +339,8 @@ export async function ordenar({ db, cuerpo, admin }) {
     throw new ErrorApi(409, 'La lista de páginas ha cambiado. Recarga e inténtalo de nuevo.')
   }
   await ejecutarLote(db, [
-    ...ids.map((id, i) => db.prepare(`UPDATE pages SET sort_order = ?, updated_by = ? WHERE id = ?`).bind(i, admin.email, id)),
+    // Solo sort_order: no cambia la versión de las páginas (migración 0002).
+    ...ids.map((id, i) => db.prepare(`UPDATE pages SET sort_order = ? WHERE id = ?`).bind(i, id)),
     registro(db, admin.email, 'editar', 'pagina', parentId, { campos: ['sort_order'], paginas: ids.length }),
   ])
   return ok({ ids })

@@ -6,7 +6,7 @@ Documentación del proyecto (en el proyecto de Claude «purawebxpress»):
 - `claude/outstand-requisitos.md`: contexto, decisiones y pendientes.
 - `claude/outstand-especificacion-panel.md`: especificación técnica (v2, 27/11/2026).
 
-En este repositorio: `docs/fase1-parte1.md`, `docs/fase1-parte2.md`, `docs/fase1-parte3.md` y `docs/fase2-parte1.md` (qué se construyó y por qué, con la lista de rutas de la API y las pantallas del panel) y `docs/datos-iniciales.md` (qué páginas trae la base de datos local).
+En este repositorio: `docs/fase1-parte1.md`, `docs/fase1-parte2.md`, `docs/fase1-parte3.md`, `docs/fase2-parte1.md`, `docs/fase2-parte2.md` y `docs/fase3-parte1.md` (qué se construyó y por qué, con la lista de rutas de la API y las pantallas del panel) y `docs/datos-iniciales.md` (qué páginas trae la base de datos local).
 
 ## Primera vez en un ordenador
 
@@ -46,6 +46,11 @@ src/admin/            el panel: se descarga aparte, con import() diferido
   api.js              cliente único de la API del panel
   formularios.js      formularios generados desde el catálogo
   vista-en-vivo.js    el sitio con lo que hay en pantalla (vista previa en vivo)
+  guardado.js         guardado automático (1,5 s después de dejar de escribir, con la versión leída)
+  historial.js        deshacer y rehacer durante la sesión
+  arrastre.js         dónde cae lo que se arrastra (ordenar secciones y páginas)
+  componentes/Edicion.jsx       guardado + deshacer de una pantalla, Ctrl+Z y el aviso «Guardando…» → «Guardado»
+  componentes/Arrastre.jsx      ordenar arrastrando por el asa ⠿
   componentes/VistaEnVivo.jsx   la web dentro del panel: 1440 · 820 · 390, idioma y clic para elegir
   pantallas/          una por pantalla
 src/site/             la web pública (la usan el build, el navegador y la vista previa del panel)
@@ -81,5 +86,7 @@ Fase 1 terminada (solo local): base de datos, datos iniciales, API del panel (`/
 Fase 2, parte 1 (solo local): **el motor visual** (los 19 tipos de sección, cabecera y pie, colores automáticos, versión móvil) y **la vista previa a pantalla completa** del borrador en `/admin/vista-previa/es` (y `/admin/vista-previa/es/stands`, `/admin/vista-previa/es/retail`…). Lo que depende de fases posteriores aparece marcado como «Llega en la fase X». `http://localhost:8788/` sigue siendo la página provisional «Hola» hasta que el build genere la web (fase 4). Toda la web lleva `noindex` hasta el lanzamiento.
 
 Fase 2, parte 2 (solo local): **la vista previa en vivo dentro del editor** (columna derecha del editor de página y de Bloques globales): Escritorio 1440 · Tableta 820 · Móvil 390, ES · EN · CA, cambia mientras se escribe sin esperar a guardar y un clic en una sección la elige en el formulario. En el móvil, con el botón «Ver la vista previa». Detalle en `docs/fase2-parte2.md`.
+
+Fase 3, parte 1 (solo local): **guardado automático** de secciones, bloques globales y ajustes de la página 1,5 s después de dejar de escribir («Guardando…» → «Guardado», con el aviso de conflicto si otra persona ha cambiado lo mismo), **deshacer y rehacer** (Ctrl+Z, Ctrl+Mayús+Z o Ctrl+Y, y con botones) y **ordenar arrastrando** las secciones y el árbol de páginas. Migración nueva `0002`: ordenar ya no cambia la versión de las páginas ni de las secciones (hay que aplicarla con `npm run db:migrar`). Detalle en `docs/fase3-parte1.md`.
 
 Para abrir el panel en local: `npm run dev:cf` y http://localhost:8788/admin (se entra directamente con la identidad de desarrollo de `.dev.vars`).

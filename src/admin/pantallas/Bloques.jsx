@@ -1,6 +1,8 @@
 // Bloques globales (§3.6) y Menú y pie (§3.7).
 // Al editar un bloque: el mismo formulario que una sección y la vista previa en
 // vivo, con el bloque en una página donde se usa (o en una página de ejemplo).
+// Fase 3: se guarda solo 1,5 s después de dejar de escribir (también el
+// nombre), y se puede deshacer y rehacer (Ctrl+Z, Ctrl+Mayús+Z o los botones).
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { usePanel } from '../contexto.js'
 import {
@@ -9,9 +11,11 @@ import {
 } from '../componentes/comun.jsx'
 import EditorSeccion from '../componentes/EditorSeccion.jsx'
 import VistaEnVivo, { useVistaMovil, BotonVerVista, ColumnaVista, anchoSegunPantalla } from '../componentes/VistaEnVivo.jsx'
+import { useEdicion, BarraEdicion } from '../componentes/Edicion.jsx'
+import { cambiosArriba } from '../guardado.js'
 import { sitioConBloque, conPaginaDeEjemplo, paginasParaBloque, marcasDeBloque } from '../vista-en-vivo.js'
 import { esquemaDe } from '../../shared/schemas/index.js'
-import { rutaDe } from '../rutas.js'
+import { leerRuta, rutaDe } from '../rutas.js'
 
 function UsadoEn({ usos }) {
   if (!usos?.length) return <span className="op-ayuda">No se usa en ninguna página.</span>
@@ -71,61 +75,87 @@ export function Bloques() {
   )
 }
 
+/** Lo que guarda el guardador de un bloque (el nombre, solo si no es del sistema). */
+export const valorBloque = (b) => ({ design: b.design ?? {}, content: b.content ?? {}, ...(b.system ? {} : { name: b.name }) })
+
 export function EditorBloque({ params }) {
-  const { registrarSalida } = usePanel()
+  const { cliente } = usePanel()
   const carga = useCarga(`/bloques/${params.id}`)
   const previa = useCarga('/vista-previa')
   const refs = useReferencias()
-  const [sucio, setSucio] = useState(false)
-  const [borrador, setBorrador] = useState(null)
   const vista = useVistaMovil()
-  const [nombre, setNombre] = useState('')
-  const alCambiarEstado = useCallback((v) => setSucio(v), [])
+  const edicion = useEdicion({
+    mismaPantalla: (href) => {
+      const u = new URL(href, window.location.origin)
+      const r = leerRuta(u.pathname, u.search)
+      return r.pantalla === 'bloque' && r.params.id === params.id
+    },
+  })
   const bloque = carga.datos?.bloque
-  useEffect(() => { if (bloque) setNombre(bloque.name) }, [bloque])
-  const nombreSucio = Boolean(bloque) && nombre.trim() !== bloque.name
+  const { setDatos } = carga
+  const clave = `bloque:${params.id}`
+  const crear = useCallback(() => ({
+    valor: valorBloque(bloque),
+    version: bloque.updated_at,
+    guardar: async (v, version, base) => {
+      const r = await cliente.guardar(`/bloques/${bloque.id}`, cambiosArriba(base, v), version)
+      return { version: r.bloque.updated_at, respuesta: r }
+    },
+    alGuardar: (r) => setDatos({ ok: true, bloque: r.bloque }),
+  }), [bloque, cliente, setDatos])
+  const g = bloque ? edicion.guardador(clave, crear) : null
 
   useEffect(() => {
-    const hay = sucio || nombreSucio
-    registrarSalida(() => !hay || window.confirm('Tienes cambios sin guardar. ¿Salir sin guardarlos?'))
-    return () => registrarSalida(null)
-  }, [sucio, nombreSucio, registrarSalida])
+    if (bloque) edicion.existente(clave)?.sincronizar({ valor: valorBloque(bloque), version: bloque.updated_at })
+  }, [bloque, clave, edicion.existente]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (carga.cargando && !carga.datos) return <><Cabecera titulo="Bloque global" /><Cargando /></>
   if (carga.error) return <><Cabecera titulo="Bloque global" antes={<Enlace a="/admin/bloques">← Bloques globales</Enlace>} /><ErrorCarga error={carga.error} alReintentar={carga.recargar} /></>
   const esquema = esquemaDe(bloque.type)
   const atras = bloque.system ? <Enlace a="/admin/menu-y-pie">← Menú y pie</Enlace> : <Enlace a="/admin/bloques">← Bloques globales</Enlace>
+  const valor = g.valor
+  const error = g.estado.error
+  const porCampo = error?.tipo === 'validacion' ? error.porCampo : {}
+  const cambiar = (nuevo, etiqueta) => edicion.cambiar(clave, nuevo, { etiqueta })
+  const recargar = () => { edicion.recargar(clave); carga.recargar() }
 
   return (
     <>
-      <Cabecera antes={atras} titulo={bloque.name} descripcion={<><Insignia>{esquema?.nombre ?? bloque.type}</Insignia> <UsadoEn usos={bloque.usado_en} /></>} />
+      <Cabecera antes={atras} titulo={valor.name?.trim() || bloque.name}
+        descripcion={<><Insignia>{esquema?.nombre ?? bloque.type}</Insignia> <UsadoEn usos={bloque.usado_en} /></>}
+        acciones={<BarraEdicion edicion={edicion} />} />
       <div className="op-editor op-editor--bloque">
         <section className="op-editor__formulario" aria-label="Formulario del bloque">
-          {!bloque.system ? (
-            <div className="op-campo">
-              <label className="op-campo__etiqueta" htmlFor="bl-nombre">Nombre del bloque (solo se ve en el panel)</label>
-              <input id="bl-nombre" className="op-entrada" type="text" maxLength={80} value={nombre} onChange={(e) => setNombre(e.target.value)} />
-            </div>
-          ) : null}
-          {bloque.type === 'pie' ? <p className="op-ayuda">Los enlaces legales y «Configurar cookies» (cuando el banner esté activo) se añaden solos al pie.</p> : null}
-          {bloque.type === 'menu' ? <p className="op-ayuda">Si la etiqueta de un elemento está vacía, se usa el título de la página.</p> : null}
           {esquema ? (
             <EditorSeccion
               esquema={esquema}
-              datos={bloque}
-              rutaGuardar={`/bloques/${bloque.id}`}
+              valor={valor}
+              error={error}
               referencias={refs.referencias}
-              alCambiarEstado={alCambiarEstado}
-              alCambiarBorrador={setBorrador}
-              alRecargar={carga.recargar}
-              alGuardar={(r) => carga.setDatos({ ok: true, bloque: r.bloque })}
-              extra={{ sucio: nombreSucio, valores: nombreSucio && nombre.trim() ? { name: nombre.trim() } : {}, descartar: () => setNombre(bloque.name) }}
+              queEs="este bloque"
+              alRecargar={recargar}
+              alCambiar={(v) => cambiar({ ...valor, ...v }, `Cambio en el bloque «${bloque.name}»`)}
+              antes={(
+                <>
+                  {!bloque.system ? (
+                    <div className="op-campo">
+                      <label className="op-campo__etiqueta" htmlFor="bl-nombre">Nombre del bloque (solo se ve en el panel)</label>
+                      <input id="bl-nombre" className="op-entrada" type="text" maxLength={80} value={valor.name ?? ''}
+                        aria-invalid={porCampo.name ? 'true' : undefined} aria-describedby={porCampo.name ? 'bl-nombre-error' : undefined}
+                        onChange={(e) => cambiar({ ...valor, name: e.target.value }, 'Nombre del bloque')} />
+                      {porCampo.name ? <p className="op-error-campo" id="bl-nombre-error" role="alert">{porCampo.name}</p> : null}
+                    </div>
+                  ) : null}
+                  {bloque.type === 'pie' ? <p className="op-ayuda">Los enlaces legales y «Configurar cookies» (cuando el banner esté activo) se añaden solos al pie.</p> : null}
+                  {bloque.type === 'menu' ? <p className="op-ayuda">Si la etiqueta de un elemento está vacía, se usa el título de la página.</p> : null}
+                </>
+              )}
             />
           ) : <AvisoError error={{ tipo: 'servidor', message: `Tipo de bloque desconocido: ${bloque.type}` }} />}
           <BotonVerVista vista={vista} controla="op-vista-bloque" />
         </section>
         <ColumnaVista vista={vista} id="op-vista-bloque">
-          <VistaDelBloque bloque={bloque} borrador={borrador} previa={previa} vista={vista} />
+          <VistaDelBloque bloque={bloque} borrador={{ id: bloque.id, design: valor.design, content: valor.content }} previa={previa} vista={vista} />
         </ColumnaVista>
       </div>
     </>

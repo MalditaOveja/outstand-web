@@ -5,6 +5,12 @@
 // Pestaña «Ajustes de la página»: nombre, título, dirección, cabecera,
 // visible, listas, SEO y ficha (servicios y trabajos).
 // En el móvil: una columna (lista → formulario) y la vista previa con un botón.
+//
+// Fase 3: todo se guarda solo 1,5 s después de dejar de escribir (ocultar y
+// mostrar, al momento), con «Guardando…» → «Guardado» en la cabecera, y se
+// puede deshacer y rehacer (Ctrl+Z, Ctrl+Mayús+Z o los botones): los cambios
+// de las secciones y de los ajustes, ocultar o mostrar y el orden. Las
+// secciones se ordenan arrastrando por el asa (⠿) o con ↑ ↓.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePanel } from '../contexto.js'
 import {
@@ -13,12 +19,15 @@ import {
 } from '../componentes/comun.jsx'
 import Modal from '../componentes/Modal.jsx'
 import EditorSeccion from '../componentes/EditorSeccion.jsx'
+import Formulario from '../componentes/Formulario.jsx'
 import VistaEnVivo, { useVistaMovil, BotonVerVista, ColumnaVista, anchoSegunPantalla } from '../componentes/VistaEnVivo.jsx'
-import FormularioGuardable from '../componentes/FormularioGuardable.jsx'
+import { useEdicion, BarraEdicion } from '../componentes/Edicion.jsx'
+import { useArrastre, Asa } from '../componentes/Arrastre.jsx'
+import { cambiosArriba } from '../guardado.js'
 import { esquemaDe, tiposBiblioteca, GRUPOS_BIBLIOTECA } from '../../shared/schemas/index.js'
 import { camposPagina } from '../../shared/modelos.js'
-import { primerTexto, moverId } from '../formularios.js'
-import { rutaDe, rutaVistaPrevia } from '../rutas.js'
+import { primerTexto, moverId, cambiosDe } from '../formularios.js'
+import { leerRuta, rutaDe, rutaVistaPrevia } from '../rutas.js'
 import { sitioConPagina } from '../vista-en-vivo.js'
 
 const TIPOS = { inicio: 'Inicio', servicio: 'Servicio', subservicio: 'Subservicio', pagina: 'Página libre', trabajo: 'Trabajo' }
@@ -31,25 +40,68 @@ function describirSeccion(s, idioma) {
   return { nombre: e?.nombre ?? s.type, texto: e ? primerTexto(e.contenido, s.content, idioma) : '' }
 }
 
+/** Lo que guarda el guardador de una sección (un bloque global solo se oculta o se muestra). */
+export const valorSeccion = (s) => (s.type === 'bloque_global'
+  ? { hidden: Boolean(s.hidden) }
+  : { design: s.design ?? {}, content: s.content ?? {}, hidden: Boolean(s.hidden) })
+/** Los ajustes de la página que se editan en su pestaña. */
+export const valorAjustes = (p) => Object.fromEntries(CLAVES_AJUSTES.map((k) => [k, p[k]]).filter(([, v]) => v !== undefined))
+const claveSeccion = (id) => `seccion:${id}`
+const claveAjustes = (id) => `pagina:${id}`
+
 export default function EditorPagina({ params }) {
-  const { navegar, registrarSalida, idioma } = usePanel()
+  const { navegar, idioma, cliente } = usePanel()
   const carga = useCarga(`/paginas/${params.id}`)
   // El resto de la web (menú, pie, bloques, otras páginas) para la vista previa.
   const previa = useCarga('/vista-previa')
   const refs = useReferencias()
-  const [sucio, setSucio] = useState(false)
+  const edicion = useEdicion({
+    // Elegir otra sección o pasar a Ajustes no es salir de la pantalla.
+    mismaPantalla: (href) => {
+      const u = new URL(href, window.location.origin)
+      const r = leerRuta(u.pathname, u.search)
+      return r.pantalla === 'editor' && r.params.id === params.id
+    },
+  })
+  const { guardador, existente } = edicion
+  const pagina = carga.datos?.pagina ?? null
+  const { setDatos } = carga
 
-  // Aviso al salir con cambios sin guardar (otra pantalla, otra sección o cerrar la pestaña).
+  /** El guardador de una sección (se crea la primera vez que se toca). */
+  const gSeccion = useCallback((s) => guardador(claveSeccion(s.id), () => ({
+    valor: valorSeccion(s),
+    version: s.updated_at,
+    guardar: async (v, version, base) => {
+      const r = await cliente.guardar(`/secciones/${s.id}`, cambiosArriba(base, v), version)
+      return { version: r.seccion.updated_at, respuesta: r }
+    },
+    alGuardar: (r) => setDatos((d) => (d?.pagina
+      ? { ...d, pagina: { ...d.pagina, secciones: d.pagina.secciones.map((x) => (x.id === r.seccion.id ? r.seccion : x)) } }
+      : d)),
+  })), [guardador, cliente, setDatos])
+
+  // Datos nuevos de la API (al recargar): cada guardador decide si los toma.
   useEffect(() => {
-    registrarSalida(() => !sucio || window.confirm('Tienes cambios sin guardar. ¿Salir sin guardarlos?'))
-    const antes = (e) => { if (sucio) { e.preventDefault(); e.returnValue = '' } }
-    window.addEventListener('beforeunload', antes)
-    return () => { registrarSalida(null); window.removeEventListener('beforeunload', antes) }
-  }, [sucio, registrarSalida])
+    if (!pagina) return
+    for (const s of pagina.secciones) existente(claveSeccion(s.id))?.sincronizar({ valor: valorSeccion(s), version: s.updated_at })
+    existente(claveAjustes(pagina.id))?.sincronizar({ valor: valorAjustes(pagina), version: pagina.updated_at })
+  }, [pagina, existente])
+
+  // La página tal como está en pantalla: lo guardado + lo que aún se está guardando.
+  const enPantalla = useMemo(() => {
+    if (!pagina) return null
+    return {
+      ...pagina,
+      ...(existente(claveAjustes(pagina.id))?.valor ?? {}),
+      secciones: pagina.secciones.map((s) => {
+        const g = existente(claveSeccion(s.id))
+        return g ? { ...s, ...g.valor } : s
+      }),
+    }
+  }, [pagina, existente, edicion.vuelta]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (carga.cargando && !carga.datos) return <><Cabecera titulo="Página" /><Cargando /></>
   if (carga.error) return <><Cabecera titulo="Página" antes={<Enlace a="/admin/paginas">← Páginas</Enlace>} /><ErrorCarga error={carga.error} alReintentar={carga.recargar} /></>
-  const pagina = carga.datos.pagina
   const pestana = params.pestana ?? 'secciones'
   const ir = (cambios) => navegar(rutaDe('editor', { id: pagina.id, pestana, seccion: params.seccion, ...cambios }), { reemplazar: true })
 
@@ -57,16 +109,17 @@ export default function EditorPagina({ params }) {
     <>
       <Cabecera
         antes={<Enlace a="/admin/paginas">← Páginas</Enlace>}
-        titulo={pagina.internal_name}
+        titulo={enPantalla.internal_name}
         descripcion={(
           <>
             <span className="op-arbol__ruta">{pagina.path?.[idioma] ?? pagina.path?.es ?? ''}</span>{' '}
             <Insignia>{TIPOS[pagina.kind]}</Insignia>{' '}
-            {!pagina.visible ? <Insignia tono="gris">Oculta</Insignia> : <Insignia tono="verde">Visible</Insignia>}
+            {!enPantalla.visible ? <Insignia tono="gris">Oculta</Insignia> : <Insignia tono="verde">Visible</Insignia>}
           </>
         )}
         acciones={(
           <>
+            <BarraEdicion edicion={edicion} />
             <a className="op-boton" href={rutaVistaPrevia(pagina.path?.[idioma] ?? pagina.path?.es ?? '/')} target="_blank" rel="noopener">
               Vista previa a pantalla completa<span className="op-oculto"> (se abre en otra pestaña)</span>
             </a>
@@ -81,13 +134,14 @@ export default function EditorPagina({ params }) {
         ))}
       </div>
       {pestana === 'ajustes'
-        ? <AjustesPagina pagina={pagina} referencias={refs.referencias} alGuardar={(r) => carga.setDatos({ ok: true, pagina: r.pagina })} alRecargar={carga.recargar} />
-        : <Secciones pagina={pagina} seleccion={params.seccion} ir={ir} recargar={carga.recargar} setDatos={carga.setDatos} referencias={refs.referencias} sucio={sucio} setSucio={setSucio} previa={previa} />}
+        ? <AjustesPagina pagina={pagina} edicion={edicion} referencias={refs.referencias} setDatos={setDatos} recargar={carga.recargar} irAjustes={() => ir({ pestana: 'ajustes' })} />
+        : <Secciones pagina={enPantalla} seleccion={params.seccion} ir={ir} recargar={carga.recargar} setDatos={setDatos} referencias={refs.referencias}
+            previa={previa} edicion={edicion} gSeccion={gSeccion} />}
     </>
   )
 }
 
-function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, sucio, setSucio, previa }) {
+function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, previa, edicion, gSeccion }) {
   const { cliente, idioma, modulos } = usePanel()
   const accion = useAccion()
   const [biblioteca, setBiblioteca] = useState(null) // { despues_de }
@@ -95,14 +149,14 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, suc
   const [copiar, setCopiar] = useState(null)
   const secciones = pagina.secciones
   const actual = secciones.find((s) => s.id === seleccion) ?? secciones[0] ?? null
-  const alCambiarEstado = useCallback((v) => setSucio(v), [setSucio])
-  // Lo que hay ahora en el formulario de la sección (aunque no se haya guardado).
-  const [borrador, setBorrador] = useState(null)
   // En el móvil, la vista previa se abre con un botón y ocupa la pantalla.
   const vista = useVistaMovil()
   const tituloFormulario = useRef(null)
+  const ids = secciones.map((s) => s.id)
 
+  /** Añadir, duplicar, copiar o borrar: antes se guarda lo pendiente. */
   const hacer = (fn, texto, despues) => accion.ejecutar(async () => {
+    await edicion.ya()
     const r = await fn()
     despues?.(r)
     recargar()
@@ -110,36 +164,83 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, suc
   }, texto)
 
   const elegir = (id) => ir({ seccion: id })
-  const ids = secciones.map((s) => s.id)
-  const mover = (s, delta) => hacer(() => cliente.put(`/paginas/${pagina.id}/secciones/orden`, { ids: moverId(ids, s.id, delta) }), 'Orden guardado')
-  const alternar = (s) => hacer(() => cliente.guardar(`/secciones/${s.id}`, { hidden: !s.hidden }, s.updated_at), s.hidden ? 'Visible' : 'Oculta')
+  /** «3. Texto», para el historial. */
+  const nombre = (s) => `«${ids.indexOf(s.id) + 1}. ${describirSeccion(s, idioma).nombre}»`
+
+  /** Pone un orden en la API y en pantalla (sin recargar). */
+  const ponerOrden = async (nuevos) => {
+    try {
+      await cliente.put(`/paginas/${pagina.id}/secciones/orden`, { ids: nuevos })
+    } catch (e) {
+      recargar()
+      throw e
+    }
+    setDatos((d) => {
+      if (!d?.pagina) return d
+      const porId = new Map(d.pagina.secciones.map((x) => [x.id, x]))
+      return { ...d, pagina: { ...d.pagina, secciones: nuevos.map((id) => porId.get(id)).filter(Boolean) } }
+    })
+  }
+  const ordenar = (nuevos, s) => accion.ejecutar(async () => {
+    const antes = ids
+    const etiqueta = `Mover ${nombre(s)}`
+    await ponerOrden(nuevos)
+    edicion.historial.accion({
+      clave: `orden:${pagina.id}`,
+      etiqueta,
+      deshacer: () => ponerOrden(antes),
+      rehacer: () => ponerOrden(nuevos),
+    })
+  }, 'Orden guardado')
+  const mover = (s, delta) => ordenar(moverId(ids, s.id, delta), s)
+  const arrastre = useArrastre({
+    ids,
+    desactivado: accion.ocupado,
+    alSoltar: (nuevos, id) => ordenar(nuevos, secciones.find((x) => x.id === id)),
+  })
+
+  /** Ocultar o mostrar: se guarda al momento y se puede deshacer. */
+  const alternar = (s) => {
+    const g = gSeccion(s)
+    const oculta = Boolean(g.valor.hidden)
+    edicion.cambiar(claveSeccion(s.id), { ...g.valor, hidden: !oculta }, {
+      etiqueta: `${oculta ? 'Mostrar' : 'Ocultar'} ${nombre(s)}`,
+      inmediato: true,
+      alAplicar: () => elegir(s.id),
+    })
+  }
   const duplicar = (s) => hacer(() => cliente.post(`/secciones/${s.id}/duplicar`), 'Duplicada', (r) => elegir(r.seccion.id))
   const anadir = (cuerpo) => hacer(() => cliente.post(`/paginas/${pagina.id}/secciones`, cuerpo), 'Añadida', (r) => { setBiblioteca(null); elegir(r.seccion.id) })
-  const bloqueado = accion.ocupado || sucio
+  const bloqueado = accion.ocupado
+  const g = actual && actual.type !== 'bloque_global' ? gSeccion(actual) : null
 
   return (
     <div className="op-editor">
       <section className="op-editor__lista" aria-labelledby="ed-secciones">
         <h2 id="ed-secciones" className="op-tarjeta__titulo">Secciones ({secciones.length})</h2>
-        {sucio ? <p className="op-ayuda">Guarda o descarta los cambios de la sección antes de reordenar, ocultar o añadir.</p> : null}
+        <p className="op-ayuda">Arrastra por el asa <span aria-hidden="true">⠿</span> para cambiar el orden, o usa ↑ ↓.</p>
         <AvisoError error={accion.error} alRecargar={recargar} alReintentar={recargar} />
         <Hecho texto={accion.hecho} />
         <button type="button" className="op-boton op-boton--bloque" disabled={bloqueado} onClick={() => setBiblioteca({ despues_de: null })}>+ Añadir sección al principio</button>
-        <ol className="op-secciones">
+        <ol className="op-secciones" ref={arrastre.contenedor}>
           {secciones.map((s, i) => {
             const d = describirSeccion(s, idioma)
             const elegida = actual?.id === s.id
             return (
-              <li key={s.id} className={`op-secciones__item${elegida ? ' op-secciones__item--elegida' : ''}${s.hidden ? ' op-secciones__item--oculta' : ''}`}>
-                <button type="button" className="op-secciones__boton" aria-current={elegida ? 'true' : undefined} onClick={() => elegir(s.id)}>
-                  <span className="op-secciones__tipo">{i + 1}. {d.nombre}{s.hidden ? ' · oculta' : ''}</span>
-                  <span className="op-secciones__texto">{d.texto || 'Sin texto'}</span>
-                </button>
+              <li key={s.id} {...arrastre.elemento(s.id)}
+                className={`op-secciones__item${elegida ? ' op-secciones__item--elegida' : ''}${s.hidden ? ' op-secciones__item--oculta' : ''}${arrastre.clase(s.id)}`}>
+                <div className="op-secciones__fila">
+                  <Asa {...arrastre.asa(s.id, `${i + 1}. ${d.nombre}`)} />
+                  <button type="button" className="op-secciones__boton" aria-current={elegida ? 'true' : undefined} onClick={() => elegir(s.id)}>
+                    <span className="op-secciones__tipo">{i + 1}. {d.nombre}{s.hidden ? ' · oculta' : ''}</span>
+                    <span className="op-secciones__texto">{d.texto || 'Sin texto'}</span>
+                  </button>
+                </div>
                 {elegida ? (
                   <div className="op-secciones__acciones" role="group" aria-label="Acciones de la sección">
                     <button type="button" className="op-boton op-boton--icono" disabled={bloqueado || i === 0} onClick={() => mover(s, -1)} aria-label="Subir la sección">↑</button>
                     <button type="button" className="op-boton op-boton--icono" disabled={bloqueado || i === secciones.length - 1} onClick={() => mover(s, 1)} aria-label="Bajar la sección">↓</button>
-                    <button type="button" className="op-boton" disabled={bloqueado} aria-pressed={s.hidden} onClick={() => alternar(s)}>{s.hidden ? 'Mostrar' : 'Ocultar'}</button>
+                    <button type="button" className="op-boton" disabled={bloqueado} aria-pressed={Boolean(s.hidden)} onClick={() => alternar(s)}>{s.hidden ? 'Mostrar' : 'Ocultar'}</button>
                     <button type="button" className="op-boton" disabled={bloqueado || s.type === 'ficha_trabajo'} onClick={() => duplicar(s)}>Duplicar</button>
                     <button type="button" className="op-boton" disabled={bloqueado || s.type === 'ficha_trabajo'} onClick={() => setCopiar(s)}>Copiar a otra página</button>
                     <button type="button" className="op-boton" disabled={bloqueado} onClick={() => setBiblioteca({ despues_de: s.id })}>+ Añadir debajo</button>
@@ -166,14 +267,17 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, suc
               </div>
             ) : (
               <EditorSeccion
+                key={actual.id}
                 esquema={esquemaDe(actual.type)}
-                datos={actual}
-                rutaGuardar={`/secciones/${actual.id}`}
+                valor={g.valor}
+                error={g.estado.error}
                 referencias={referencias}
-                alCambiarEstado={alCambiarEstado}
-                alCambiarBorrador={setBorrador}
-                alRecargar={recargar}
-                alGuardar={(r) => setDatos((d) => ({ ...d, pagina: { ...d.pagina, secciones: d.pagina.secciones.map((x) => (x.id === r.seccion.id ? r.seccion : x)) } }))}
+                queEs="esta sección"
+                alRecargar={() => { edicion.recargar(claveSeccion(actual.id)); recargar() }}
+                alCambiar={(v) => edicion.cambiar(claveSeccion(actual.id), { ...g.valor, ...v }, {
+                  etiqueta: `Cambio en ${nombre(actual)}`,
+                  alAplicar: () => elegir(actual.id),
+                })}
               />
             )}
           </>
@@ -181,7 +285,7 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, suc
         <BotonVerVista vista={vista} controla="op-vista-pagina" />
       </section>
 
-      <VistaDeLaPagina pagina={pagina} actual={actual} borrador={borrador} previa={previa} idioma={idioma} vista={vista}
+      <VistaDeLaPagina pagina={pagina} actual={actual} previa={previa} idioma={idioma} vista={vista}
         alElegir={(id) => {
           elegir(id)
           // En el móvil, después de elegir, se vuelve al formulario de esa sección.
@@ -191,24 +295,24 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, suc
       {biblioteca ? <Biblioteca modulos={modulos} pagina={pagina} ocupado={accion.ocupado} error={accion.error} alElegir={(c) => anadir({ ...c, despues_de: biblioteca.despues_de })} alCerrar={() => setBiblioteca(null)} /> : null}
       {borrar ? (
         <Confirmar titulo="Borrar la sección" textoBoton="Borrar" peligro ocupado={accion.ocupado} error={accion.error} alCerrar={() => setBorrar(null)}
-          alConfirmar={() => hacer(() => cliente.del(`/secciones/${borrar.id}`), 'Borrada', () => { setBorrar(null); ir({ seccion: undefined }) })}>
+          alConfirmar={() => hacer(() => cliente.del(`/secciones/${borrar.id}`), 'Borrada', () => { edicion.olvidar(claveSeccion(borrar.id)); setBorrar(null); ir({ seccion: undefined }) })}>
           <p>Se borrará la sección «{describirSeccion(borrar, idioma).nombre}» de esta página. {borrar.type === 'bloque_global' ? 'El bloque global no se borra: sigue en las demás páginas.' : 'No se puede deshacer.'}</p>
         </Confirmar>
       ) : null}
-      {copiar ? <CopiarSeccion seccion={copiar} pagina={pagina} paginas={referencias.paginas} alCerrar={() => setCopiar(null)} /> : null}
+      {copiar ? <CopiarSeccion seccion={copiar} pagina={pagina} paginas={referencias.paginas} antes={edicion.ya} alCerrar={() => setCopiar(null)} /> : null}
     </div>
   )
 }
 
 /**
- * Columna derecha del editor: la página como se verá en la web, con la sección
- * del formulario tal como está en pantalla. En el móvil (panel a una columna)
- * se abre con un botón y ocupa toda la pantalla.
+ * Columna derecha del editor: la página como se verá en la web, tal como está
+ * en pantalla (también lo que aún se está guardando). En el móvil (panel a una
+ * columna) se abre con un botón y ocupa toda la pantalla.
  */
-function VistaDeLaPagina({ pagina, actual, borrador, previa, alElegir, idioma, vista }) {
+function VistaDeLaPagina({ pagina, actual, previa, alElegir, idioma, vista }) {
   const sitio = useMemo(
-    () => (previa.datos?.sitio ? sitioConPagina(previa.datos.sitio, { pagina, seleccion: actual?.id, borrador }) : null),
-    [previa.datos, pagina, actual?.id, borrador],
+    () => (previa.datos?.sitio ? sitioConPagina(previa.datos.sitio, { pagina, seleccion: actual?.id }) : null),
+    [previa.datos, pagina, actual?.id],
   )
   const anchoInicial = useMemo(anchoSegunPantalla, [])
   const nombreActual = actual ? describirSeccion(actual, idioma).nombre : ''
@@ -282,13 +386,14 @@ function Biblioteca({ modulos, pagina, alElegir, alCerrar, ocupado, error }) {
   )
 }
 
-function CopiarSeccion({ seccion, pagina, paginas, alCerrar }) {
+function CopiarSeccion({ seccion, pagina, paginas, alCerrar, antes }) {
   const { cliente, navegar } = usePanel()
   const [destino, setDestino] = useState('')
   const accion = useAccion()
   return (
     <Confirmar titulo="Copiar la sección a otra página" textoBoton="Copiar" ocupado={accion.ocupado} error={accion.error} alCerrar={alCerrar}
       alConfirmar={() => destino && accion.ejecutar(async () => {
+        await antes?.()
         const r = await cliente.post(`/secciones/${seccion.id}/copiar`, { page_id: destino })
         alCerrar()
         navegar(rutaDe('editor', { id: destino, seccion: r.seccion.id }))
@@ -306,10 +411,9 @@ function CopiarSeccion({ seccion, pagina, paginas, alCerrar }) {
   )
 }
 
-function AjustesPagina({ pagina, referencias, alGuardar, alRecargar }) {
+function AjustesPagina({ pagina, edicion, referencias, setDatos, recargar, irAjustes }) {
   const { cliente } = usePanel()
   const campos = useMemo(() => camposPagina(pagina.kind), [pagina.kind])
-  const valor = useMemo(() => Object.fromEntries(CLAVES_AJUSTES.map((k) => [k, pagina[k]]).filter(([, v]) => v !== undefined)), [pagina])
   const omitir = useMemo(() => [
     ...(pagina.kind === 'inicio' ? ['slug'] : []),
     ...(Object.keys(campos.meta.campos).length === 0 ? ['meta'] : []),
@@ -318,6 +422,28 @@ function AjustesPagina({ pagina, referencias, alGuardar, alRecargar }) {
   const [madre, setMadre] = useState(pagina.parent_id ?? '')
   const accion = useAccion()
   useEffect(() => setMadre(pagina.parent_id ?? ''), [pagina.parent_id])
+
+  // Se guarda solo lo que cambia, con la versión leída (como antes con el botón Guardar).
+  const clave = claveAjustes(pagina.id)
+  const g = edicion.guardador(clave, () => ({
+    valor: valorAjustes(pagina),
+    version: pagina.updated_at,
+    guardar: async (v, version, base) => {
+      const r = await cliente.guardar(`/paginas/${pagina.id}`, cambiosDe(base, v), version)
+      return { version: r.pagina.updated_at, respuesta: r }
+    },
+    alGuardar: (r) => setDatos({ ok: true, pagina: r.pagina }),
+  }))
+  const error = g.estado.error
+  const porCampo = error?.tipo === 'validacion' ? error.porCampo : {}
+
+  const cambiarMadre = () => accion.ejecutar(async () => {
+    await g.ya()
+    const r = await cliente.guardar(`/paginas/${pagina.id}`, { parent_id: madre }, g.version)
+    g.fijarVersion(r.pagina.updated_at)
+    setDatos({ ok: true, pagina: r.pagina })
+    return r
+  })
 
   return (
     <div className="op-columna-estrecha">
@@ -335,10 +461,9 @@ function AjustesPagina({ pagina, referencias, alGuardar, alRecargar }) {
               {servicios.map((s) => <option key={s.id} value={s.id}>{s.internal_name}</option>)}
             </select>
           </div>
-          <AvisoError error={accion.error} alRecargar={alRecargar} />
+          <AvisoError error={accion.error} alRecargar={recargar} />
           <div className="op-barra-guardar">
-            <button type="button" className="op-boton op-boton--principal" disabled={accion.ocupado || madre === pagina.parent_id}
-              onClick={() => accion.ejecutar(async () => { const r = await cliente.guardar(`/paginas/${pagina.id}`, { parent_id: madre }, pagina.updated_at); alGuardar(r); return r })}>
+            <button type="button" className="op-boton op-boton--principal" disabled={accion.ocupado || madre === pagina.parent_id} onClick={cambiarMadre}>
               Cambiar de servicio
             </button>
             <Hecho texto={accion.hecho} />
@@ -346,8 +471,11 @@ function AjustesPagina({ pagina, referencias, alGuardar, alRecargar }) {
         </Panel>
       ) : null}
       <Panel titulo="Ajustes" id="aj-form">
-        <FormularioGuardable campos={campos} valor={valor} version={pagina.updated_at} ruta={`/paginas/${pagina.id}`} modo="parcial"
-          omitir={omitir} referencias={referencias} alGuardar={alGuardar} alRecargar={alRecargar} />
+        {error?.tipo === 'conflicto' ? <AvisoError error={error} queEs="esta página" alRecargar={() => { edicion.recargar(clave); recargar() }} /> : null}
+        {error?.tipo === 'validacion' ? <AvisoError error={error} /> : null}
+        <Formulario campos={campos} valor={g.valor} prefijo="" porCampo={porCampo} omitir={omitir} referencias={referencias}
+          alCambiar={(v) => edicion.cambiar(clave, v, { etiqueta: 'Cambio en los ajustes de la página', alAplicar: irAjustes })} />
+        <p className="op-ayuda">Se guarda solo mientras escribes. Nada llega a la web hasta pulsar Publicar.</p>
       </Panel>
     </div>
   )

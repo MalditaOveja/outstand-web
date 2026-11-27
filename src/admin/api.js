@@ -87,15 +87,15 @@ export function errorDeRespuesta(status, cuerpo) {
 }
 
 /**
- * Texto de un 409 para la barra de aviso: «Mireia ha cambiado esto.»
+ * Texto de un 409 para la barra de aviso: «Mireia ha cambiado esto.» (o «… esta sección.»)
  * @param {ErrorPanel} error
- * @param {{ nombres?: Record<string, string>, yo?: string }} o  nombres por correo y mi correo
+ * @param {{ nombres?: Record<string, string>, yo?: string, que?: string }} o  nombres por correo, mi correo y qué ha cambiado
  */
-export function textoConflicto(error, { nombres = {}, yo } = {}) {
+export function textoConflicto(error, { nombres = {}, yo, que = 'esto' } = {}) {
   const quien = error?.actual?.updated_by
-  if (!quien) return TEXTOS.conflictoAnonimo
-  if (yo && quien === yo) return 'Has cambiado esto en otra pestaña o ventana.'
-  return `${nombres[quien] || quien} ha cambiado esto.`
+  if (!quien) return `Otra persona ha cambiado ${que}.`
+  if (yo && quien === yo) return `Has cambiado ${que} en otra pestaña o ventana.`
+  return `${nombres[quien] || quien} ha cambiado ${que}.`
 }
 
 const METODOS_ESCRITURA = ['POST', 'PUT', 'PATCH', 'DELETE']

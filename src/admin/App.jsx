@@ -101,7 +101,7 @@ function App() {
 
   // Navegación sin recargar la página.
   const navegar = useCallback((href, { reemplazar = false } = {}) => {
-    if (salirSinGuardar.current && !salirSinGuardar.current()) return
+    if (salirSinGuardar.current && !salirSinGuardar.current(href)) return
     if (reemplazar) window.history.replaceState(null, '', href)
     else window.history.pushState(null, '', href)
     const u = new URL(href, window.location.origin)
@@ -139,7 +139,8 @@ function App() {
 
   const contexto = useMemo(() => ({
     cliente, yo, estado, refrescarEstado, idiomas, recargarIdiomas, modulos, recargarModulos, nombres, idioma, setIdioma, navegar, ruta,
-    // Las pantallas con cambios sin guardar pueden avisar antes de salir.
+    // Las pantallas con cambios sin guardar pueden avisar antes de salir
+    // (reciben la dirección a la que se va: dentro de la misma pantalla no se pregunta).
     registrarSalida: (fn) => { salirSinGuardar.current = fn },
   }), [cliente, yo, estado, refrescarEstado, idiomas, recargarIdiomas, modulos, recargarModulos, nombres, idioma, setIdioma, navegar, ruta])
 

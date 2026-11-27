@@ -64,7 +64,8 @@ function posicion(db, secciones, despuesDe, nuevaId, actor) {
   const nuevos = [...ids.slice(0, i), nuevaId, ...ids.slice(i)]
   return {
     orden: (i + 1) * 10,
-    renumerar: nuevos.filter((x) => x !== nuevaId).map((x) => db.prepare(`UPDATE page_sections SET sort_order = ?, updated_by = ? WHERE id = ?`).bind((nuevos.indexOf(x) + 1) * 10, actor, x)),
+    // Solo el orden: no cambia la versión de las demás secciones (migración 0002).
+    renumerar: nuevos.filter((x) => x !== nuevaId).map((x) => db.prepare(`UPDATE page_sections SET sort_order = ? WHERE id = ?`).bind((nuevos.indexOf(x) + 1) * 10, x)),
   }
 }
 
@@ -178,7 +179,9 @@ export async function ordenar({ db, params, cuerpo, admin }) {
     throw new ErrorApi(409, 'Las secciones de la página han cambiado. Recarga e inténtalo de nuevo.')
   }
   await ejecutarLote(db, [
-    ...ids.map((id, i) => db.prepare(`UPDATE page_sections SET sort_order = ?, updated_by = ? WHERE id = ? AND page_id = ?`).bind((i + 1) * 10, admin.email, id, pagina.id)),
+    // Solo sort_order: ni updated_at ni updated_by cambian (migración 0002), así
+    // que ordenar no corta el guardado automático de nadie. Queda en audit_log.
+    ...ids.map((id, i) => db.prepare(`UPDATE page_sections SET sort_order = ? WHERE id = ? AND page_id = ?`).bind((i + 1) * 10, id, pagina.id)),
     registro(db, admin.email, 'editar', 'pagina', pagina.id, { campos: ['orden_secciones'] }),
   ])
   return ok({ ids })

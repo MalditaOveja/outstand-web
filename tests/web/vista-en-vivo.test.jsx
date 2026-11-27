@@ -160,7 +160,7 @@ describe('vista previa en el editor de página', () => {
     expect(errores).toEqual([])
   })
 
-  it('refleja un cambio mientras se escribe, sin guardar', async () => {
+  it('refleja un cambio mientras se escribe, sin esperar al guardado', async () => {
     const { cliente } = await abrir(rutaDe('editor', { id: 'pag_stands', seccion: 'pag_stands_s01' }))
     expect(elegida()).toMatch(/Título de página/)
     const h1 = () => web().querySelector('[data-seccion="pag_stands_s01"] h1')
@@ -169,12 +169,13 @@ describe('vista previa en el editor de página', () => {
     expect(campo).toBeTruthy()
     await escribir(campo, 'STANDS EN VIVO')
     expect(h1().textContent).toBe('STANDS EN VIVO')
-    // Nada se ha guardado: el formulario dice «Cambios sin guardar» y la API no ha recibido nada.
+    // Aún no se ha guardado (se guarda 1,5 s después de dejar de escribir:
+    // tests/web/editor-guardado.test.jsx), pero la vista previa ya lo enseña.
     expect(cliente.guardar).not.toHaveBeenCalled()
     expect(cliente.put).not.toHaveBeenCalled()
-    expect(document.querySelector('.op-editor__formulario').textContent).toContain('Cambios sin guardar')
-    // «Descartar cambios» vuelve a lo guardado, también en la vista previa.
-    await clic(boton('Descartar cambios', document.querySelector('.op-editor__formulario')))
+    expect(document.querySelector('.op-guardado').textContent).toContain('Guardando…')
+    // «Deshacer» vuelve a lo de antes, también en la vista previa.
+    await clic(document.querySelector('button[aria-label^="Deshacer"]'))
     expect(h1().textContent).toBe('Stands')
   })
 

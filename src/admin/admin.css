@@ -405,3 +405,51 @@ body:has(.op-vista-previa) { margin: 0; background: #F9FCF6; }
 }
 .op-previa__fallo { margin: 0; padding: 24px; font: 600 15px/1.4 'TikTok Sans Variable', system-ui, sans-serif; color: #5C3D00; background: #FFF4D6; }
 
+
+/* ── Fase 3 · Guardado automático, deshacer y ordenar arrastrando ── */
+/* Cabecera del editor: aviso del guardado y botones Deshacer / Rehacer. */
+.op-edicion { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.op-edicion__botones { display: inline-flex; gap: 4px; }
+.op-edicion__boton svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.op-edicion__aviso { font-size: 14px; color: var(--op-verde-texto); font-weight: 600; }
+.op-edicion__aviso:empty { display: none; }
+.op-edicion__aviso--error { color: var(--op-rojo-texto); }
+.op-guardado {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px;
+  border-radius: 999px; background: #EEF1EA; color: var(--op-texto); font-size: 14px; font-weight: 600; white-space: nowrap;
+}
+.op-guardado__punto { width: 9px; height: 9px; border-radius: 50%; background: var(--op-borde-fuerte); flex: none; }
+.op-guardado--guardado { background: var(--op-verde-fondo); color: var(--op-verde-texto); }
+.op-guardado--guardado .op-guardado__punto { background: #2E8A14; }
+.op-guardado--guardando .op-guardado__punto { background: #B37400; animation: op-latido 1s ease-in-out infinite; }
+.op-guardado--invalido, .op-guardado--conflicto { background: var(--op-ambar-fondo); color: var(--op-ambar-texto); }
+.op-guardado--invalido .op-guardado__punto, .op-guardado--conflicto .op-guardado__punto { background: #B37400; }
+.op-guardado--error { background: var(--op-rojo-fondo); color: var(--op-rojo-texto); }
+.op-guardado--error .op-guardado__punto { background: var(--op-rojo-texto); }
+.op-guardado--nada { color: var(--op-secundario); }
+@keyframes op-latido { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .op-guardado--guardando .op-guardado__punto { animation: none; } }
+.op-boton--mini { min-height: 32px; min-width: 0; padding: 2px 10px; font-size: 13px; }
+.op-editor-seccion__nota { margin: 0; }
+
+/* Asa para arrastrar (⠿): se usa con el puntero; con el teclado, ↑ ↓. */
+.op-asa {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 28px; min-height: 44px; color: var(--op-borde-fuerte); cursor: grab; touch-action: none; user-select: none;
+}
+.op-asa:hover { color: var(--op-texto); }
+.op-asa svg { fill: currentColor; }
+.op-asa--desactivada { cursor: default; opacity: 0.4; }
+.op-asa--hueco { cursor: default; }
+.op-secciones__fila { display: flex; align-items: stretch; background: var(--op-blanco); }
+.op-secciones__item--elegida .op-secciones__fila { background: #F1F8E6; }
+.op-secciones__fila .op-secciones__boton { flex: 1; min-width: 0; }
+.op-arrastre--moviendo { position: relative; z-index: 5; opacity: 0.92; box-shadow: 0 10px 28px rgba(21, 23, 11, 0.22); }
+.op-arrastre--antes, .op-arrastre--despues { position: relative; }
+.op-arrastre--antes::before, .op-arrastre--despues::after {
+  content: ''; position: absolute; left: 0; right: 0; height: 3px; border-radius: 3px; background: var(--op-naranja); pointer-events: none;
+}
+.op-arrastre--antes::before { top: -5px; }
+.op-arrastre--despues::after { bottom: -5px; }
+.op-secciones__item.op-arrastre--antes, .op-secciones__item.op-arrastre--despues, .op-secciones__item.op-arrastre--moviendo { overflow: visible; }
+body.op-arrastrando { cursor: grabbing; user-select: none; }
