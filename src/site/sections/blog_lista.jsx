@@ -13,7 +13,7 @@ export default function BlogLista({ id, design, content }) {
   return (
     <Seccion id={id} tipo="blog_lista" design={design} className={`os-blog--c${columnas}`}>
       <div className="os-ancho os-pila">
-        <Titulo valor={content.titulo} />
+        <Titulo valor={content.titulo} fino="titulo" />
         {lista.length ? (
           <ul className="os-blog__lista">
             {lista.map((a) => (
@@ -28,7 +28,7 @@ export default function BlogLista({ id, design, content }) {
             ))}
           </ul>
         ) : <p className="os-vacio">{tr.interfaz('sin_articulos')}</p>}
-        <Boton enlace={content.boton} />
+        <Boton enlace={content.boton} fino="boton" />
       </div>
     </Seccion>
   )

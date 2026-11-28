@@ -1,7 +1,7 @@
 // Dibuja las secciones de una página con su componente. Una sección de tipo
 // «bloque global» muestra el bloque tal cual (su tipo, diseño y contenido).
 import { COMPONENTES } from './sections/index.js'
-import { diseno } from './comun.jsx'
+import { diseno, ConFinos } from './comun.jsx'
 
 /** El tipo, diseño y contenido que se dibujan para una sección (resolviendo los bloques globales). */
 export function resolverSeccion(seccion, sitio) {
@@ -16,7 +16,13 @@ export function Seccion({ seccion, sitio, indice }) {
   if (!r) return null
   const Componente = COMPONENTES[r.tipo]
   if (!Componente) return null
-  return <Componente id={seccion.id} design={diseno(r.tipo, r.design)} content={r.content ?? {}} indice={indice} bloque={r.bloque} />
+  const design = diseno(r.tipo, r.design)
+  const content = r.content ?? {}
+  return (
+    <ConFinos tipo={r.tipo} design={design} content={content}>
+      <Componente id={seccion.id} design={design} content={content} indice={indice} bloque={r.bloque} />
+    </ConFinos>
+  )
 }
 
 export default function Secciones({ pagina, sitio }) {

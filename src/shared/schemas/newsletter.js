@@ -9,6 +9,8 @@ export default {
   descripcion: 'Formulario de alta en la newsletter, con doble confirmación.',
   biblioteca: true,
   modulo: 'newsletter',
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { titulo: 'texto', texto: 'texto' },
   diseno: { ...disenoComun() },
   contenido: {
     titulo: parrafo({ etiqueta: 'Título', max: 300 }),

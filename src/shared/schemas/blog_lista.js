@@ -7,6 +7,8 @@ export default {
   grupo: 'Contenido automático',
   descripcion: 'Los últimos artículos publicados, o todos con páginas de 12.',
   biblioteca: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { titulo: 'texto', boton: 'boton' },
   diseno: {
     ...disenoComun(),
     columnas: seleccion(ops(2, 3), 3, { etiqueta: 'Columnas' }),

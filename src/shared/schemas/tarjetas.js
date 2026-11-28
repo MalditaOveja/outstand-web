@@ -7,6 +7,8 @@ export default {
   grupo: 'Llamadas a la acción',
   descripcion: 'De 1 a 6 tarjetas con título, texto y enlace, y un botón opcional.',
   biblioteca: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { titulo: 'texto', introduccion: 'texto', tarjetas: 'aire', 'tarjetas.*.titulo': 'aire', 'tarjetas.*.texto': 'aire', boton: 'boton' },
   diseno: {
     ...disenoComun({ fondo: 'lima', extension: 'caja', anchura_titulo: 'ancha' }),
     fondo_tarjetas: seleccion(FONDOS, 'blanco', { etiqueta: 'Fondo de las tarjetas' }),

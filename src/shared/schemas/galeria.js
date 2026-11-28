@@ -7,6 +7,8 @@ export default {
   grupo: 'Imagen',
   descripcion: 'De 1 a 12 fotos en columnas. En el móvil, una columna.',
   biblioteca: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { imagenes: 'grupo', 'imagenes.*.pie': 'aire' },
   diseno: {
     ...disenoComun(),
     columnas: seleccion(ops(2, 3, 4), 3, { etiqueta: 'Columnas' }),

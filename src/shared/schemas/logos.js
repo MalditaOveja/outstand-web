@@ -7,6 +7,8 @@ export default {
   grupo: 'Imagen',
   descripcion: 'Logos sueltos (cada uno con su nombre) o una sola imagen con todos.',
   biblioteca: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { titulo: 'texto', logos: 'aire' },
   diseno: {
     ...disenoComun(),
     tamano: seleccion([['pequeno', 'Pequeño'], ['mediano', 'Mediano'], ['grande', 'Grande']], 'mediano', { etiqueta: 'Tamaño' }),

@@ -8,6 +8,8 @@ export default {
   grupo: 'Listas',
   descripcion: 'De 2 a 12 frases cortas sobre una foto.',
   biblioteca: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { titulo: 'texto', introduccion: 'texto', pildoras: 'grupo_alto' },
   diseno: {
     ...disenoComun(),
     forma: seleccion([['pildora', 'Píldora'], ['rectangulo', 'Rectángulo']], 'pildora', { etiqueta: 'Forma' }),

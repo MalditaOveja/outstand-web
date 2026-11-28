@@ -14,6 +14,8 @@ export default {
   descripcion: 'Logo, frase, correo, redes sociales y enlaces del pie.',
   biblioteca: false,
   soloBloque: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: {},
   diseno: {
     fondo: seleccion(FONDOS, 'oscuro', { etiqueta: 'Fondo' }),
   },

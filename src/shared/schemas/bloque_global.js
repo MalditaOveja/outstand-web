@@ -2,6 +2,8 @@
 // apunta a un bloque global (columna global_block_id) y lo muestra tal cual.
 // No tiene contenido ni diseño propios.
 export default {
+  // Sin ajustes finos.
+  finos: false,
   tipo: 'bloque_global',
   nombre: 'Bloque global',
   grupo: 'Bloques globales',

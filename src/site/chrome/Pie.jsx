@@ -2,7 +2,7 @@
 // Los enlaces legales se añaden solos (y «Configurar cookies», cuando el banner
 // esté activo, fase 8).
 import { useSitio } from '../contexto.js'
-import { ConSaltos, Imagen, ImagenMedio, cx } from '../comun.jsx'
+import { ConSaltos, Imagen, ImagenMedio, cx, crearFinos } from '../comun.jsx'
 import { atributosExterno } from '../../shared/links.js'
 import { REDES } from '../../shared/schemas/pie.js'
 import { claseFondo } from '../../shared/theme.js'
@@ -13,7 +13,7 @@ import { hrefSeguro } from '../../shared/sanitize.js'
 const NOMBRE_RED = Object.fromEntries(REDES)
 
 export default function Pie() {
-  const { sitio, idioma, interfaz, enlazar } = useSitio()
+  const { sitio, idioma, interfaz, enlazar, modo } = useSitio()
   const pie = Object.values(sitio.bloques).find((b) => b.key === 'pie')
   const c = pie?.content ?? {}
   const fondo = pie?.design?.fondo ?? 'oscuro'
@@ -27,7 +27,8 @@ export default function Pie() {
     .map((l) => ({ key: `legal-${l.key}`, href: enlazar.aRuta(l.path[idioma]), etiqueta: t(l.title, idioma), externo: false }))
   const redes = (c.redes ?? []).filter((r) => hrefSeguro(r.url)?.startsWith('https://'))
   return (
-    <footer className={cx('os-pie', claseFondo(fondo))}>
+    // Ajustes finos del pie: solo el aire de arriba y de abajo (su relleno).
+    <footer {...crearFinos('pie', pie?.design, c, modo)('seccion', { className: cx('os-pie', claseFondo(fondo)), relleno: true })}>
       <div className="os-ancho os-pie__arriba">
         <div className="os-pie__logo">
           {c.logo?.media ? <Imagen campo={c.logo} className="os-pie__logo-img" sizes="260px" encuadre={false} />

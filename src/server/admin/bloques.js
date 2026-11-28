@@ -102,7 +102,10 @@ export async function guardar({ db, params, cuerpo, admin }) {
     const r = validarSeccion(fila.type, { design: cuerpo.design ?? leerJson(fila.design), content: cuerpo.content ?? leerJson(fila.content) })
     const v = exigirValido(r)
     await comprobarReferencias(db, r.referencias)
-    if (cuerpo.design !== undefined) { sets.push('design = ?'); valores.push(JSON.stringify(v.design)); campos.push('design') }
+    // Al borrar un elemento de una lista se borran sus ajustes finos: si solo
+    // cambia el contenido y eso limpia el diseño, se guarda también el diseño.
+    const disenoLimpio = cuerpo.design === undefined && JSON.stringify(v.design) !== JSON.stringify(leerJson(fila.design)) && leerJson(fila.design)?.finos !== undefined
+    if (cuerpo.design !== undefined || disenoLimpio) { sets.push('design = ?'); valores.push(JSON.stringify(v.design)); campos.push('design') }
     if (cuerpo.content !== undefined) { sets.push('content = ?'); valores.push(JSON.stringify(v.content)); campos.push('content') }
   }
   sets.push('updated_by = ?')

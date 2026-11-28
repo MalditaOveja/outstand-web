@@ -7,6 +7,8 @@ export default {
   grupo: 'Texto',
   descripcion: 'Un título opcional, párrafos y un botón opcional.',
   biblioteca: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { titulo: 'texto', texto: 'texto', boton: 'boton' },
   diseno: {
     ...disenoComun(),
     tamano_texto: seleccion(ops('normal', 'grande'), 'normal', { etiqueta: 'Tamaño del texto' }),

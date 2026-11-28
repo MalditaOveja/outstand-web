@@ -8,6 +8,8 @@ export default {
   grupo: 'Listas',
   descripcion: 'De 2 a 8 elementos con título y texto, en columnas o apilados, con o sin numeración.',
   biblioteca: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { titulo: 'texto', introduccion: 'texto', elementos: 'aire', 'elementos.*.titulo': 'aire', 'elementos.*.texto': 'aire' },
   diseno: {
     ...disenoComun(),
     disposicion: seleccion(ops('columnas', 'apilada'), 'columnas', { etiqueta: 'Disposición' }),

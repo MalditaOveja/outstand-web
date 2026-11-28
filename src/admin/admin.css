@@ -670,3 +670,138 @@ body.op-arrastrando { cursor: grabbing; user-select: none; }
 .op-referencia__rica ul, .op-referencia__rica ol { padding-left: 1.3em; }
 .op-referencia__rica img { max-width: 160px; height: auto; border-radius: 4px; }
 .op-referencia--rica > span { font-weight: 600; }
+
+/* ── Fase 3 · parte 5: ajustes finos (decisiones 18 y 19) ─────────── */
+/* Selección en azul #2563EB (blue.600: se ve sobre todos los fondos);
+   ámbar para topes y avisos. Nada de esto sale en la web. */
+.op-panel { --op-azul: #2563EB; --op-azul-oscuro: #1D4ED8; --op-azul-claro: #F4F7FE; }
+
+/* Menú lateral plegado a iconos en el editor (más ancho para la vista previa). */
+.op-menu__icono { flex: none; }
+.op-menu__enlace { gap: 10px; }
+.op-menu__plegar { width: 100%; justify-content: flex-start; gap: 8px; margin-bottom: 4px; font-size: 14px; }
+.op-cuerpo--plegado { grid-template-columns: 72px minmax(0, 1fr); }
+.op-menu--plegado { padding: 12px 10px 32px; }
+.op-menu--plegado .op-menu__titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.op-menu--plegado .op-menu__grupo + .op-menu__grupo { border-top: 1px solid var(--op-borde); padding-top: 8px; }
+.op-menu--plegado .op-menu__enlace { justify-content: center; width: 52px; min-width: 44px; padding: 8px; }
+.op-menu--plegado .op-menu__texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.op-menu--plegado .op-menu__plegar { width: 52px; justify-content: center; padding: 8px; }
+@media (max-width: 1360px) and (min-width: 1201px) {
+  /* Con el menú plegado, las tres zonas del editor caben hasta 1200 px. */
+  .op-cuerpo--plegado .op-editor:not(.op-editor--bloque) { grid-template-columns: 240px minmax(330px, 1fr) minmax(380px, 1.15fr); }
+  .op-cuerpo--plegado .op-editor:not(.op-editor--bloque) .op-editor__vista { grid-column: auto; position: sticky; height: calc(100vh - var(--op-barra) - 32px); }
+  .op-cuerpo--plegado .op-editor--bloque { grid-template-columns: minmax(340px, 1fr) minmax(380px, 1.3fr); }
+  .op-cuerpo--plegado .op-editor--bloque .op-editor__vista { grid-column: auto; position: sticky; height: calc(100vh - var(--op-barra) - 32px); }
+}
+
+/* Punto azul en la lista: la sección tiene ajustes finos. */
+.op-secciones__finos { display: inline-block; width: 9px; height: 9px; margin-left: 6px; border-radius: 50%; background: var(--op-azul); vertical-align: middle; }
+
+/* Interruptor «Ajustes finos» de la barra de la vista previa. */
+.op-previa__finos {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-left: auto; padding: 0 12px 0 6px;
+  border: 1px solid var(--op-borde-fuerte); border-radius: 999px; background: var(--op-blanco); color: var(--op-texto);
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.op-previa__finos:disabled { cursor: not-allowed; color: var(--op-secundario); }
+.op-previa__interruptor { position: relative; width: 40px; height: 24px; border-radius: 999px; background: #8A8F85; flex: none; transition: background 0.15s; }
+.op-previa__interruptor::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #FFFFFF; transition: left 0.15s; }
+.op-previa__finos[aria-checked='true'] { border-color: var(--op-azul); color: var(--op-azul-oscuro); }
+.op-previa__finos[aria-checked='true'] .op-previa__interruptor { background: var(--op-azul); }
+.op-previa__finos[aria-checked='true'] .op-previa__interruptor::after { left: 19px; }
+.op-previa__aviso-finos { margin: 0; min-height: 0; font-size: 14px; font-weight: 600; color: var(--op-azul-oscuro); }
+.op-previa__aviso-finos:empty { display: none; }
+.op-previa__aviso-finos--tope { padding: 6px 10px; border-radius: 8px; background: var(--op-ambar-fondo); color: var(--op-ambar-texto); }
+.op-previa__marco--finos .op-previa__lienzo { cursor: crosshair; }
+
+/* Capa de la selección sobre la vista previa (medidas ya escaladas). */
+.op-finos-capa { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.op-finos-capa--arrastrando { cursor: grabbing; }
+.op-finos-capa__sel { position: absolute; outline: 2px solid var(--op-azul); outline-offset: 0; box-shadow: 0 0 0 1px #FFFFFF; }
+.op-finos-capa__sel--tope { outline-color: #B45309; }
+.op-finos-capa__nombre, .op-finos-capa__encima-nombre {
+  position: absolute; left: -2px; bottom: 100%; margin-bottom: 2px; padding: 3px 8px; border-radius: 4px 4px 4px 0;
+  background: var(--op-azul); color: #FFFFFF; font: 600 12px/1.3 'TikTok Sans Variable', system-ui, sans-serif; white-space: nowrap;
+}
+.op-finos-capa__encima { position: absolute; outline: 2px dashed var(--op-azul); outline-offset: 0; }
+.op-finos-capa__encima-nombre { background: #FFFFFF; color: var(--op-azul-oscuro); box-shadow: 0 0 0 1px var(--op-azul); }
+.op-finos-capa__aire {
+  position: absolute; display: flex; align-items: center; justify-content: center;
+  background: repeating-linear-gradient(135deg, rgba(37, 99, 235, 0.10) 0 6px, rgba(37, 99, 235, 0.24) 6px 12px);
+}
+.op-finos-capa__aire span { padding: 1px 6px; border-radius: 4px; background: #FFFFFF; color: var(--op-azul-oscuro); font: 600 11px/1.3 'TikTok Sans Variable', system-ui, sans-serif; }
+.op-finos-capa__guia { position: absolute; width: 0; border-left: 1px dashed #595959; }
+.op-finos-capa__tope { position: absolute; border-top: 3px dashed #B45309; border-left: 3px dashed #B45309; }
+.op-finos-capa__cifra, .op-finos-capa__mensaje {
+  position: absolute; padding: 4px 9px; border-radius: 6px; white-space: nowrap; pointer-events: none;
+  font: 600 12px/1.3 'TikTok Sans Variable', system-ui, sans-serif; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+}
+.op-finos-capa__cifra { background: #15170B; color: #FFFFFF; }
+.op-finos-capa__mensaje { background: var(--op-ambar-fondo); color: var(--op-ambar-texto); max-width: 320px; white-space: normal; }
+/* Asas: zona de 44 × 44 px; la marca visible es más pequeña. */
+.op-finos-capa__asa {
+  position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; pointer-events: auto; touch-action: none;
+  display: flex; align-items: center; justify-content: center; cursor: ns-resize;
+}
+.op-finos-capa__asa--vertical { cursor: ew-resize; }
+.op-finos-capa__asa--esquina { cursor: nwse-resize; }
+.op-finos-capa__asa-marca { width: 28px; height: 8px; border-radius: 999px; background: #FFFFFF; border: 2px solid var(--op-azul); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); }
+.op-finos-capa__asa--vertical .op-finos-capa__asa-marca { width: 8px; height: 28px; }
+.op-finos-capa__asa--esquina .op-finos-capa__asa-marca { width: 14px; height: 14px; border-radius: 3px; }
+.op-finos-capa__asa:hover .op-finos-capa__asa-marca, .op-finos-capa__asa--activa .op-finos-capa__asa-marca { background: var(--op-azul); }
+.op-finos-capa__acciones {
+  position: absolute; transform: translateX(-100%); display: flex; align-items: center; gap: 4px; padding: 4px;
+  border-radius: 10px; background: #FFFFFF; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18); pointer-events: auto;
+}
+.op-finos-capa__acciones .op-boton { min-height: 44px; font-size: 13px; white-space: nowrap; }
+.op-finos-capa__dispositivo { padding: 0 6px; font: 600 12px/1.3 'TikTok Sans Variable', system-ui, sans-serif; color: #3B3B3B; }
+
+/* Pestaña «Ajustes finos» del formulario. */
+.op-finos { display: grid; gap: 16px; }
+.op-finos__grupo { margin: 0; padding: 0; border: 0; display: grid; gap: 8px; min-width: 0; }
+.op-finos__etiqueta { font-size: 14px; font-weight: 600; color: #3B3B3B; padding: 0; }
+.op-finos__elementos { display: flex; flex-wrap: wrap; gap: 6px; }
+.op-finos__elemento { font-size: 13px; text-align: left; }
+.op-finos__elemento[aria-pressed='true'] { background: var(--op-azul); border-color: var(--op-azul); color: #FFFFFF; }
+.op-finos__elemento--ajustado::after { content: ''; width: 8px; height: 8px; margin-left: 2px; border-radius: 50%; background: var(--op-azul); flex: none; }
+.op-finos__elemento--ajustado[aria-pressed='true']::after { background: #FFFFFF; }
+.op-finos__dispositivos { display: flex; border: 1px solid var(--op-borde-fuerte); border-radius: 8px; overflow: hidden; }
+.op-finos__dispositivo, .op-finos__proporcion {
+  flex: 1; min-height: 44px; padding: 0 12px; border: 0; border-left: 1px solid var(--op-borde);
+  background: var(--op-blanco); color: var(--op-texto); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.op-finos__dispositivo:first-child, .op-finos__proporcion:first-child { border-left: 0; }
+.op-finos__dispositivo[aria-pressed='true'] { background: #15170B; color: #99FF00; }
+.op-finos__proporciones { display: flex; flex-wrap: wrap; border: 1px solid var(--op-borde-fuerte); border-radius: 8px; overflow: hidden; }
+.op-finos__proporcion { flex: 1 1 64px; }
+.op-finos__proporcion[aria-pressed='true'] { background: var(--op-azul); color: #FFFFFF; }
+.op-finos__caja { display: grid; gap: 14px; padding: 14px; border: 1px dashed var(--op-azul); border-radius: 10px; background: var(--op-azul-claro); }
+.op-finos__medio { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
+.op-finos__elegido { flex: 1 1 140px; min-height: 64px; display: grid; place-content: center; text-align: center; gap: 2px; padding: 8px; border: 2px solid var(--op-azul); border-radius: 6px; background: #FFFFFF; font-size: 15px; }
+.op-finos__elegido span { font-size: 12px; color: #3B3B3B; }
+.op-finos__cifra { display: grid; gap: 4px; }
+.op-finos__cifra--compacta { flex: 0 1 120px; }
+.op-finos__entrada { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+.op-finos__numero { width: 96px; min-height: 44px; font-variant-numeric: tabular-nums; }
+.op-finos__numero::placeholder { color: #595959; opacity: 1; }
+.op-finos__nota { font-size: 13px; color: #3B3B3B; }
+.op-finos__flechas { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px); gap: 6px; }
+.op-finos__flecha { width: 44px; height: 44px; font-size: 18px; font-weight: 700; }
+.op-finos__flecha--arriba { grid-column: 2; grid-row: 1; }
+.op-finos__flecha--izquierda { grid-column: 1; grid-row: 2; }
+.op-finos__flecha--abajo { grid-column: 2; grid-row: 2; }
+.op-finos__flecha--derecha { grid-column: 3; grid-row: 2; }
+.op-finos kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--op-borde-fuerte); border-bottom-width: 3px; border-radius: 6px; background: #FFFFFF; font: inherit; font-size: 13px; }
+.op-finos__restablecer { display: flex; flex-wrap: wrap; gap: 8px; }
+.op-finos__aviso { margin: 0; font-size: 14px; font-weight: 600; color: var(--op-azul-oscuro); }
+.op-finos__aviso:empty { display: none; }
+.op-finos__aviso--tope { padding: 6px 10px; border-radius: 8px; background: var(--op-ambar-fondo); color: var(--op-ambar-texto); }
+
+/* Panel estrecho: sin asas sobre la vista previa; los ajustes, con la pestaña. */
+@media (max-width: 1099px) {
+  .op-previa__finos, .op-finos-capa { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .op-previa__interruptor, .op-previa__interruptor::after { transition: none; }
+}

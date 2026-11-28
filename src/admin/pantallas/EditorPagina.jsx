@@ -20,7 +20,9 @@ import {
 import Modal from '../componentes/Modal.jsx'
 import EditorSeccion from '../componentes/EditorSeccion.jsx'
 import Formulario from '../componentes/Formulario.jsx'
-import VistaEnVivo, { useVistaMovil, BotonVerVista, ColumnaVista, anchoSegunPantalla } from '../componentes/VistaEnVivo.jsx'
+import VistaEnVivo, { useVistaMovil, BotonVerVista, ColumnaVista, anchoSegunPantalla, anchoGuardado } from '../componentes/VistaEnVivo.jsx'
+import { useAjustesFinos } from '../componentes/AjustesFinos.jsx'
+import { conFinos } from '../../shared/finos.js'
 import { useEdicion, BarraEdicion } from '../componentes/Edicion.jsx'
 import { useArrastre, Asa } from '../componentes/Arrastre.jsx'
 import { cambiosArriba } from '../guardado.js'
@@ -218,6 +220,31 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
   const bloqueado = accion.ocupado
   const g = actual && actual.type !== 'bloque_global' ? gSeccion(actual) : null
 
+  // Ajustes finos (decisiones 18 y 19): van con el ancho de la vista previa
+  // (Escritorio y Tableta ajustan el escritorio; Móvil, el móvil).
+  const [ancho, setAncho] = useState(() => anchoGuardado(anchoSegunPantalla()))
+  const finos = useAjustesFinos({
+    seccionId: actual?.id ?? null,
+    tipo: g ? actual.type : null,
+    design: g?.valor.design ?? {},
+    content: g?.valor.content ?? {},
+    cambiar: (design, o) => {
+      if (!actual || !g) return
+      edicion.cambiar(claveSeccion(actual.id), { ...gSeccion(actual).valor, design }, {
+        etiqueta: `${o.etiqueta} en ${nombre(actual)}`, agrupar: o.agrupar, alAplicar: () => elegir(actual.id),
+      })
+    },
+    historial: edicion.historial,
+    nombre: actual ? nombre(actual) : '',
+    ancho,
+    setAncho,
+    idioma,
+  })
+  // Mientras se arrastra un asa, la vista previa enseña el diseño sin guardarlo todavía.
+  const paginaVista = finos.temporal && actual
+    ? { ...pagina, secciones: pagina.secciones.map((x) => (x.id === actual.id ? { ...x, design: finos.temporal } : x)) }
+    : pagina
+
   return (
     <div className="op-editor">
       <section className="op-editor__lista" aria-labelledby="ed-secciones">
@@ -236,7 +263,9 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
                 <div className="op-secciones__fila">
                   <Asa {...arrastre.asa(s.id, `${i + 1}. ${d.nombre}`)} />
                   <button type="button" className="op-secciones__boton" aria-current={elegida ? 'true' : undefined} onClick={() => elegir(s.id)}>
-                    <span className="op-secciones__tipo">{i + 1}. {d.nombre}{s.hidden ? ' · oculta' : ''}</span>
+                    <span className="op-secciones__tipo">{i + 1}. {d.nombre}{s.hidden ? ' · oculta' : ''}
+                      {conFinos(s.design) ? <span className="op-secciones__finos" title="Tiene ajustes finos"><span className="op-oculto"> · con ajustes finos</span></span> : null}
+                    </span>
                     <span className="op-secciones__texto">{d.texto || 'Sin texto'}</span>
                   </button>
                 </div>
@@ -267,6 +296,7 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
               <div className="op-tarjeta">
                 <p>Esta sección muestra el bloque global <strong>«{actual.bloque?.name}»</strong>, que se comparte con otras páginas. Se edita en Bloques globales: el cambio se verá en todas.</p>
                 <p><Enlace className="op-boton" a={rutaDe('bloque', { id: actual.global_block_id })}>Editar el bloque «{actual.bloque?.name}»</Enlace></p>
+                {finos.activo ? <p className="op-aviso op-aviso--ambar">Los ajustes finos de un bloque global se hacen en Bloques globales y valen en todas las páginas: <Enlace a={rutaDe('bloque', { id: actual.global_block_id })}>Editar el bloque</Enlace>.</p> : null}
                 <p className="op-ayuda">«Desvincular» (convertirlo en una sección propia de esta página) llega en la fase 6.</p>
               </div>
             ) : (
@@ -279,6 +309,7 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
                 queEs="esta sección"
                 donde={`${pagina.internal_name} › ${ids.indexOf(actual.id) + 1}. ${describirSeccion(actual, idioma).nombre}`}
                 alRecargar={() => { edicion.recargar(claveSeccion(actual.id)); recargar() }}
+                finos={finos}
                 alCambiar={(v, o) => edicion.cambiar(claveSeccion(actual.id), { ...g.valor, ...v }, {
                   etiqueta: o?.etiqueta ? `${o.etiqueta} en ${nombre(actual)}` : `Cambio en ${nombre(actual)}`,
                   ...(o?.paso ? { agrupar: false } : {}),
@@ -291,7 +322,8 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
         <BotonVerVista vista={vista} controla="op-vista-pagina" />
       </section>
 
-      <VistaDeLaPagina pagina={pagina} actual={actual} previa={previa} idioma={idioma} vista={vista} referencias={referencias}
+      <VistaDeLaPagina pagina={paginaVista} actual={actual} previa={previa} idioma={idioma} vista={vista} referencias={referencias}
+        finos={finos} ancho={ancho} setAncho={setAncho}
         alCambiarImagen={g ? (ruta) => setImagenVista({ ruta, seccion: actual.id }) : undefined}
         alElegir={(id) => {
           elegir(id)
@@ -345,12 +377,11 @@ function ImagenDesdeVista({ seccion, ruta, g, referencias, idioma, donde, alCamb
   )
 }
 
-function VistaDeLaPagina({ pagina, actual, previa, alElegir, idioma, vista, referencias, alCambiarImagen }) {
+function VistaDeLaPagina({ pagina, actual, previa, alElegir, idioma, vista, referencias, alCambiarImagen, finos, ancho, setAncho }) {
   const sitio = useMemo(
     () => (previa.datos?.sitio ? conMedios(sitioConPagina(previa.datos.sitio, { pagina, seleccion: actual?.id }), referencias?.medios) : null),
     [previa.datos, pagina, actual?.id, referencias?.medios],
   )
-  const anchoInicial = useMemo(anchoSegunPantalla, [])
   const nombreActual = actual ? describirSeccion(actual, idioma).nombre : ''
   const indice = actual ? pagina.secciones.findIndex((x) => x.id === actual.id) + 1 : 0
   const avisos = (
@@ -372,7 +403,10 @@ function VistaDeLaPagina({ pagina, actual, previa, alElegir, idioma, vista, refe
               etiquetaMarca={actual ? `${indice}. ${nombreActual}` : ''}
               alElegir={alElegir}
               avisos={avisos}
-              anchoInicial={anchoInicial}
+              ancho={ancho}
+              alCambiarAncho={setAncho}
+              finos={finos}
+              nombreSeccion={actual ? `${indice}. ${nombreActual}` : ''}
               alActualizar={previa.recargar}
               actualizando={previa.cargando}
               imagenesDe={actual && actual.type !== 'bloque_global' ? actual.id : undefined}

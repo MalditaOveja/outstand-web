@@ -7,6 +7,8 @@ export default {
   grupo: 'Contenido automático',
   descripcion: 'Rejilla de trabajos del portafolio: todos, destacados, de un servicio o elegidos a mano.',
   biblioteca: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { titulo: 'texto', boton: 'boton' },
   diseno: {
     ...disenoComun(),
     columnas: seleccion(ops(2, 3), 3, { etiqueta: 'Columnas' }),

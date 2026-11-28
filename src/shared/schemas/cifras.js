@@ -7,6 +7,8 @@ export default {
   grupo: 'Listas',
   descripcion: 'De 2 a 6 cifras destacadas con su descripción.',
   biblioteca: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { cifras: 'aire', 'cifras.*.valor': 'aire', 'cifras.*.descripcion': 'aire' },
   diseno: {
     ...disenoComun(),
     columnas: seleccion([['auto', 'Automático'], [2, '2'], [3, '3'], [4, '4']], 'auto', { etiqueta: 'Columnas' }),

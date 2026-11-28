@@ -11,6 +11,8 @@ export default {
   biblioteca: false,
   soloEn: ['trabajo'],
   h1: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: {},
   diseno: {
     ...disenoComun(),
     portada: seleccion([['ancha', 'A todo el ancho'], ['caja', 'En caja'], ['sin', 'Sin portada']], 'ancha', { etiqueta: 'Portada' }),

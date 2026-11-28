@@ -8,6 +8,8 @@ export default {
   descripcion: 'Título grande de la página y un subtítulo. Es el título principal (h1).',
   biblioteca: true,
   h1: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { titulo: 'texto', subtitulo: 'texto' },
   diseno: {
     ...disenoComun({ mayusculas: true }),
     tamano: seleccion(ops('enorme', 'grande', 'medio'), 'grande', { etiqueta: 'Tamaño' }),

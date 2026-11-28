@@ -7,6 +7,8 @@ export default {
   grupo: 'Texto',
   descripcion: 'Texto con títulos, listas, citas, enlaces e imágenes.',
   biblioteca: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { cuerpo: 'texto' },
   diseno: {
     ...disenoComun(),
     ancho_lectura: seleccion(ops('estrecho', 'medio'), 'estrecho', { etiqueta: 'Ancho de lectura' }),

@@ -10,7 +10,8 @@ import {
   useCarga, useAccion, useReferencias,
 } from '../componentes/comun.jsx'
 import EditorSeccion from '../componentes/EditorSeccion.jsx'
-import VistaEnVivo, { useVistaMovil, BotonVerVista, ColumnaVista, anchoSegunPantalla } from '../componentes/VistaEnVivo.jsx'
+import VistaEnVivo, { useVistaMovil, BotonVerVista, ColumnaVista, anchoSegunPantalla, anchoGuardado } from '../componentes/VistaEnVivo.jsx'
+import { useAjustesFinos } from '../componentes/AjustesFinos.jsx'
 import { useEdicion, BarraEdicion } from '../componentes/Edicion.jsx'
 import { cambiosArriba } from '../guardado.js'
 import { sitioConBloque, conPaginaDeEjemplo, paginasParaBloque, marcasDeBloque, conMedios } from '../vista-en-vivo.js'
@@ -105,6 +106,23 @@ export function EditorBloque({ params }) {
   }), [bloque, cliente, setDatos])
   const g = bloque ? edicion.guardador(clave, crear) : null
 
+  // Ajustes finos del bloque: valen en todas las páginas donde se usa.
+  const [ancho, setAncho] = useState(() => anchoGuardado(anchoSegunPantalla()))
+  const finos = useAjustesFinos({
+    seccionId: bloque?.id ?? null,
+    tipo: bloque?.type ?? null,
+    design: g?.valor.design ?? {},
+    content: g?.valor.content ?? {},
+    cambiar: (design, o) => {
+      if (!g) return
+      edicion.cambiar(clave, { ...g.valor, design }, { etiqueta: `${o.etiqueta} en el bloque «${bloque.name}»`, agrupar: o.agrupar })
+    },
+    historial: edicion.historial,
+    nombre: bloque ? `el bloque «${bloque.name}»` : '',
+    ancho,
+    setAncho,
+  })
+
   useEffect(() => {
     if (bloque) edicion.existente(clave)?.sincronizar({ valor: valorBloque(bloque), version: bloque.updated_at })
   }, [bloque, clave, edicion.existente]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -135,6 +153,7 @@ export function EditorBloque({ params }) {
               queEs="este bloque"
               alRecargar={recargar}
               donde={`Bloque «${bloque.name}»`}
+              finos={finos}
               alCambiar={(v, o) => cambiar({ ...valor, ...v }, o?.etiqueta ? `${o.etiqueta} en el bloque «${bloque.name}»` : `Cambio en el bloque «${bloque.name}»`, o)}
               antes={(
                 <>
@@ -156,7 +175,8 @@ export function EditorBloque({ params }) {
           <BotonVerVista vista={vista} controla="op-vista-bloque" />
         </section>
         <ColumnaVista vista={vista} id="op-vista-bloque">
-          <VistaDelBloque bloque={bloque} borrador={{ id: bloque.id, design: valor.design, content: valor.content }} previa={previa} vista={vista} medios={refs.referencias.medios} />
+          <VistaDelBloque bloque={bloque} borrador={{ id: bloque.id, design: finos.temporal ?? valor.design, content: valor.content }} previa={previa} vista={vista} medios={refs.referencias.medios}
+            finos={finos} ancho={ancho} setAncho={setAncho} />
         </ColumnaVista>
       </div>
     </>
@@ -164,7 +184,7 @@ export function EditorBloque({ params }) {
 }
 
 /** Vista previa de un bloque: en una página donde se usa o en una página de ejemplo. */
-function VistaDelBloque({ bloque, borrador, previa, vista, medios }) {
+function VistaDelBloque({ bloque, borrador, previa, vista, medios, finos, ancho, setAncho }) {
   const base = previa.datos?.sitio ?? null
   const sitio = useMemo(
     () => (base ? conMedios(conPaginaDeEjemplo(sitioConBloque(base, bloque, borrador), bloque.id), medios) : null),
@@ -173,8 +193,6 @@ function VistaDelBloque({ bloque, borrador, previa, vista, medios }) {
   const opciones = useMemo(() => paginasParaBloque(bloque, base), [bloque, base])
   const [verEn, setVerEn] = useState('')
   const elegida = opciones.some((o) => o.id === verEn) ? verEn : opciones[0]?.id
-  const anchoInicial = useMemo(anchoSegunPantalla, [])
-
   if (previa.error) return <AvisoError error={previa.error} alReintentar={previa.recargar} />
   if (!sitio || !elegida) return <Cargando texto="Cargando la vista previa…" />
   const marcas = marcasDeBloque(bloque, sitio.paginas[elegida])
@@ -186,7 +204,10 @@ function VistaDelBloque({ bloque, borrador, previa, vista, medios }) {
       paginaId={elegida}
       marcas={marcas}
       etiquetaMarca={etiqueta}
-      anchoInicial={anchoInicial}
+      ancho={ancho}
+      alCambiarAncho={setAncho}
+      finos={finos}
+      nombreSeccion={etiqueta}
       alActualizar={previa.recargar}
       actualizando={previa.cargando}
       alCerrar={vista.abierta ? vista.cerrar : undefined}

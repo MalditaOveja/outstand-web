@@ -7,6 +7,8 @@ export default {
   grupo: 'Llamadas a la acción',
   descripcion: 'Una frase y un botón. Por defecto, en lima y en caja.',
   biblioteca: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { texto: 'texto', boton: 'boton' },
   diseno: {
     ...disenoComun({ fondo: 'lima', extension: 'caja' }),
     tamano_texto: seleccion(ops('normal', 'grande'), 'normal', { etiqueta: 'Tamaño del texto' }),

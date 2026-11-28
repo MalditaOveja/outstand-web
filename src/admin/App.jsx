@@ -14,6 +14,7 @@ import './admin.css'
 import { crearCliente } from './api.js'
 import { ContextoPanel, usePanel } from './contexto.js'
 import { leerRuta, menuVisible, rutaDe, pantallaDelMenu, PANTALLAS } from './rutas.js'
+import { IconoPantalla } from './componentes/Iconos.jsx'
 import { Cargando, AvisoError } from './componentes/comun.jsx'
 import Inicio from './pantallas/Inicio.jsx'
 import Paginas from './pantallas/Paginas.jsx'
@@ -68,6 +69,7 @@ function App() {
   const [nombres, setNombres] = useState({})
   const [idioma, setIdiomaEstado] = useState(idiomaGuardado)
   const [menuAbierto, setMenuAbierto] = useState(false)
+  const [desplegado, setDesplegado] = useState(desplegadoGuardado)
   const alEscribir = useRef(() => {})
   const salirSinGuardar = useRef(null)
 
@@ -164,6 +166,7 @@ function App() {
   }
 
   const Pantalla = PANTALLA[ruta.pantalla] ?? NoEncontrada
+  const plegado = EN_EDITOR.includes(ruta.pantalla) && !desplegado
   // Una pantalla de un módulo apagado (por ejemplo, la Newsletter) no existe.
   const pantallaMenu = PANTALLAS[ruta.pantalla]
   const oculta = pantallaMenu?.modulo && modulos[pantallaMenu.modulo] !== true && ruta.pantalla !== 'newsletter'
@@ -173,8 +176,9 @@ function App() {
       <div className="op-panel">
         <a className="op-saltar" href="#contenido">Saltar al contenido</a>
         <BarraSuperior menuAbierto={menuAbierto} setMenuAbierto={setMenuAbierto} />
-        <div className="op-cuerpo">
-          <MenuLateral abierto={menuAbierto} actual={pantallaDelMenu(ruta.pantalla)} />
+        <div className={`op-cuerpo${plegado ? ' op-cuerpo--plegado' : ''}`}>
+          <MenuLateral abierto={menuAbierto} actual={pantallaDelMenu(ruta.pantalla)} plegado={plegado}
+            plegable={EN_EDITOR.includes(ruta.pantalla)} alAlternar={() => setDesplegado((v) => { const n = !v; guardarDesplegado(n); return n })} />
           <main id="contenido" className="op-contenido" tabIndex={-1}>
             {oculta ? <NoEncontrada modulo={pantallaMenu.modulo} /> : <Pantalla key={`${ruta.pantalla}:${ruta.params.id ?? ''}`} params={ruta.params} />}
           </main>
@@ -222,10 +226,28 @@ function BarraSuperior({ menuAbierto, setMenuAbierto }) {
   )
 }
 
-function MenuLateral({ abierto, actual }) {
+// En el editor (de página y de bloque) el menú lateral se pliega a iconos para
+// dar ancho a la vista previa (decisión 19). Se puede desplegar; se recuerda.
+const EN_EDITOR = ['editor', 'bloque']
+const CLAVE_DESPLEGADO = 'os_panel_menu_desplegado'
+function desplegadoGuardado() {
+  try { return window.localStorage.getItem(CLAVE_DESPLEGADO) === 'si' } catch { return false }
+}
+function guardarDesplegado(v) {
+  try { window.localStorage.setItem(CLAVE_DESPLEGADO, v ? 'si' : 'no') } catch { /* solo esta sesión */ }
+}
+
+function MenuLateral({ abierto, actual, plegado = false, plegable = false, alAlternar }) {
   const { modulos, navegar } = usePanel()
   return (
-    <nav id="op-menu" className="op-menu" data-abierto={abierto ? 'si' : 'no'} aria-label="Pantallas del panel">
+    <nav id="op-menu" className={`op-menu${plegado ? ' op-menu--plegado' : ''}`} data-abierto={abierto ? 'si' : 'no'} aria-label="Pantallas del panel">
+      {plegable ? (
+        <button type="button" className="op-boton op-menu__plegar" aria-expanded={!plegado} onClick={alAlternar}
+          title={plegado ? 'Ver los nombres del menú' : 'Plegar el menú a iconos'}>
+          <span aria-hidden="true">{plegado ? '»' : '«'}</span>
+          <span className={plegado ? 'op-oculto' : undefined}>{plegado ? 'Ver los nombres del menú' : 'Plegar el menú'}</span>
+        </button>
+      ) : null}
       {menuVisible(modulos).map((g) => (
         <div key={g.grupo} className="op-menu__grupo">
           <p className="op-menu__titulo">{g.grupo}</p>
@@ -234,9 +256,10 @@ function MenuLateral({ abierto, actual }) {
               const href = rutaDe(p.clave)
               return (
                 <li key={p.clave}>
-                  <a href={href} className="op-menu__enlace" aria-current={actual === p.clave ? 'page' : undefined}
+                  <a href={href} className="op-menu__enlace" aria-current={actual === p.clave ? 'page' : undefined} title={plegado ? p.titulo : undefined}
                     onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navegar(href) }}>
-                    {p.titulo}
+                    <IconoPantalla clave={p.clave} />
+                    <span className="op-menu__texto">{p.titulo}</span>
                   </a>
                 </li>
               )

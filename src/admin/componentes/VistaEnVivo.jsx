@@ -22,16 +22,19 @@ import Sitio from '../../site/Sitio.jsx'
 import { usePanel } from '../contexto.js'
 import { rutaVistaPrevia } from '../rutas.js'
 import { ANCHOS, ANCHO_POR_DEFECTO, pxDe, escalaPara, rutaParaIdioma, idiomaValido, seccionDelClic } from '../vista-en-vivo.js'
+import { CapaFinos } from './AjustesFinos.jsx'
 
 const CLAVE_ANCHO = 'os_panel_ancho_previa'
 const IDIOMAS = ['es', 'en', 'ca']
 const NOMBRES = { es: 'Español', en: 'English', ca: 'Català' }
 const EN_ESPANOL = { es: 'español', en: 'inglés', ca: 'catalán' }
 const RE_ID = /^[A-Za-z0-9_-]{1,80}$/
+const RE_FINO = /^[a-z_]{1,40}(?:\.[a-z0-9]{1,16}\.[a-z_]{1,40})?$/
+const num = (v) => Number.parseFloat(v) || 0
 const cx = (...c) => c.filter(Boolean).join(' ')
 
 /** El último ancho elegido (se recuerda en este navegador). */
-function anchoGuardado(inicial) {
+export function anchoGuardado(inicial) {
   try {
     const v = window.localStorage.getItem(CLAVE_ANCHO)
     if (ANCHOS.some((a) => a.clave === v)) return v
@@ -155,19 +158,25 @@ function elementosDe(lienzo, marca) {
  *   actualizando?: boolean,
  *   imagenesDe?: string,          id de la sección cuyas fotos se pueden cambiar con un clic
  *   alCambiarImagen?: (ruta: Array<string|number>, nombre: string) => void,   clic en una de esas fotos
+ *   finos?: object,               ajustes finos (componentes/AjustesFinos.jsx → useAjustesFinos)
+ *   ancho?: string, alCambiarAncho?: (a: string) => void,   el ancho, si lo lleva la pantalla (ajustes finos)
+ *   nombreSeccion?: string,       «3. Texto» (para la etiqueta de la selección)
  * }} props
  */
 export default function VistaEnVivo({
   sitio, paginaId, marcas = [], etiquetaMarca = 'Sección elegida', alElegir, avisos = null, extra = null,
   anchoInicial, alCerrar, botonCerrar, alActualizar, actualizando = false, imagenesDe, alCambiarImagen,
+  finos, ancho: anchoControlado, alCambiarAncho, nombreSeccion = '',
 }) {
   const { idioma: idiomaPanel } = usePanel()
-  const [ancho, setAnchoEstado] = useState(() => anchoGuardado(anchoInicial))
+  const [anchoInterno, setAnchoEstado] = useState(() => anchoGuardado(anchoInicial))
+  const ancho = anchoControlado ?? anchoInterno
   const [idioma, setIdioma] = useState(() => idiomaValido(idiomaPanel))
   // Si cambia el idioma de edición del panel, la vista previa lo sigue.
   useEffect(() => { setIdioma(idiomaValido(idiomaPanel)) }, [idiomaPanel])
   const setAncho = (v) => {
-    setAnchoEstado(v)
+    if (alCambiarAncho) alCambiarAncho(v)
+    else setAnchoEstado(v)
     try { window.localStorage.setItem(CLAVE_ANCHO, v) } catch { /* solo esta sesión */ }
   }
 
@@ -182,9 +191,13 @@ export default function VistaEnVivo({
   const marco = useRef(null)
   const escalaRef = useRef(null)
   const lienzo = useRef(null)
-  const [medida, setMedida] = useState({ ancho: 0, altoMarco: 0, alto: 0, marcas: [], imagenes: [] })
+  const [medida, setMedida] = useState({ ancho: 0, altoMarco: 0, alto: 0, marcas: [], imagenes: [], sel: null })
   const claveMarcas = JSON.stringify(marcas)
-  const conImagenes = Boolean(alCambiarImagen && imagenesDe && RE_ID.test(imagenesDe))
+  const finosActivo = Boolean(finos?.activo)
+  const conImagenes = Boolean(alCambiarImagen && imagenesDe && RE_ID.test(imagenesDe)) && !finosActivo
+  const elementoFino = finosActivo && finos.disponible && finos.elegido && RE_FINO.test(finos.elegido.clave) ? finos.elegido : null
+  const uFinos = finos?.u ?? 1
+  const setMedidasFinos = finos?.setMedidas
 
   // Medidas: ancho de la columna (para la escala), alto de la web y posición
   // de lo marcado. Se repiten si cambia la columna o la web (fotos que cargan…).
@@ -221,9 +234,45 @@ export default function VistaEnVivo({
         }
       }
     }
-    const nueva = { ancho: m.clientWidth, altoMarco: m.clientHeight, alto: l.offsetHeight, marcas: rects, imagenes }
+    // El elemento elegido de los ajustes finos: su caja, su aire, su columna y su imagen.
+    let sel = null
+    if (elementoFino) {
+      const s = lr.width && l.offsetWidth ? lr.width / l.offsetWidth : 1
+      const raiz = elementosDe(l, JSON.parse(claveMarcas)[0])[0]
+      const clave = elementoFino.clave
+      const el = raiz ? (clave === 'seccion' ? (raiz.matches('[data-os-fino="seccion"]') ? raiz : raiz.querySelector('[data-os-fino="seccion"]')) : raiz.querySelector(`[data-os-fino="${clave}"]`)) : null
+      if (el) {
+        const r = el.getBoundingClientRect()
+        const cs = window.getComputedStyle(el)
+        const relleno = clave === 'seccion'
+        const arriba = relleno ? num(cs.paddingTop) : num(cs.marginTop)
+        const abajo = relleno ? num(cs.paddingBottom) : num(cs.marginBottom)
+        const caja = (x) => ({ arriba: Math.round(x.top - lr.top), izquierda: Math.round(x.left - lr.left), ancho: Math.round(x.width), alto: Math.round(x.height) })
+        sel = { ...caja(r), mt: Math.round(arriba * s), mb: Math.round(abajo * s) }
+        const medidasFinos = { aire_arriba: arriba / uFinos, aire_abajo: abajo / uFinos, ancho: el.offsetWidth / uFinos }
+        const padre = el.parentElement
+        if (!relleno && padre) {
+          const pr = padre.getBoundingClientRect()
+          const pcs = window.getComputedStyle(padre)
+          const izq = num(pcs.paddingLeft) + num(pcs.borderLeftWidth)
+          const anchoCol = padre.clientWidth - num(pcs.paddingLeft) - num(pcs.paddingRight)
+          sel.columna = { izquierda: Math.round(pr.left - lr.left + izq * s), ancho: Math.round(anchoCol * s) }
+          medidasFinos.columna = anchoCol / uFinos
+        }
+        if (['imagen', 'grupo', 'grupo_alto'].includes(elementoFino.clase)) {
+          const im = el.matches('img, .os-img-vacia, .os-pildora, .os-ti__media') ? el : el.querySelector('.os-ti__media, .os-pildora, img, .os-img-vacia')
+          if (im) {
+            sel.imagen = caja(im.getBoundingClientRect())
+            medidasFinos.alto = im.offsetHeight / uFinos
+          }
+        }
+        for (const k of Object.keys(medidasFinos)) medidasFinos[k] = Math.round(medidasFinos[k])
+        setMedidasFinos?.(medidasFinos)
+      }
+    }
+    const nueva = { ancho: m.clientWidth, altoMarco: m.clientHeight, alto: l.offsetHeight, marcas: rects, imagenes, sel }
     setMedida((v) => (JSON.stringify(v) === JSON.stringify(nueva) ? v : nueva))
-  }, [claveMarcas, conImagenes, imagenesDe])
+  }, [claveMarcas, conImagenes, imagenesDe, elementoFino, uFinos, setMedidasFinos])
 
   useLayoutEffect(() => { medir() }, [medir, diferido, ruta, px])
   useEffect(() => {
@@ -259,10 +308,59 @@ export default function VistaEnVivo({
   const alHacerClic = (e) => {
     if (e.target?.closest?.('a[href]')) e.preventDefault()
     const id = seccionDelClic(e.target, lienzo.current)
+    if (finosActivo) {
+      // Con «Ajustes finos» encendido, un clic elige el elemento (y su sección).
+      const raices = JSON.parse(claveMarcas).flatMap((mk) => elementosDe(lienzo.current, mk))
+      const fino = e.target?.closest?.('[data-os-fino]')
+      const clave = fino?.getAttribute('data-os-fino')
+      if (alElegir) {
+        if (id) {
+          desdeClic.current = id
+          alElegir(id)
+          finos.elegir(clave && RE_FINO.test(clave) ? clave : 'seccion', id)
+        }
+      } else if (fino && raices.some((r) => r.contains(fino))) {
+        finos.elegir(RE_FINO.test(clave) ? clave : 'seccion')
+      }
+      marco.current?.focus({ preventScroll: true })
+      return
+    }
     if (id && alElegir) {
       desdeClic.current = id
       alElegir(id)
     }
+  }
+
+  // Al pasar el ratón con «Ajustes finos» encendido: un contorno discontinuo dice qué es.
+  const [encima, setEncima] = useState(null)
+  const cuadro = useRef(0)
+  const alMoverRaton = (e) => {
+    if (!finosActivo) return
+    const objetivo = e.target
+    cancelAnimationFrame(cuadro.current)
+    cuadro.current = requestAnimationFrame(() => {
+      const l = lienzo.current
+      const fino = objetivo?.closest?.('[data-os-fino]')
+      if (!l || !fino || !l.contains(fino)) { setEncima(null); return }
+      const lr = l.getBoundingClientRect()
+      const r = fino.getBoundingClientRect()
+      const clave = fino.getAttribute('data-os-fino')
+      const enEsta = finos.elementos.find((x) => x.clave === clave)
+      const mismaSeccion = fino.closest('[data-seccion]')?.getAttribute('data-seccion') === JSON.parse(claveMarcas)[0]?.seccion
+      const nueva = {
+        arriba: Math.round(r.top - lr.top), izquierda: Math.round(r.left - lr.left), ancho: Math.round(r.width), alto: Math.round(r.height),
+        etiqueta: enEsta && mismaSeccion ? enEsta.etiqueta.replace(/ \(«.*»\)$/, '') : clave === 'seccion' ? 'Sección' : 'Clic para elegir',
+      }
+      setEncima((v) => (JSON.stringify(v) === JSON.stringify(nueva) ? v : nueva))
+    })
+  }
+  useEffect(() => { if (!finosActivo) setEncima(null) }, [finosActivo])
+
+  // Con un elemento elegido, las flechas lo mueven (1 px; 10 px con Mayús) y Esc lo suelta.
+  const alTeclado = (e) => {
+    if (!finosActivo || !finos.elegido || e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finos.soltar(); return }
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key) && finos.flecha(e.key, e.shiftKey)) e.preventDefault()
   }
 
   const s = escalaPara(medida.ancho, px)
@@ -292,6 +390,13 @@ export default function VistaEnVivo({
           })}
         </div>
         {extra}
+        {finos ? (
+          <button type="button" role="switch" aria-checked={finosActivo} className="op-previa__finos" disabled={!finos.disponible && !finosActivo}
+            title={finos.disponible ? 'Apagado: un clic elige la sección. Encendido: el elemento, con asas.' : 'Esta sección no tiene ajustes finos'}
+            onClick={() => finos.setActivo(!finosActivo)}>
+            <span className="op-previa__interruptor" aria-hidden="true" />Ajustes finos
+          </button>
+        ) : null}
         {alActualizar ? (
           <button type="button" className="op-boton op-previa__accion" onClick={alActualizar} disabled={actualizando}
             title="Vuelve a leer el resto de la web (menú, pie, bloques y otras páginas)">
@@ -302,25 +407,32 @@ export default function VistaEnVivo({
       </div>
       <p className="op-previa__estado">
         {datosAncho.nombre} · {px} px{s < 1 ? ` · al ${Math.round(s * 100)} %` : ''} · {NOMBRES[idioma]}
-        {alElegir ? <span> · Haz clic en una sección para editarla.</span> : null}
+        {finosActivo ? <span> · Ajustes finos: haz clic en un elemento.</span> : alElegir ? <span> · Haz clic en una sección para editarla.</span> : null}
       </p>
       {apagado ? (
         <p className="op-previa__aviso">El {EN_ESPANOL[idioma]} está apagado en la web: aquí lo puedes revisar, y lo que falte se ve en español.</p>
       ) : null}
       {avisos}
-      <div ref={marco} className="op-previa__marco" tabIndex={0} aria-label={`Vista previa: ${datosAncho.nombre.toLowerCase()}, ${NOMBRES[idioma]}`}>
+      {finos ? (
+        <p className={cx('op-previa__aviso-finos', finos.aviso?.tope && 'op-previa__aviso-finos--tope')} role="status" aria-live="polite">{finos.aviso?.texto ?? ''}</p>
+      ) : null}
+      <div ref={marco} className={cx('op-previa__marco', finosActivo && 'op-previa__marco--finos')} tabIndex={0}
+        aria-label={`Vista previa: ${datosAncho.nombre.toLowerCase()}, ${NOMBRES[idioma]}${finosActivo && finos.elegido ? `. Elegido: ${finos.elegido.etiqueta}. Flechas para mover, Esc para soltar` : ''}`}
+        onKeyDown={alTeclado}>
         <div ref={escalaRef} className="op-previa__escala" style={{ width: `${Math.round(px * s)}px`, height: medida.alto ? `${Math.ceil(medida.alto * s)}px` : undefined }}>
           <div ref={lienzo} className={cx('op-previa__lienzo', alElegir && 'op-previa__lienzo--elegible')} style={estiloLienzo}
-            onClickCapture={alHacerClic} onSubmitCapture={(e) => e.preventDefault()}>
+            onClickCapture={alHacerClic} onSubmitCapture={(e) => e.preventDefault()}
+            onMouseMove={finosActivo ? alMoverRaton : undefined} onMouseLeave={finosActivo ? () => setEncima(null) : undefined}>
             <ErrorDeVista sitio={diferido}>
               {pagina
                 ? <Sitio sitio={diferido} ruta={ruta} rutaA={rutaVistaPrevia} modo="vista_previa" />
                 : <p className="op-previa__fallo">No se encuentra esta página en la vista previa. Pulsa «Actualizar».</p>}
             </ErrorDeVista>
           </div>
+          {finosActivo ? <CapaFinos finos={finos} sel={elementoFino ? medida.sel : null} encima={encima} escala={s} nombreSeccion={nombreSeccion || etiquetaMarca} /> : null}
           {medida.marcas.map((m, i) => (
             <div key={i} className="op-previa__marca" style={{ top: `${m.arriba}px`, height: `${m.alto}px` }} aria-hidden="true">
-              {i === 0 && etiquetaMarca ? <span className="op-previa__marca-etiqueta">{etiquetaMarca}</span> : null}
+              {i === 0 && etiquetaMarca && !finosActivo ? <span className="op-previa__marca-etiqueta">{etiquetaMarca}</span> : null}
             </div>
           ))}
           {conImagenes ? medida.imagenes.map((m, i) => {

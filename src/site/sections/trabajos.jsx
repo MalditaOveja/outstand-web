@@ -23,7 +23,7 @@ export default function Trabajos({ id, design, content }) {
   return (
     <Seccion id={id} tipo="trabajos" design={design} className={`os-trabajos--c${columnas}`}>
       <div className="os-ancho os-pila">
-        <Titulo valor={content.titulo} />
+        <Titulo valor={content.titulo} fino="titulo" />
         {servicios.length > 1 ? (
           <div className="os-filtro" role="group" aria-label={tr.interfaz('filtrar')}>
             {[{ id: 'todos', title: null }, ...servicios].map((s) => (
@@ -52,7 +52,7 @@ export default function Trabajos({ id, design, content }) {
             })}
           </ul>
         ) : <p className="os-vacio">{tr.interfaz('sin_trabajos')}</p>}
-        <Boton enlace={content.boton} />
+        <Boton enlace={content.boton} fino="boton" />
       </div>
     </Seccion>
   )

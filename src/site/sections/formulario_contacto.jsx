@@ -23,8 +23,8 @@ export default function FormularioContacto({ id, design, content }) {
     <Seccion id={id} tipo="formulario_contacto" design={design} className={cx(`os-form--${design.disposicion ?? 'solo'}`)}>
       <div className="os-ancho os-form__rejilla">
         <div className="os-form__texto os-pila">
-          <Titulo valor={content.titulo} />
-          <Parrafo valor={content.introduccion} className="os-intro" />
+          <Titulo valor={content.titulo} fino="titulo" />
+          <Parrafo valor={content.introduccion} className="os-intro" fino="introduccion" />
         </div>
         <form className="os-form" method="post" action="/api/contact" noValidate onSubmit={(e) => e.preventDefault()}>
           <p className="os-campo">

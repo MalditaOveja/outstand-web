@@ -14,8 +14,8 @@ export default function Newsletter({ id, design, content }) {
   return (
     <Seccion id={id} tipo="newsletter" design={design}>
       <div className="os-ancho os-pila os-news">
-        <Titulo valor={content.titulo} />
-        <Parrafo valor={content.texto} className="os-intro" />
+        <Titulo valor={content.titulo} fino="titulo" />
+        <Parrafo valor={content.texto} className="os-intro" fino="texto" />
         <form className="os-news__form" method="post" action="/api/newsletter" noValidate onSubmit={(e) => e.preventDefault()}>
           <p className="os-campo">
             <label htmlFor={`${uid}-correo`}>{tr.interfaz('correo')}</label>

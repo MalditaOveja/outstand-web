@@ -11,6 +11,7 @@
 // escritorio (1440 px) y en móvil (390 px), sacada de las medidas de
 // src/site/site.css, para que la ventana enseñe cómo quedará el recorte.
 import { encuadre } from './images.js'
+import { tamanoImagenDe, normalizarFinos } from './finos.js'
 
 export const FOCO_CENTRO = 50
 export const ZOOM_MIN = 1
@@ -112,7 +113,7 @@ const deTexto = (p) => {
  *             etiquetaEscritorio?: string, etiquetaMovil?: string, nota?: string }}
  *   recorta = false: la foto se ve entera (logos), no tiene encuadre.
  */
-export function proporcionesDe({ tipo, design = {}, clave, uso } = {}) {
+function proporcionesBase({ tipo, design = {}, clave, uso } = {}) {
   if (uso === 'seo') {
     return { recorta: true, escritorio: ratio(1200, 630), movil: ratio(1200, 630), etiquetaEscritorio: 'Al compartir en redes · 1,91:1', etiquetaMovil: 'En el móvil · 1,91:1', nota: 'Las redes sociales recortan la imagen a 1200 × 630.' }
   }
@@ -164,3 +165,49 @@ export function proporcionesDe({ tipo, design = {}, clave, uso } = {}) {
       return { recorta: true, escritorio: ratio(4, 3), movil: ratio(4, 3), etiquetaEscritorio: 'Así se verá en escritorio', etiquetaMovil: 'En móvil' }
   }
 }
+
+// Qué elemento de los ajustes finos es la imagen de cada tipo de sección.
+const ELEMENTO_IMAGEN = { galeria: 'imagenes', pildoras: 'pildoras', imagen_ancha: 'imagen', texto_imagen: 'imagen' }
+// Ancho de la caja de la foto a 1440 y a 390 (para pasar un alto fijo a proporción).
+const ANCHO_CAJA = {
+  imagen_ancha: { escritorio: ESCRITORIO, movil: MOVIL },
+  texto_imagen: { escritorio: (ESCRITORIO - 2 * MARGEN_E.escritorio - 72) / 2, movil: MOVIL - 2 * MARGEN_E.movil },
+  pildoras: { escritorio: (ESCRITORIO - 2 * MARGEN_E.escritorio - 3 * 28) / 4, movil: MOVIL - 2 * MARGEN_E.movil },
+}
+
+/**
+ * Cómo se ve un campo de imagen en la web, con la proporción o el alto que le
+ * hayan dado los ajustes finos (design.finos): manda sobre la de Diseño.
+ * @param {{ tipo?: string, design?: object, clave?: string, uso?: string }} p
+ * @returns {{ recorta: boolean, escritorio?: {ancho,alto}, movil?: {ancho,alto},
+ *             etiquetaEscritorio?: string, etiquetaMovil?: string, nota?: string }}
+ *   recorta = false: la foto se ve entera (logos), no tiene encuadre.
+ */
+export function proporcionesDe(p = {}) {
+  const base = proporcionesBase(p)
+  const elemento = p.uso ? null : ELEMENTO_IMAGEN[p.tipo]
+  if (!elemento || !p.design?.finos) return base
+  const tam = tamanoImagenDe(normalizarFinos(p.tipo, p.design.finos), elemento)
+  if (!tam.escritorio && !tam.movil) return base
+  const r = { ...base, recorta: true, nota: [base.recorta ? base.nota : null, 'Tamaño ajustado en «Ajustes finos».'].filter(Boolean).join(' ') }
+  for (const d of ['escritorio', 'movil']) {
+    const t = tam[d]
+    if (!t) continue
+    const clave = d === 'escritorio' ? 'etiquetaEscritorio' : 'etiquetaMovil'
+    const nombre = d === 'escritorio' ? 'Así se verá en escritorio' : 'En móvil'
+    if (t.proporcion) {
+      r[d] = deTexto(t.proporcion)
+      r[clave] = `${nombre} · ${t.proporcion} (ajuste fino)`
+    } else {
+      const cols = Number(p.design?.columnas) || 3
+      const anchoGaleria = { escritorio: (ESCRITORIO - 2 * MARGEN_E.escritorio - (cols - 1) * 18) / cols, movil: MOVIL - 2 * MARGEN_E.movil }
+      const ancho = p.tipo === 'galeria' ? anchoGaleria[d] : (ANCHO_CAJA[p.tipo]?.[d] ?? REFERENCIA_ANCHO[d])
+      r[d] = ratio(ancho, t.alto)
+      r[clave] = `${nombre} · alto ${t.alto} px (ajuste fino)`
+    }
+  }
+  if (!r.escritorio) r.escritorio = base.escritorio ?? r.movil
+  if (!r.movil) r.movil = base.movil ?? r.escritorio
+  return r
+}
+const REFERENCIA_ANCHO = { escritorio: ESCRITORIO, movil: MOVIL }

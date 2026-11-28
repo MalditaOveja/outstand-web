@@ -9,6 +9,8 @@ export default {
   grupo: 'Listas',
   descripcion: 'Enlaces grandes: escritos a mano o, automáticamente, las subpáginas o las páginas hermanas.',
   biblioteca: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { titulo: 'texto', introduccion: 'texto', enlaces: 'aire' },
   diseno: {
     ...disenoComun(),
     tamano: seleccion(ops('grande', 'medio'), 'grande', { etiqueta: 'Tamaño' }),

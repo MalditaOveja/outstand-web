@@ -3,7 +3,7 @@
 // (o las hermanas) publicadas. El color de los enlaces es automático (§4.2):
 // en tamaño grande, naranja de enlaces si llega a 3:1 (si no, el color del
 // texto subrayado); en tamaño medio, el color del texto.
-import { Seccion, Titulo, Parrafo, useT, cx } from '../comun.jsx'
+import { Seccion, Titulo, Parrafo, useT, useFinos, cx } from '../comun.jsx'
 import { useSitio } from '../contexto.js'
 import { hijas, hermanas } from '../../shared/sitio.js'
 import { atributosExterno } from '../../shared/links.js'
@@ -26,6 +26,7 @@ export function enlacesDeLista(content, { sitio, idioma, enlazar, pagina }) {
 
 export default function ListaEnlaces({ id, design, content }) {
   const tr = useT()
+  const f = useFinos()
   const ctx = useSitio()
   const enlaces = enlacesDeLista(content, ctx)
   const tieneCabeza = tr(content.titulo) || tr(content.introduccion)
@@ -39,12 +40,12 @@ export default function ListaEnlaces({ id, design, content }) {
       <div className="os-ancho os-pila">
         {tieneCabeza ? (
           <div className="os-cabeza">
-            <Titulo valor={content.titulo} className="os-enlaces__titulo" />
-            <Parrafo valor={content.introduccion} className="os-intro" />
+            <Titulo valor={content.titulo} className="os-enlaces__titulo" fino="titulo" />
+            <Parrafo valor={content.introduccion} className="os-intro" fino="introduccion" />
           </div>
         ) : null}
         {enlaces.length ? (
-          <nav aria-label={tr(content.titulo) || tr.interfaz('enlaces')}>
+          <nav aria-label={tr(content.titulo) || tr.interfaz('enlaces')} {...f('enlaces')}>
             <ul className="os-enlaces__lista">
               {enlaces.map((e) => (
                 <li key={e.key} className="os-enlaces__item">

@@ -8,6 +8,8 @@ export default {
   grupo: 'Formularios',
   descripcion: 'Formulario de contacto con la información de privacidad de Legal.',
   biblioteca: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { titulo: 'texto', introduccion: 'texto' },
   diseno: {
     ...disenoComun(),
     disposicion: seleccion([['solo', 'Solo el formulario'], ['texto_lado', 'Texto a un lado']], 'solo', { etiqueta: 'Disposición' }),

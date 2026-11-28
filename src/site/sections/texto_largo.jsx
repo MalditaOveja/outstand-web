@@ -7,7 +7,7 @@ export default function TextoLargo({ id, design, content }) {
   return (
     <Seccion id={id} tipo="texto_largo" design={design} className={`os-lectura--${design.ancho_lectura ?? 'estrecho'}`}>
       <div className="os-ancho">
-        <Html html={tr(content.cuerpo)} perfil="rico_largo" className="os-rico os-rico--largo" />
+        <Html html={tr(content.cuerpo)} perfil="rico_largo" className="os-rico os-rico--largo" fino="cuerpo" />
       </div>
     </Seccion>
   )

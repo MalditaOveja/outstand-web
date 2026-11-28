@@ -504,3 +504,51 @@
   .os-form, .os-news__form { grid-template-columns: 1fr; }
   .os-form .os-boton { width: 100%; }
 }
+
+/* ── Ajustes finos (shared/finos.js, decisiones 18 y 19) ─────────────
+   Clases y variables que pone estiloFinos() en cada elemento ajustado:
+   os-fe-… escritorio y tableta (px a 1440, escalados con cqi: la tableta
+   escala desde el escritorio) y os-fm-… móvil (px a 390). Cada elemento
+   lleva sus propias variables, así que nunca hereda las de otro.
+   Los topes los garantiza el dibujo: el aire es margen (en la sección,
+   relleno) y empuja lo demás; el ancho nunca pasa del 100 % de su columna
+   y mover solo usa el hueco libre de la columna (clamp). Van con
+   !important porque mandan sobre las opciones de Diseño. */
+@container os-site (min-width: 640px) {
+  .os-site .os-fe-pt { padding-top: calc(var(--fe-t) * min(1px, 100cqi / 1440)) !important; }
+  .os-site .os-fe-pb { padding-bottom: calc(var(--fe-b) * min(1px, 100cqi / 1440)) !important; }
+  .os-site .os-fe-mt { margin-top: calc(var(--fe-t) * min(1px, 100cqi / 1440)) !important; }
+  .os-site .os-fe-mb { margin-bottom: calc(var(--fe-b) * min(1px, 100cqi / 1440)) !important; }
+  .os-site .os-fe-w {
+    --fe-ww: min(calc(var(--fe-w) * min(1px, 100cqi / 1440)), 100%);
+    box-sizing: border-box;
+    width: var(--fe-ww) !important;
+    max-width: 100% !important;
+    align-self: flex-start !important;
+    justify-self: start !important;
+    margin-right: 0 !important;
+  }
+  .os-site .os-fe-w.os-fe-cen { margin-left: clamp(0px, calc((100% - var(--fe-ww)) / 2 + var(--fe-x) * min(1px, 100cqi / 1440)), calc(100% - var(--fe-ww))) !important; }
+  .os-site .os-fe-w.os-fe-izq { margin-left: clamp(0px, calc(var(--fe-x) * min(1px, 100cqi / 1440)), calc(100% - var(--fe-ww))) !important; }
+  .os-site .os-fe-h { height: calc(var(--fe-h) * min(1px, 100cqi / 1440)) !important; aspect-ratio: auto !important; }
+  .os-site .os-fe-r { aspect-ratio: var(--fe-r) !important; height: auto !important; }
+}
+@container os-site (max-width: 639.98px) {
+  .os-site .os-fm-pt { padding-top: calc(var(--fm-t) * min(1px, 100cqi / 390)) !important; }
+  .os-site .os-fm-pb { padding-bottom: calc(var(--fm-b) * min(1px, 100cqi / 390)) !important; }
+  .os-site .os-fm-mt { margin-top: calc(var(--fm-t) * min(1px, 100cqi / 390)) !important; }
+  .os-site .os-fm-mb { margin-bottom: calc(var(--fm-b) * min(1px, 100cqi / 390)) !important; }
+  .os-site .os-fm-w {
+    --fm-ww: min(calc(var(--fm-w) * min(1px, 100cqi / 390)), 100%);
+    box-sizing: border-box;
+    width: var(--fm-ww) !important;
+    max-width: 100% !important;
+    align-self: flex-start !important;
+    justify-self: start !important;
+    margin-right: 0 !important;
+  }
+  .os-site .os-fm-w.os-fm-cen { margin-left: clamp(0px, calc((100% - var(--fm-ww)) / 2 + var(--fm-x) * min(1px, 100cqi / 390)), calc(100% - var(--fm-ww))) !important; }
+  .os-site .os-fm-w.os-fm-izq { margin-left: clamp(0px, calc(var(--fm-x) * min(1px, 100cqi / 390)), calc(100% - var(--fm-ww))) !important; }
+  .os-site .os-fm-h { height: calc(var(--fm-h) * min(1px, 100cqi / 390)) !important; aspect-ratio: auto !important; }
+  .os-site .os-fm-r { aspect-ratio: var(--fm-r) !important; height: auto !important; }
+}

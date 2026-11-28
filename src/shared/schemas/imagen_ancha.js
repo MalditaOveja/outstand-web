@@ -7,6 +7,8 @@ export default {
   grupo: 'Imagen',
   descripcion: 'Una foto grande, con pie y enlace opcionales.',
   biblioteca: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { imagen: 'imagen', pie: 'texto' },
   diseno: {
     ...disenoComun(),
     altura: seleccion([['baja', 'Baja'], ['media', 'Media'], ['alta', 'Alta'], ['foto', 'La de la foto']], 'media', { etiqueta: 'Altura' }),

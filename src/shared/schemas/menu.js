@@ -4,6 +4,8 @@
 import { lista, elementoEnlace } from './campos.js'
 
 export default {
+  // Sin ajustes finos.
+  finos: false,
   tipo: 'menu',
   nombre: 'Menú',
   grupo: 'Bloques del sistema',

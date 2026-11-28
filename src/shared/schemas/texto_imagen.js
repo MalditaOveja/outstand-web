@@ -7,6 +7,8 @@ export default {
   grupo: 'Texto',
   descripcion: 'Una foto al lado de un texto con frase destacada y botón. En el móvil, la foto arriba.',
   biblioteca: true,
+  // Ajustes finos (shared/finos.js): qué elementos se ajustan además de la sección.
+  finos: { imagen: 'imagen', titulo: 'texto', texto: 'texto', destacado: 'texto', boton: 'boton' },
   diseno: {
     ...disenoComun(),
     posicion_imagen: seleccion(ops('izquierda', 'derecha'), 'izquierda', { etiqueta: 'Posición de la imagen' }),

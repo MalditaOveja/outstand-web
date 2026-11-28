@@ -15,6 +15,7 @@
 import { sanearHtml, hrefSeguro, imagenesEnHtml } from './sanitize.js'
 import { IDIOMAS, slugValido } from './paths.js'
 import { esquemaDe } from './schemas/index.js'
+import { validarFinos } from './finos.js'
 
 /** Ids de páginas, bloques y secciones: minúsculas, números y «_». */
 export const RE_ID = /^[a-z0-9_]{1,64}$/
@@ -310,9 +311,17 @@ export function validarSeccion(tipo, { design = {}, content = {} } = {}) {
   if (!esObjeto(design)) ctx.error('design', 'Debe ser un grupo de opciones.')
   if (!esObjeto(content)) ctx.error('content', 'Debe ser un grupo de campos.')
   if (ctx.errores.length) return resultado(ctx, { design: {}, content: {} })
+  // Los ajustes finos (design.finos) tienen sus propias reglas (shared/finos.js):
+  // dependen del contenido, porque los de un elemento de lista borrado se quitan.
+  const { finos, ...opciones } = design
   const valor = {
-    design: validarObjeto(esquema.diseno, design, 'design', ctx),
+    design: validarObjeto(esquema.diseno, opciones, 'design', ctx),
     content: validarObjeto(esquema.contenido, content, 'content', ctx),
+  }
+  if (finos !== undefined) {
+    const f = validarFinos(tipo, finos, valor.content, 'design.finos')
+    for (const e of f.errores) ctx.error(e.campo, e.mensaje)
+    if (Object.keys(f.valor).length) valor.design.finos = f.valor
   }
   if (JSON.stringify(valor).length > MAX_BYTES_SECCION) ctx.error('content', 'La sección es demasiado grande.')
   return resultado(ctx, valor)
