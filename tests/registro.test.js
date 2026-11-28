@@ -6,6 +6,7 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { api, cargarDatos, lineasRegistro } from './ayuda/api.js'
 import { first } from './ayuda/db.js'
 import { RUTAS } from '../src/server/admin/router.js'
+import { subir, fotoValida } from './ayuda/medios.js'
 
 beforeEach(async () => {
   await cargarDatos()
@@ -15,6 +16,7 @@ beforeEach(async () => {
     env.DB.prepare(`INSERT INTO third_party_scripts (id, provider, label, category, config) VALUES ('s1', 'ga4', 'Analytics', 'analitica', '{"id":"G-ABC123"}')`),
     env.DB.prepare(`INSERT INTO cookies (id, name, provider, category) VALUES ('c1', '_ga', 'Google', 'analitica')`),
     env.DB.prepare(`INSERT INTO global_blocks (id, key, name, type) VALUES ('blq_libre', 'libre', 'Libre', 'cta')`),
+    env.DB.prepare(`INSERT INTO media (id, r2_prefix, width, height, title) VALUES ('mlibre', 'media/mlibre', 10, 10, 'Sin usar')`),
   ])
 })
 
@@ -55,6 +57,10 @@ const EJEMPLOS = {
   'DELETE /servicios-externos/:id': async () => ['/servicios-externos/s1', undefined],
   'PUT /mensajes/:id': async () => ['/mensajes/m1', { leido: true }],
   'DELETE /mensajes/:id': async () => ['/mensajes/m1', undefined],
+  // La subida va como formulario (multipart/form-data): tercer elemento.
+  'POST /media': async () => ['/media', undefined, fotoValida()],
+  'PUT /media/:id': async () => ['/media/mlibre', { updated_at: await ver('media', 'id', 'mlibre'), alt: { es: 'Una imagen' } }],
+  'DELETE /media/:id': async () => ['/media/mlibre', undefined],
 }
 
 const ESCRITURAS = RUTAS.filter(([m]) => m !== 'GET').map(([m, p]) => `${m} ${p}`)
@@ -64,9 +70,9 @@ describe('Registro de actividad en todas las escrituras', () => {
     expect(ESCRITURAS.filter((r) => !EJEMPLOS[r])).toEqual([])
   })
   it.each(ESCRITURAS)('%s deja al menos una línea en audit_log', async (clave) => {
-    const [ruta, cuerpo] = await EJEMPLOS[clave]()
+    const [ruta, cuerpo, formulario] = await EJEMPLOS[clave]()
     const antes = await lineasRegistro()
-    const r = await api(clave.split(' ')[0], ruta, { cuerpo })
+    const r = formulario ? await subir(formulario, { ruta }) : await api(clave.split(' ')[0], ruta, { cuerpo })
     expect(r.status, JSON.stringify(r.cuerpo)).toBeLessThan(300)
     expect(await lineasRegistro()).toBeGreaterThan(antes)
   })

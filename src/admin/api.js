@@ -3,7 +3,8 @@
 // (tests/panel-api.test.js).
 //
 // - Las escrituras (POST, PUT, DELETE) llevan siempre X-Outstand-Panel: 1 y
-//   Content-Type: application/json (también DELETE), como exige la API
+//   Content-Type: application/json (también DELETE; la subida de imágenes,
+//   multipart/form-data con `subir`), como exige la API
 //   (especificación §13.3, regla 4). La cabecera Origin la pone el propio
 //   navegador (JavaScript no puede fijarla); por eso el cliente solo acepta
 //   rutas del mismo sitio y usa mode: 'same-origin'.
@@ -117,7 +118,7 @@ function comprobarRuta(ruta) {
  * @param {(metodo: string, ruta: string) => void} [o.alEscribir]  tras cada escritura correcta
  */
 export function crearCliente({ fetch: f = (...a) => globalThis.fetch(...a), base = BASE_API, alSinAcceso, alEscribir } = {}) {
-  async function pedir(metodo, ruta, cuerpo) {
+  async function pedir(metodo, ruta, cuerpo, { formulario = false } = {}) {
     comprobarRuta(ruta)
     const escritura = METODOS_ESCRITURA.includes(metodo)
     const opciones = {
@@ -132,8 +133,13 @@ export function crearCliente({ fetch: f = (...a) => globalThis.fetch(...a), base
     }
     if (escritura) {
       opciones.headers['X-Outstand-Panel'] = '1'
-      opciones.headers['Content-Type'] = 'application/json'
-      opciones.body = JSON.stringify(cuerpo ?? {})
+      if (formulario) {
+        // Subida de imágenes: el navegador pone multipart/form-data con su «boundary».
+        opciones.body = cuerpo
+      } else {
+        opciones.headers['Content-Type'] = 'application/json'
+        opciones.body = JSON.stringify(cuerpo ?? {})
+      }
     }
 
     let respuesta
@@ -180,6 +186,11 @@ export function crearCliente({ fetch: f = (...a) => globalThis.fetch(...a), base
     put: (ruta, cuerpo) => pedir('PUT', ruta, cuerpo),
     /** Borrar (el cuerpo es opcional: { redirigir_a }). */
     del: (ruta, cuerpo) => pedir('DELETE', ruta, cuerpo),
+    /** Subir archivos (solo POST /media): un FormData, no JSON. */
+    subir(ruta, formulario) {
+      if (typeof FormData === 'undefined' || !(formulario instanceof FormData)) return Promise.reject(new TypeError('subir() necesita un FormData'))
+      return pedir('POST', ruta, formulario, { formulario: true })
+    },
     /**
      * Guardar una actualización con el updated_at que se leyó (regla 7).
      * `version` es obligatoria: un texto, o null si el panel cree que aún no existe (ajustes).

@@ -80,6 +80,11 @@ export const RUTAS = [
 
   ['GET', '/blog', blog.listar],
   ['GET', '/media', medios.listar],
+  // La subida llega como multipart/form-data, no como JSON (§13.3, regla 4).
+  ['POST', '/media', medios.subir, { formulario: true }],
+  ['GET', '/media/:id', medios.leer],
+  ['PUT', '/media/:id', medios.guardar],
+  ['DELETE', '/media/:id', medios.borrar],
   ['GET', '/vista-previa', vistaPrevia.leer],
 
   ['GET', '/mensajes', mensajes.listar],
@@ -87,7 +92,7 @@ export const RUTAS = [
   ['DELETE', '/mensajes/:id', mensajes.borrar],
 ]
 
-const COMPILADAS = RUTAS.map(([metodo, patron, funcion]) => ({ metodo, partes: patron.split('/').filter(Boolean), funcion }))
+const COMPILADAS = RUTAS.map(([metodo, patron, funcion, opciones = {}]) => ({ metodo, partes: patron.split('/').filter(Boolean), funcion, opciones }))
 
 /** Busca la ruta. Devuelve { ruta, params } o { existeOtroMetodo } o null. */
 export function buscarRuta(metodo, segmentos) {
@@ -124,7 +129,8 @@ export async function atender(context) {
   if (encontrada.existeOtroMetodo) return error(405, 'Método no permitido.')
 
   try {
-    const cuerpo = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(metodo) ? await leerCuerpo(request) : {}
+    // La subida de imágenes lee su propio formulario (src/server/admin/medios.js).
+    const cuerpo = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(metodo) && !encontrada.ruta.opciones.formulario ? await leerCuerpo(request) : {}
     return await encontrada.ruta.funcion({
       request, env, url, db: env.DB, params: encontrada.params, cuerpo, admin: context.data.admin,
     })

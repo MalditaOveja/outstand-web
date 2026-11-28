@@ -41,7 +41,7 @@ export const ACCIONES = {
 export const ENTIDADES = {
   pagina: 'una página', seccion: 'una sección', bloque: 'un bloque global', ajuste: 'un ajuste', color: 'un color',
   idioma: 'un idioma', titular: 'un titular', pagina_legal: 'una página legal', cookie: 'una cookie',
-  servicio_externo: 'un servicio externo', mensaje: 'un mensaje', sesion: '',
+  servicio_externo: 'un servicio externo', mensaje: 'un mensaje', medio: 'una imagen', sesion: '',
 }
 
 /** «Silvana cambió una sección» */

@@ -89,6 +89,7 @@ const CLAVE_PRIMARIA = {
   legal_pages: 'key',
   cookies: 'id',
   third_party_scripts: 'id',
+  media: 'id',
 }
 
 /**

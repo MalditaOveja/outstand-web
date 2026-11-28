@@ -7,7 +7,8 @@
 //     Se anota last_seen_at (como mucho una vez por hora).
 //  3. No depende de que Access esté delante: también cerrada en *.pages.dev.
 //  4. Escrituras (POST, PUT, PATCH, DELETE): Origin del propio dominio,
-//     X-Outstand-Panel: 1 y Content-Type: application/json. Si no: 403.
+//     X-Outstand-Panel: 1 y Content-Type: application/json (salvo la subida de
+//     imágenes: POST /api/admin/media con multipart/form-data). Si no: 403.
 //  5–9. Validación, SQL con parámetros, 409, registro y errores genéricos: en
 //     cada ruta (src/server/admin/) y en functions/_middleware.js.
 // 10. Modo local: con ENVIRONMENT=local y SOLO en localhost o 127.0.0.1, se usa
@@ -27,12 +28,17 @@ const SIN_SESION = 'Tienes que entrar para usar el panel.'
 const NO_AUTORIZADO = 'Acceso no autorizado.'
 const PETICION_RECHAZADA = 'Petición rechazada.'
 
+/** La única ruta que recibe archivos (subir una imagen) en lugar de JSON. */
+const RUTA_SUBIDA = '/api/admin/media'
+
 /** ¿Es una petición de escritura legítima del propio panel? (regla 4) */
 function escrituraDelPanel(request, url) {
   if (request.headers.get('Origin') !== url.origin) return false
   if (request.headers.get('X-Outstand-Panel') !== '1') return false
   const tipo = (request.headers.get('Content-Type') ?? '').split(';')[0].trim().toLowerCase()
-  return tipo === 'application/json'
+  if (tipo === 'application/json') return true
+  // Salvo la subida de imágenes: POST /api/admin/media con multipart/form-data.
+  return tipo === 'multipart/form-data' && request.method.toUpperCase() === 'POST' && url.pathname.replace(/\/+$/, '') === RUTA_SUBIDA
 }
 
 /** Identidad de la persona (reglas 1, 3 y 10). Devuelve { email } o una respuesta de error. */

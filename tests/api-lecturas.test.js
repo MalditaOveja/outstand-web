@@ -50,10 +50,11 @@ describe('GET /media', () => {
     const logos = r.cuerpo.medios.find((m) => m.title === 'Logos de clientes')
     expect(logos.alt.es).toMatch(/Viladecans/)
   })
-  it('no enseña datos internos de R2 (r2_prefix) y es solo de lectura', async () => {
+  it('no enseña datos internos de R2 (r2_prefix); subir es un formulario, no JSON (tests/api-medios.test.js)', async () => {
     const r = await get('/media')
     expect(r.cuerpo.medios[0]).not.toHaveProperty('r2_prefix')
-    expect((await post('/media', {})).status).toBe(405)
+    expect(r.cuerpo.medios[0]).toHaveProperty('usos')
+    expect((await post('/media', {})).status).toBe(400)
   })
 })
 

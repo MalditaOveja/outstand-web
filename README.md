@@ -6,7 +6,7 @@ Documentación del proyecto (en el proyecto de Claude «purawebxpress»):
 - `claude/outstand-requisitos.md`: contexto, decisiones y pendientes.
 - `claude/outstand-especificacion-panel.md`: especificación técnica (v2, 27/11/2026).
 
-En este repositorio: `docs/fase1-parte1.md`, `docs/fase1-parte2.md`, `docs/fase1-parte3.md`, `docs/fase2-parte1.md`, `docs/fase2-parte2.md` y `docs/fase3-parte1.md` (qué se construyó y por qué, con la lista de rutas de la API y las pantallas del panel) y `docs/datos-iniciales.md` (qué páginas trae la base de datos local).
+En este repositorio: `docs/fase1-parte1.md`, `docs/fase1-parte2.md`, `docs/fase1-parte3.md`, `docs/fase2-parte1.md`, `docs/fase2-parte2.md`, `docs/fase3-parte1.md` y `docs/fase3-parte2.md` (qué se construyó y por qué, con la lista de rutas de la API y las pantallas del panel) y `docs/datos-iniciales.md` (qué páginas trae la base de datos local).
 
 ## Primera vez en un ordenador
 
@@ -88,5 +88,7 @@ Fase 2, parte 1 (solo local): **el motor visual** (los 19 tipos de sección, cab
 Fase 2, parte 2 (solo local): **la vista previa en vivo dentro del editor** (columna derecha del editor de página y de Bloques globales): Escritorio 1440 · Tableta 820 · Móvil 390, ES · EN · CA, cambia mientras se escribe sin esperar a guardar y un clic en una sección la elige en el formulario. En el móvil, con el botón «Ver la vista previa». Detalle en `docs/fase2-parte2.md`.
 
 Fase 3, parte 1 (solo local): **guardado automático** de secciones, bloques globales y ajustes de la página 1,5 s después de dejar de escribir («Guardando…» → «Guardado», con el aviso de conflicto si otra persona ha cambiado lo mismo), **deshacer y rehacer** (Ctrl+Z, Ctrl+Mayús+Z o Ctrl+Y, y con botones) y **ordenar arrastrando** las secciones y el árbol de páginas. Migración nueva `0002`: ordenar ya no cambia la versión de las páginas ni de las secciones (hay que aplicarla con `npm run db:migrar`). Detalle en `docs/fase3-parte1.md`.
+
+Fase 3, parte 2 (solo local): **biblioteca de medios** con el R2 local. Se arrastran varias imágenes a la vez; el navegador las prepara (4 anchos en WebP, nunca mayores que el original, sin datos de ubicación y con su color dominante) y la API comprueba cada archivo (firma real, 4 MB como máximo, medidas, SVG saneado) y genera las claves de R2. Buscar, filtrar, ficha con el texto alternativo en ES · EN · CA, «Dónde se usa» y borrar solo si no se usa (también sus archivos de R2). Sin migraciones nuevas. Detalle en `docs/fase3-parte2.md`.
 
 Para abrir el panel en local: `npm run dev:cf` y http://localhost:8788/admin (se entra directamente con la identidad de desarrollo de `.dev.vars`).

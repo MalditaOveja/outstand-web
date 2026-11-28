@@ -7,6 +7,7 @@ import { api, get, post, put, cargarDatos, lineasRegistro, DEV } from './ayuda/a
 import { ENTORNO_PRUEBAS, ORIGEN_PRUEBAS, EQUIPO, AUD, URL_CLAVES, crearClave, firmar, datosToken, sinFirma, servirClaves } from './ayuda/jwt.js'
 import { verificarTokenAccess, normalizarEquipo, _vaciarCacheClaves } from '../src/server/access.js'
 import { first, all } from './ayuda/db.js'
+import { subir, formulario, archivo, bytesDe, fotoValida } from './ayuda/medios.js'
 
 const SILVANA = 'silvana@outstand.test'
 let clave
@@ -406,11 +407,27 @@ describe('Regla 11 · lo que la API no ofrece', () => {
   })
 })
 
+// ── §13.2: subida de imágenes (fase 3, parte 2; el detalle, en tests/api-medios.test.js) ──
+describe('Subida de imágenes (§13.2)', () => {
+  it('tipo real por la firma, como máximo 4 MB por archivo, SVG saneado y la clave en R2 la genera la API', async () => {
+    const noImagen = await subir(formulario({ title: 'x', width: 480, height: 320 }, { w480: archivo(new TextEncoder().encode('<html>'.padEnd(64))) }))
+    expect(noImagen.status).toBe(400)
+    const grande = new Uint8Array(4 * 1024 * 1024 + 1)
+    grande.set(bytesDe('webp480').subarray(0, 64))
+    expect((await subir(formulario({ title: 'x', width: 480, height: 320 }, { w480: archivo(grande) }))).status).toBe(400)
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'
+    expect((await subir(formulario({ title: 'x' }, { svg: archivo(new TextEncoder().encode(svg)) }))).status).toBe(400)
+    const bien = await subir(fotoValida(), { cabeceras: {} })
+    expect(bien.status).toBe(201)
+    expect(bien.cuerpo.medio.variants.map((v) => v.key)).toEqual([`media/${bien.cuerpo.medio.id}/480.webp`, `media/${bien.cuerpo.medio.id}/600.webp`])
+    expect((await subir(fotoValida(), { cabeceras: { 'X-Outstand-Panel': null } })).status).toBe(403)
+  })
+})
+
 // ── §13.8: pruebas que llegan en fases posteriores ──────────────────
 // Ya cubiertas en la parte 1 (tests/funciones.test.js): /media/ no lista el
 // bucket ni sirve claves fuera de media/; una ruta de /api desconocida da 404.
 describe('Pendientes de fases posteriores (§13.8)', () => {
-  it.todo('Fase 3 · Subida de imágenes: tipo real por la firma (WebP, JPEG, PNG) o SVG saneado; máximo 4 MB; la clave en R2 la genera la API')
   it.todo('Fase 4 · La instantánea pública no contiene borradores, páginas o secciones ocultas, idiomas apagados, mensajes, suscriptores, administradoras ni registros')
   it.todo('Fase 4 · Segunda publicación antes de 2 minutos: 429')
   it.todo('Fase 4 · El dist/ no contiene ningún secreto ni la URL del Deploy Hook')
