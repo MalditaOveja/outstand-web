@@ -13,7 +13,7 @@ export default {
     tamano_logo: seleccion([['ancho', 'Todo el ancho'], ['grande', 'Grande'], ['mediano', 'Mediano']], 'ancho', { etiqueta: 'Tamaño del logo' }),
   },
   contenido: {
-    logo: imagen({ etiqueta: 'Logo', obligatorio: true, ayuda: 'Por defecto, el logo claro de Marca.' }),
+    logo: imagen({ etiqueta: 'Logo', obligatorio: true, encuadre: false, ayuda: 'Por defecto, el logo claro de Marca.' }),
     frase: texto({ etiqueta: 'Frase', obligatorio: true, max: 200 }),
   },
 }

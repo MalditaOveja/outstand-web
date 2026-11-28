@@ -95,6 +95,35 @@ export function fijar(valor, partes, nuevo) {
   return obj
 }
 
+/**
+ * El campo del catálogo que hay en una ruta del contenido
+ * (['imagenes', 0, 'imagen'] → el campo «imagen» de cada elemento de la galería).
+ */
+export function campoEn(campos, partes) {
+  let actuales = campos
+  let campo = null
+  for (const p of partes) {
+    if (typeof p === 'number') {
+      if (campo?.tipo !== 'lista') return null
+      actuales = campo.campos
+      continue
+    }
+    campo = actuales?.[p]
+    if (!campo) return null
+    if (campo.tipo === 'grupo') actuales = campo.campos
+  }
+  return campo
+}
+
+/** «Imagen 1 de 3» si el campo está dentro de una lista; si no, su etiqueta. */
+export function nombreEnLista(etiqueta, valor, partes) {
+  let k = -1
+  partes.forEach((p, i) => { if (typeof p === 'number') k = i })
+  if (k < 0) return etiqueta
+  const lista = leerEn(valor, partes.slice(0, k))
+  return `${etiqueta} ${partes[k] + 1} de ${Array.isArray(lista) ? lista.length : partes[k] + 1}`
+}
+
 // ── Valores de cada control ─────────────────────────────────────────
 /**
  * Cambia el texto de un idioma en un campo traducible. Un texto vacío quita
@@ -249,6 +278,8 @@ function nodoCampo(campo, clave, partes, valor, o) {
     nodo.texto = esObjeto(valor) ? (valor[o.idioma] ?? '') : ''
     nodo.referencia = o.idioma !== 'es' && esObjeto(valor) ? (valor.es ?? '') : null
   }
+  // Las imágenes llevan su campo entero (encuadre, decorativa…) para «Cambiar imagen».
+  if (campo.tipo === 'imagen' || campo.tipo === 'medio') nodo.campo = campo
   if (campo.tipo === 'enlace') {
     nodo.tiposEnlace = TIPOS_ENLACE.map((t) => ({ valor: t, etiqueta: TIPOS_ENLACE_ETIQUETAS[t] }))
     nodo.idioma = o.idioma

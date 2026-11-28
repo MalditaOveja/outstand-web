@@ -12,8 +12,8 @@ export default function Galeria({ id, design, content, indice }) {
     <Seccion id={id} tipo="galeria" design={design}
       className={cx(`os-galeria--c${columnas}`, `os-galeria--${design.separacion ?? 'estrecha'}`, !proporcion && 'os-galeria--libre')}>
       <ul className="os-galeria__lista" style={proporcion ? { '--os-proporcion': proporcion } : undefined}>
-        {imagenes.map((el) => {
-          const img = <Imagen campo={el.imagen} className="os-galeria__img" sizes={sizes} prioridad={indice <= 1} />
+        {imagenes.map((el, i) => {
+          const img = <Imagen campo={el.imagen} className="os-galeria__img" sizes={sizes} prioridad={indice <= 1} ruta={['imagenes', i, 'imagen']} />
           const pie = tr(el.pie)
           return (
             <li key={el.id} className="os-galeria__item">

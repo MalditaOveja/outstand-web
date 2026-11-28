@@ -7,6 +7,7 @@
 import { useId, useState } from 'react'
 import Formulario from './Formulario.jsx'
 import { AvisoError } from './comun.jsx'
+import { disenoPorDefecto } from '../../shared/schemas/index.js'
 
 /**
  * @param {object} p
@@ -18,8 +19,11 @@ import { AvisoError } from './comun.jsx'
  * @param {object} p.referencias    { paginas, medios }
  * @param {string} [p.queEs]        «esta sección» / «este bloque» (para el aviso de conflicto)
  * @param {import('react').ReactNode} [p.antes]  campos propios antes de las pestañas (nombre del bloque)
+ * @param {string} [p.donde]        «Stands › 2. Galería» (título de «Cambiar imagen»)
+ * alCambiar recibe un segundo argumento { etiqueta, paso } desde «Cambiar imagen»:
+ * cada cambio de esa ventana es un paso de deshacer.
  */
-export default function EditorSeccion({ esquema, valor, alCambiar, error, alRecargar, referencias, queEs = 'esta sección', antes }) {
+export default function EditorSeccion({ esquema, valor, alCambiar, error, alRecargar, referencias, queEs = 'esta sección', antes, donde }) {
   const id = useId()
   const [pestana, setPestana] = useState('contenido')
   const design = valor?.design ?? {}
@@ -52,12 +56,13 @@ export default function EditorSeccion({ esquema, valor, alCambiar, error, alReca
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${actual}`} className="op-pestanas__panel">
         {actual === 'contenido' ? (
           <Formulario campos={esquema.contenido} valor={content} prefijo="content" porCampo={porCampo} referencias={referencias}
-            alCambiar={(c) => alCambiar({ design, content: c })} />
+            contexto={{ tipo: esquema.tipo, design: { ...disenoPorDefecto(esquema.tipo), ...design }, donde }}
+            alCambiar={(c, o) => alCambiar({ design, content: c }, o)} />
         ) : (
           <>
             {Object.keys(esquema.diseno).length ? (
               <Formulario campos={esquema.diseno} valor={design} prefijo="design" porCampo={porCampo} referencias={referencias}
-                alCambiar={(d) => alCambiar({ design: d, content })} />
+                alCambiar={(d, o) => alCambiar({ design: d, content }, o)} />
             ) : <p className="op-ayuda">Esta sección no tiene opciones de diseño.</p>}
             <p className="op-ayuda">El color del texto, de los enlaces y de los botones se calcula solo según el fondo (§4.2).</p>
           </>

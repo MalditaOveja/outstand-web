@@ -30,7 +30,7 @@ export default function Pie() {
     <footer className={cx('os-pie', claseFondo(fondo))}>
       <div className="os-ancho os-pie__arriba">
         <div className="os-pie__logo">
-          {c.logo?.media ? <Imagen campo={c.logo} className="os-pie__logo-img" sizes="260px" />
+          {c.logo?.media ? <Imagen campo={c.logo} className="os-pie__logo-img" sizes="260px" encuadre={false} />
             : <ImagenMedio id={sitio.ajustes.marca?.logo_pie} className="os-pie__logo-img" sizes="260px" />}
         </div>
         <div className="os-pie__texto">

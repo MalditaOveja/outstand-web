@@ -16,13 +16,13 @@ export default function Pildoras({ id, design, content }) {
           <Parrafo valor={content.introduccion} className="os-intro" />
         </div>
         <ul className="os-pildoras__lista">
-          {(content.pildoras ?? []).map((el) => {
+          {(content.pildoras ?? []).map((el, i) => {
             const medio = el.imagen?.media ? sitio.medios[el.imagen.media] : null
             const capa = oscurecimientoPildora(medio?.dominant_color, sitio.tokens.blanco)
             const texto = <span className="os-pildora__texto">{tr(el.texto)}</span>
             return (
               <li key={el.id} className="os-pildora" style={{ '--os-capa': capa }}>
-                <Imagen campo={el.imagen} decorativa className="os-pildora__img" sizes="(max-width: 640px) 100vw, 33vw" />
+                <Imagen campo={el.imagen} decorativa className="os-pildora__img" sizes="(max-width: 640px) 100vw, 33vw" ruta={['pildoras', i, 'imagen']} />
                 {el.enlace ? <Enlace enlace={el.enlace} className="os-pildora__capa">{texto}</Enlace> : <span className="os-pildora__capa">{texto}</span>}
               </li>
             )

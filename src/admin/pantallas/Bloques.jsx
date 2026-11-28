@@ -13,7 +13,7 @@ import EditorSeccion from '../componentes/EditorSeccion.jsx'
 import VistaEnVivo, { useVistaMovil, BotonVerVista, ColumnaVista, anchoSegunPantalla } from '../componentes/VistaEnVivo.jsx'
 import { useEdicion, BarraEdicion } from '../componentes/Edicion.jsx'
 import { cambiosArriba } from '../guardado.js'
-import { sitioConBloque, conPaginaDeEjemplo, paginasParaBloque, marcasDeBloque } from '../vista-en-vivo.js'
+import { sitioConBloque, conPaginaDeEjemplo, paginasParaBloque, marcasDeBloque, conMedios } from '../vista-en-vivo.js'
 import { esquemaDe } from '../../shared/schemas/index.js'
 import { leerRuta, rutaDe } from '../rutas.js'
 
@@ -116,7 +116,7 @@ export function EditorBloque({ params }) {
   const valor = g.valor
   const error = g.estado.error
   const porCampo = error?.tipo === 'validacion' ? error.porCampo : {}
-  const cambiar = (nuevo, etiqueta) => edicion.cambiar(clave, nuevo, { etiqueta })
+  const cambiar = (nuevo, etiqueta, o) => edicion.cambiar(clave, nuevo, { etiqueta, ...(o?.paso ? { agrupar: false } : {}) })
   const recargar = () => { edicion.recargar(clave); carga.recargar() }
 
   return (
@@ -134,7 +134,8 @@ export function EditorBloque({ params }) {
               referencias={refs.referencias}
               queEs="este bloque"
               alRecargar={recargar}
-              alCambiar={(v) => cambiar({ ...valor, ...v }, `Cambio en el bloque «${bloque.name}»`)}
+              donde={`Bloque «${bloque.name}»`}
+              alCambiar={(v, o) => cambiar({ ...valor, ...v }, o?.etiqueta ? `${o.etiqueta} en el bloque «${bloque.name}»` : `Cambio en el bloque «${bloque.name}»`, o)}
               antes={(
                 <>
                   {!bloque.system ? (
@@ -155,7 +156,7 @@ export function EditorBloque({ params }) {
           <BotonVerVista vista={vista} controla="op-vista-bloque" />
         </section>
         <ColumnaVista vista={vista} id="op-vista-bloque">
-          <VistaDelBloque bloque={bloque} borrador={{ id: bloque.id, design: valor.design, content: valor.content }} previa={previa} vista={vista} />
+          <VistaDelBloque bloque={bloque} borrador={{ id: bloque.id, design: valor.design, content: valor.content }} previa={previa} vista={vista} medios={refs.referencias.medios} />
         </ColumnaVista>
       </div>
     </>
@@ -163,11 +164,11 @@ export function EditorBloque({ params }) {
 }
 
 /** Vista previa de un bloque: en una página donde se usa o en una página de ejemplo. */
-function VistaDelBloque({ bloque, borrador, previa, vista }) {
+function VistaDelBloque({ bloque, borrador, previa, vista, medios }) {
   const base = previa.datos?.sitio ?? null
   const sitio = useMemo(
-    () => (base ? conPaginaDeEjemplo(sitioConBloque(base, bloque, borrador), bloque.id) : null),
-    [base, bloque, borrador],
+    () => (base ? conMedios(conPaginaDeEjemplo(sitioConBloque(base, bloque, borrador), bloque.id), medios) : null),
+    [base, bloque, borrador, medios],
   )
   const opciones = useMemo(() => paginasParaBloque(bloque, base), [bloque, base])
   const [verEn, setVerEn] = useState('')

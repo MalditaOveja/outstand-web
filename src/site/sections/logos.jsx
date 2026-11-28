@@ -14,12 +14,12 @@ export default function Logos({ id, design, content }) {
         <Titulo valor={content.titulo} />
         {unica ? (
           <div className="os-logos__desplazable" tabIndex={0} role="group" aria-label={tr(content.titulo) || undefined}>
-            <Imagen campo={content.imagen} className="os-logos__unica" sizes="(max-width: 640px) 760px, min(92vw, 1320px)" />
+            <Imagen campo={content.imagen} className="os-logos__unica" sizes="(max-width: 640px) 760px, min(92vw, 1320px)" encuadre={false} ruta={['imagen']} />
           </div>
         ) : (
           <ul className="os-logos__lista">
-            {(content.logos ?? []).map((el) => {
-              const img = <Imagen campo={el.imagen} className="os-logos__logo" sizes="200px" alt={tr(el.nombre)} />
+            {(content.logos ?? []).map((el, i) => {
+              const img = <Imagen campo={el.imagen} className="os-logos__logo" sizes="200px" alt={tr(el.nombre)} encuadre={false} ruta={['logos', i, 'imagen']} />
               return (
                 <li key={el.id} className="os-logos__item">
                   {/* El nombre de la marca es el texto alternativo del logo. */}

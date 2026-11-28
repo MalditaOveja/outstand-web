@@ -5,7 +5,8 @@
 // - Buscar por nombre y texto alternativo, y filtrar: en uso, sin usar, sin texto alternativo.
 // - La ficha de cada imagen: nombre, texto alternativo en ES · EN · CA,
 //   «Dónde se usa» (con enlace a cada sitio) y Borrar, solo si no se usa.
-// «Cambiar imagen» desde una sección y su encuadre llegan en la parte 3 de la fase 3.
+// «Cambiar imagen» desde una sección y su encuadre: componentes/CambiarImagen.jsx.
+// Con /admin/medios?imagen=<id> («Editar en Medios») se abre con esa ficha.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePanel } from '../contexto.js'
 import { AvisoError, Cabecera, Cargando, Confirmar, Enlace, ErrorCarga, Hecho, Insignia, Vacio, useAccion, useCarga } from '../componentes/comun.jsx'
@@ -50,18 +51,18 @@ export function describirUso(u) {
 const dimensionesDe = (m) => `${m.width} × ${m.height} px`
 const anchosDe = (m) => (m.kind === 'svg' ? 'SVG (se adapta a cualquier tamaño)' : `${m.variants.length} ${m.variants.length === 1 ? 'tamaño' : 'tamaños'}: ${m.variants.map((v) => v.w).join(' · ')}`)
 
-export default function Medios() {
+export default function Medios({ params = {} }) {
   const { cliente, refrescarEstado } = usePanel()
   const carga = useCarga('/media')
   const [buscar, setBuscar] = useState('')
   const [filtro, setFiltro] = useState('todas')
-  const [elegido, setElegido] = useState(null)
+  const [elegido, setElegido] = useState(params.imagen ?? null)
   const [subidas, setSubidas] = useState([])
   const [arrastrando, setArrastrando] = useState(false)
   const [aviso, setAviso] = useState(null)
   const selector = useRef(null)
   const tituloFicha = useRef(null)
-  const enfocarFicha = useRef(false)
+  const enfocarFicha = useRef(Boolean(params.imagen))
 
   // La cola se crea una vez; siempre llama a lo último de esta pantalla.
   const actual = useRef({})
@@ -81,11 +82,11 @@ export default function Medios() {
   }
 
   useEffect(() => {
-    if (enfocarFicha.current && elegido) {
+    if (enfocarFicha.current && elegido && tituloFicha.current) {
       enfocarFicha.current = false
-      tituloFicha.current?.focus()
+      tituloFicha.current.focus()
     }
-  }, [elegido])
+  }, [elegido, carga.datos])
 
   const anadir = (archivos) => {
     if (!archivos?.length) return

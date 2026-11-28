@@ -6,7 +6,7 @@ Documentación del proyecto (en el proyecto de Claude «purawebxpress»):
 - `claude/outstand-requisitos.md`: contexto, decisiones y pendientes.
 - `claude/outstand-especificacion-panel.md`: especificación técnica (v2, 27/11/2026).
 
-En este repositorio: `docs/fase1-parte1.md`, `docs/fase1-parte2.md`, `docs/fase1-parte3.md`, `docs/fase2-parte1.md`, `docs/fase2-parte2.md`, `docs/fase3-parte1.md` y `docs/fase3-parte2.md` (qué se construyó y por qué, con la lista de rutas de la API y las pantallas del panel) y `docs/datos-iniciales.md` (qué páginas trae la base de datos local).
+En este repositorio: `docs/fase1-parte1.md`, `docs/fase1-parte2.md`, `docs/fase1-parte3.md`, `docs/fase2-parte1.md`, `docs/fase2-parte2.md`, `docs/fase3-parte1.md`, `docs/fase3-parte2.md` y `docs/fase3-parte3.md` (qué se construyó y por qué, con la lista de rutas de la API y las pantallas del panel) y `docs/datos-iniciales.md` (qué páginas trae la base de datos local).
 
 ## Primera vez en un ordenador
 
@@ -52,6 +52,7 @@ src/admin/            el panel: se descarga aparte, con import() diferido
   componentes/Edicion.jsx       guardado + deshacer de una pantalla, Ctrl+Z y el aviso «Guardando…» → «Guardado»
   componentes/Arrastre.jsx      ordenar arrastrando por el asa ⠿
   componentes/VistaEnVivo.jsx   la web dentro del panel: 1440 · 820 · 390, idioma y clic para elegir
+  componentes/CambiarImagen.jsx «Cambiar imagen»: biblioteca, subir, punto focal, zoom, decorativa
   pantallas/          una por pantalla
 src/site/             la web pública (la usan el build, el navegador y la vista previa del panel)
   Sitio.jsx           cabecera, secciones de la página y pie
@@ -66,6 +67,7 @@ src/shared/           JavaScript puro que usan la web, el panel, la API y el bui
   theme.js            contraste WCAG y colores automáticos según el fondo
   sitio.js            los datos de la web en una sola estructura y sus consultas
   i18n.js, links.js, images.js   textos por idioma, enlaces por id, srcset y encuadre
+  encuadre.js         punto focal, zoom y proporción real de cada uso (escritorio y móvil)
 src/server/           solo para las funciones (no llega al navegador)
   admin/              rutas de la API del panel
 tests/                pruebas automáticas (en el mismo motor que Cloudflare)
@@ -90,5 +92,7 @@ Fase 2, parte 2 (solo local): **la vista previa en vivo dentro del editor** (col
 Fase 3, parte 1 (solo local): **guardado automático** de secciones, bloques globales y ajustes de la página 1,5 s después de dejar de escribir («Guardando…» → «Guardado», con el aviso de conflicto si otra persona ha cambiado lo mismo), **deshacer y rehacer** (Ctrl+Z, Ctrl+Mayús+Z o Ctrl+Y, y con botones) y **ordenar arrastrando** las secciones y el árbol de páginas. Migración nueva `0002`: ordenar ya no cambia la versión de las páginas ni de las secciones (hay que aplicarla con `npm run db:migrar`). Detalle en `docs/fase3-parte1.md`.
 
 Fase 3, parte 2 (solo local): **biblioteca de medios** con el R2 local. Se arrastran varias imágenes a la vez; el navegador las prepara (4 anchos en WebP, nunca mayores que el original, sin datos de ubicación y con su color dominante) y la API comprueba cada archivo (firma real, 4 MB como máximo, medidas, SVG saneado) y genera las claves de R2. Buscar, filtrar, ficha con el texto alternativo en ES · EN · CA, «Dónde se usa» y borrar solo si no se usa (también sus archivos de R2). Sin migraciones nuevas. Detalle en `docs/fase3-parte2.md`.
+
+Fase 3, parte 3 (solo local): **«Cambiar imagen» y encuadre**. Desde cualquier campo de imagen (formulario de una sección, ajustes y ficha de la página, SEO, logos y favicon de Marca) o con un clic en una foto de la vista previa, una ventana con dos pasos: elegir una foto de la biblioteca (con buscador) o subir una nueva ahí mismo, y ajustar el punto focal (arrastrando o con las flechas) y el zoom (100–200 %), viendo cómo queda en escritorio y en móvil con la proporción real de esa sección. Casilla «Imagen decorativa» (la web la pinta con `alt=""`), texto alternativo de la biblioteca con «Editar en Medios» y «Quitar». Cada cambio se guarda solo y es un paso de deshacer. La web respeta el encuadre (object-position, zoom, `srcset` y `sizes` agrandados con el zoom). Sin migraciones ni dependencias nuevas. Detalle en `docs/fase3-parte3.md`.
 
 Para abrir el panel en local: `npm run dev:cf` y http://localhost:8788/admin (se entra directamente con la identidad de desarrollo de `.dev.vars`).

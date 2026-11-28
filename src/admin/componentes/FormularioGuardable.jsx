@@ -14,7 +14,7 @@ import { cambiosDe } from '../formularios.js'
 
 export default function FormularioGuardable({
   campos, valor, version, ruta, modo = 'parcial', prefijo, alGuardar, alRecargar, omitir, referencias,
-  textoBoton, otrasAcciones, antesDeGuardar,
+  textoBoton, otrasAcciones, antesDeGuardar, contexto,
 }) {
   const { cliente } = usePanel()
   const [borrador, setBorrador] = useState(valor ?? {})
@@ -38,7 +38,7 @@ export default function FormularioGuardable({
 
   return (
     <div className="op-formulario-guardable">
-      <Formulario campos={campos} valor={borrador} alCambiar={setBorrador} prefijo={pref} porCampo={porCampo} omitir={omitir} referencias={referencias} />
+      <Formulario campos={campos} valor={borrador} alCambiar={(v) => setBorrador(v)} prefijo={pref} porCampo={porCampo} omitir={omitir} referencias={referencias} contexto={contexto} />
       <AvisoError error={accion.error} alRecargar={accion.error?.tipo === 'conflicto' ? alRecargar : undefined} />
       <div className="op-barra-guardar">
         <button type="button" className="op-boton op-boton--principal" onClick={guardar} disabled={accion.ocupado || (modo !== 'crear' && !sucio)}>

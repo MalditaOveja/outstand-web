@@ -65,6 +65,31 @@ export function tamanos({ movil = '100vw', tableta, escritorio = '100vw', maximo
   return partes.join(', ')
 }
 
+/**
+ * sizes con el zoom: una foto al 150 % se dibuja 1,5 veces más ancha, así que
+ * el navegador tiene que elegir un archivo 1,5 veces mayor. Solo se escalan los
+ * tamaños (vw y px), nunca las condiciones «(max-width: 640px)».
+ */
+export function sizesConZoom(sizes, zoom = 1) {
+  const z = Number(zoom)
+  if (!(z > 1) || typeof sizes !== 'string') return sizes
+  const escalar = (tamano) => tamano.replace(/(\d+(?:\.\d+)?)(vw|px)/g, (_, n, u) => `${Math.round(Number(n) * z * 100) / 100}${u}`)
+  // Se separa por comas de primer nivel (min(…, …) lleva comas dentro).
+  const partes = []
+  let nivel = 0
+  let actual = ''
+  for (const c of sizes) {
+    if (c === '(') nivel++
+    if (c === ')') nivel--
+    if (c === ',' && nivel === 0) { partes.push(actual); actual = '' } else actual += c
+  }
+  partes.push(actual)
+  return partes.map((p) => {
+    const m = /^(\s*\([^()]*\)\s*)(.*)$/s.exec(p)
+    return m ? `${m[1]}${escalar(m[2])}` : escalar(p)
+  }).join(',')
+}
+
 /** Estilo del encuadre para object-fit: cover (punto focal y zoom). */
 export function estiloEncuadre(campo) {
   const { x, y, zoom } = encuadre(campo)
@@ -80,7 +105,8 @@ export function estiloEncuadre(campo) {
  * Todos los atributos de una <img> para un campo de imagen.
  * @param {object} campo   { media, x, y, zoom, decorativa }
  * @param {object} medio   fila de la biblioteca: { id, width, height, variants, alt, dominant_color }
- * @param {{ idioma?: string, base?: string, sizes?: string, prioridad?: boolean, decorativa?: boolean }} [opciones]
+ * @param {{ idioma?: string, base?: string, sizes?: string, prioridad?: boolean, decorativa?: boolean, encuadre?: boolean }} [opciones]
+ *   encuadre: false en las imágenes que se ven enteras (logos): sin punto focal ni zoom.
  * @returns {null | { src, srcSet, sizes, width, height, alt, loading, decoding, fetchPriority?, style }}
  */
 export function atributosImagen(campo, medio, opciones = {}) {
@@ -88,18 +114,19 @@ export function atributosImagen(campo, medio, opciones = {}) {
   const v = varianteSrc(medio)
   if (!v) return null
   const { idioma = 'es', base = BASE_LOCAL, sizes = '100vw', prioridad = false } = opciones
-  const decorativa = Boolean(opciones.decorativa ?? campo.decorativa)
+  const conEncuadre = opciones.encuadre !== false
+  const decorativa = Boolean(opciones.decorativa || campo.decorativa === true)
   const attrs = {
     src: urlArchivo(v.key, base),
     srcSet: srcset(medio, base),
-    sizes,
+    sizes: conEncuadre ? sizesConZoom(sizes, encuadre(campo).zoom) : sizes,
     width: medio.width,
     height: medio.height,
     alt: decorativa ? '' : t(medio.alt, idioma),
     loading: prioridad ? 'eager' : 'lazy',
     decoding: prioridad ? 'sync' : 'async',
-    style: estiloEncuadre(campo),
   }
+  if (conEncuadre) attrs.style = estiloEncuadre(campo)
   if (prioridad) attrs.fetchPriority = 'high'
   return attrs
 }
@@ -107,7 +134,7 @@ export function atributosImagen(campo, medio, opciones = {}) {
 /** Imagen de un logo o favicon (campo «medio»: solo el id, sin encuadre). */
 export function atributosMedio(idMedio, medio, opciones = {}) {
   if (!idMedio || !medio) return null
-  return atributosImagen({ media: idMedio }, medio, opciones)
+  return atributosImagen({ media: idMedio }, medio, { ...opciones, encuadre: false })
 }
 
 /** Proporción «17:10» → '17 / 10' para aspect-ratio (o undefined si es libre). */

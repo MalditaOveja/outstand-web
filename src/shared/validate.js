@@ -58,6 +58,12 @@ class Contexto {
     this.errores = []
     this.medios = new Set()
     this.paginas = new Set()
+    /** Dónde está cada imagen (para dar el error junto a su campo si no existe). */
+    this.rutasMedios = []
+  }
+  medio(id, ruta) {
+    this.medios.add(id)
+    if (this.rutasMedios.length < 200) this.rutasMedios.push({ id, ruta })
   }
   error(ruta, mensaje) {
     if (this.errores.length < 50) this.errores.push({ campo: ruta || '(raíz)', mensaje })
@@ -95,7 +101,7 @@ function validarImagen(valor, ruta, ctx) {
     const rk = unir(ruta, k)
     if (k === 'media') {
       if (typeof v !== 'string' || !RE_ID_MEDIO.test(v)) ctx.error(rk, 'Imagen no válida.')
-      else { r.media = v; ctx.medios.add(v) }
+      else { r.media = v; ctx.medio(v, rk) }
     } else if (k === 'x' || k === 'y') {
       if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 100) ctx.error(rk, 'Debe ser un número entre 0 y 100.')
       else r[k] = v
@@ -208,7 +214,7 @@ function validarCampo(campo, valor, ruta, ctx) {
     }
     case 'medio':
       if (typeof valor !== 'string' || !RE_ID_MEDIO.test(valor)) return ctx.error(ruta, 'Imagen no válida.')
-      ctx.medios.add(valor)
+      ctx.medio(valor, ruta)
       return valor
     case 'cadena': {
       if (typeof valor !== 'string') return ctx.error(ruta, 'Debe ser un texto.')
@@ -270,7 +276,7 @@ function resultado(ctx, valor) {
     ok: ctx.errores.length === 0,
     errores: ctx.errores,
     valor,
-    referencias: { medios: [...ctx.medios], paginas: [...ctx.paginas] },
+    referencias: { medios: [...ctx.medios], paginas: [...ctx.paginas], rutasMedios: ctx.rutasMedios },
   }
 }
 

@@ -2,17 +2,21 @@
 // (src/admin/formularios.js → describir). Cada control cambia el valor sin
 // tocar el original y avisa con alCambiar(nuevoValor).
 //
-// En esta fase:
 // - Los textos con formato se escriben como HTML en una caja de texto (el
-//   editor con botones llega en la fase 3); la API los sanea igual.
-// - Las imágenes se ven, pero cambiarlas y encuadrarlas llega en la fase 3.
-import { useId, useMemo } from 'react'
+//   editor con botones llega en la parte 4 de la fase 3); la API los sanea igual.
+// - Las imágenes se cambian y se encuadran en la ventana «Cambiar imagen»
+//   (CambiarImagen.jsx). Cada cambio de esa ventana llega con
+//   alCambiar(valor, { etiqueta, paso: true }): es un paso de deshacer.
+import { useId, useMemo, useState } from 'react'
 import { usePanel } from '../contexto.js'
 import {
   describir, fijar, fijarTraduccion, cambiarTipoEnlace, anadirElemento, quitarElemento, moverElemento,
-  erroresDeCampo, erroresSinSitio, textoPlano, CAMPOS_ENLACE, NOMBRES_IDIOMA,
+  erroresDeCampo, erroresSinSitio, textoPlano, nombreEnLista, CAMPOS_ENLACE, NOMBRES_IDIOMA,
 } from '../formularios.js'
 import { urlMiniatura } from '../formato.js'
+import CambiarImagen, { altDe } from './CambiarImagen.jsx'
+import { estiloEncuadre } from '../../shared/images.js'
+import { proporcionesDe } from '../../shared/encuadre.js'
 
 /**
  * @param {object} p
@@ -22,16 +26,18 @@ import { urlMiniatura } from '../formato.js'
  * @param {string} [p.prefijo]                   prefijo de las rutas de error de la API ('content', 'design', 'value' o '')
  * @param {Record<string, string>} [p.porCampo]  errores de la API por campo
  * @param {string[]} [p.omitir]
- * @param {{ paginas?: object[], medios?: object[] }} [p.referencias]  páginas y medios para los selectores
+ * @param {{ paginas?: object[], medios?: object[], anadirMedio?: Function, recargarMedios?: Function }} [p.referencias]  páginas y medios para los selectores
+ * @param {{ tipo?: string, design?: object, donde?: string, uso?: string }} [p.contexto]  para «Cambiar imagen»: la sección (su
+ *        tipo y diseño dan la proporción real del recorte) y «Stands › 2. Galería»
  */
-export default function Formulario({ campos, valor, alCambiar, prefijo = '', porCampo = {}, omitir = [], referencias = {}, idioma: idiomaFijo }) {
+export default function Formulario({ campos, valor, alCambiar, prefijo = '', porCampo = {}, omitir = [], referencias = {}, idioma: idiomaFijo, contexto = {} }) {
   const { idioma: idiomaPanel } = usePanel()
   const idioma = idiomaFijo ?? idiomaPanel
   const nodos = useMemo(() => describir(campos, valor, { prefijo, idioma, omitir }), [campos, valor, prefijo, idioma, omitir])
   const sinSitio = erroresSinSitio(porCampo, nodos)
   const quitarPrefijo = (partes) => (prefijo ? partes.slice(1) : partes)
   const ctx = {
-    valor, alCambiar, porCampo, idioma, quitarPrefijo, referencias,
+    valor, alCambiar, porCampo, idioma, quitarPrefijo, referencias, contexto,
     medios: new Map((referencias.medios ?? []).map((m) => [m.id, m])),
   }
   return (
@@ -327,28 +333,69 @@ function Enlace({ nodo, ctx, partes, idBase }) {
   )
 }
 
+/** Qué uso tiene un campo de imagen fuera de las secciones (por su ruta). */
+export function usoDeImagen(partes) {
+  const claves = partes.filter((p) => typeof p === 'string')
+  if (claves.includes('seo')) return 'seo'
+  if (claves.at(-1) === 'portada') return 'portada'
+  if (claves[0] === 'meta') return 'ficha'
+  return undefined
+}
+
 function Imagen({ nodo, ctx, partes, idBase }) {
-  const id = nodo.control === 'medio' ? nodo.valor : nodo.valor?.media
+  const [abierta, setAbierta] = useState(false)
+  const esMedio = nodo.control === 'medio'
+  const id = esMedio ? nodo.valor : nodo.valor?.media
   const medio = id ? ctx.medios.get(id) : null
   const url = urlMiniatura(medio, 480)
-  const alt = medio?.alt?.[ctx.idioma] ?? medio?.alt?.es ?? ''
+  const alt = altDe(medio, ctx.idioma)
+  const campo = nodo.campo ?? { tipo: esMedio ? 'medio' : 'imagen' }
+  const decorativa = !esMedio && (campo.decorativa === 'siempre' || nodo.valor?.decorativa === true)
+  const enLista = nombreEnLista(nodo.etiqueta, ctx.valor, partes)
+  const donde = [ctx.contexto.donde, enLista].filter(Boolean).join(' › ')
+  const proporciones = esMedio || campo.encuadre === false
+    ? { recorta: false, nota: 'Se ve entera: no tiene encuadre.' }
+    : proporcionesDe({ tipo: ctx.contexto.tipo, design: ctx.contexto.design, clave: nodo.clave, uso: ctx.contexto.tipo ? undefined : ctx.contexto.uso ?? usoDeImagen(partes) })
+  const cambiar = (nuevo, o) => ctx.alCambiar(fijar(ctx.valor, partes, nuevo), o)
+  const conEncuadre = !esMedio && campo.encuadre !== false && proporciones.recorta !== false
+
+  let estado = null
+  if (id && !medio) estado = <p className="op-error-campo">Esta imagen ya no está en la biblioteca. Elige otra.</p>
+  else if (medio && !esMedio) {
+    estado = decorativa ? <p className="op-ayuda">Decorativa: en la web sale sin texto alternativo.</p>
+      : campo.alt ? <p className="op-ayuda">{campo.alt}</p>
+        : alt ? <p className="op-ayuda op-imagen__alt">Texto alternativo: «{alt}»</p>
+          : <p className="op-imagen__aviso">Sin texto alternativo: escríbelo en Medios o márcala como decorativa.</p>
+  }
+
   return (
     <div className="op-imagen">
-      <p className="op-campo__etiqueta">{nodo.etiqueta}{nodo.obligatorio ? <span className="op-obligatorio"> *</span> : null}</p>
+      <p className="op-campo__etiqueta" id={`${idBase}-etq`}>{nodo.etiqueta}{nodo.obligatorio ? <span className="op-obligatorio"> *</span> : null}</p>
       <div className="op-imagen__fila">
-        {url ? <img className="op-imagen__miniatura" src={url} alt={alt} loading="lazy" width={120} height={80} /> : <div className="op-imagen__miniatura op-imagen__miniatura--vacia">{id ? 'No está en la biblioteca' : 'Sin imagen'}</div>}
+        {url ? (
+          <span className={`op-imagen__miniatura${esMedio || !conEncuadre ? ' op-imagen__miniatura--entera' : ''}`}>
+            <img src={url} alt="" loading="lazy" style={conEncuadre ? estiloEncuadre(nodo.valor) : undefined} />
+          </span>
+        ) : <div className="op-imagen__miniatura op-imagen__miniatura--vacia">{id ? 'No está en la biblioteca' : 'Sin imagen'}</div>}
         <div className="op-imagen__datos">
-          <p>{medio ? medio.title || 'Imagen sin nombre' : id ? `Imagen ${id}` : 'Sin imagen'}</p>
-          {nodo.control === 'imagen' && nodo.valor ? (
-            <label className="op-casilla" htmlFor={`${idBase}-deco`}>
-              <input id={`${idBase}-deco`} type="checkbox" checked={nodo.valor.decorativa === true}
-                onChange={(e) => ctx.alCambiar(fijar(ctx.valor, [...partes, 'decorativa'], e.target.checked ? true : undefined))} />
-              <span>Imagen decorativa (sin texto alternativo)</span>
-            </label>
-          ) : null}
-          <p className="op-ayuda">Cambiar la imagen y su encuadre llega en la fase 3.</p>
+          <p className="op-imagen__nombre">{medio ? medio.title || 'Imagen sin nombre' : id ? `Imagen ${id}` : 'Sin imagen'}</p>
+          {estado}
+          {conEncuadre && medio && nodo.valor ? <p className="op-ayuda">Encuadre: {Math.round(nodo.valor.x ?? 50)} % · {Math.round(nodo.valor.y ?? 50)} % · zoom {Math.round((nodo.valor.zoom ?? 1) * 100)} %</p> : null}
+          <div className="op-imagen__acciones">
+            <button type="button" className="op-boton" onClick={() => setAbierta(true)} aria-describedby={`${idBase}-etq`}>
+              {id ? (conEncuadre ? 'Cambiar imagen y encuadre' : 'Cambiar imagen') : 'Elegir imagen'}
+            </button>
+            {id && !nodo.obligatorio ? (
+              <button type="button" className="op-boton op-boton--peligro-suave" aria-describedby={`${idBase}-etq`}
+                onClick={() => cambiar(undefined, { etiqueta: 'Quitar imagen', paso: true })}>Quitar</button>
+            ) : null}
+          </div>
         </div>
       </div>
+      {abierta ? (
+        <CambiarImagen campo={campo} valor={nodo.valor} alCambiar={cambiar} alCerrar={() => setAbierta(false)}
+          donde={donde} proporciones={proporciones} referencias={ctx.referencias} idioma={ctx.idioma} />
+      ) : null}
     </div>
   )
 }

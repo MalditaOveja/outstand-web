@@ -93,6 +93,28 @@ export function sitioConBloque(sitio, bloque, borrador) {
   return { ...sitio, bloques: { ...sitio.bloques, [bloque.id]: vivo } }
 }
 
+/**
+ * El sitio con las imágenes de la biblioteca que el panel conoce (GET /media):
+ * así se ve al momento una foto recién subida desde «Cambiar imagen», o el
+ * texto alternativo recién cambiado en Medios, sin volver a leer toda la web.
+ * @param {object} sitio
+ * @param {object[]} [medios]  filas de la biblioteca ({ id, width, height, variants, alt, … })
+ */
+export function conMedios(sitio, medios) {
+  if (!sitio || !Array.isArray(medios) || !medios.length) return sitio
+  const todos = { ...(sitio.medios ?? {}) }
+  let cambia = false
+  for (const m of medios) {
+    if (!m?.id || !Array.isArray(m.variants)) continue
+    const nuevo = {
+      id: m.id, kind: m.kind ?? 'image', width: m.width, height: m.height, variants: m.variants,
+      alt: m.alt ?? {}, title: m.title ?? '', dominant_color: m.dominant_color ?? null,
+    }
+    if (JSON.stringify(todos[m.id]) !== JSON.stringify(nuevo)) { todos[m.id] = nuevo; cambia = true }
+  }
+  return cambia ? { ...sitio, medios: todos } : sitio
+}
+
 /** Id de la página de ejemplo de los bloques (no existe en la base de datos). */
 export const ID_EJEMPLO = 'op_ejemplo'
 export const ID_SECCION_EJEMPLO = 'op_ejemplo_bloque'

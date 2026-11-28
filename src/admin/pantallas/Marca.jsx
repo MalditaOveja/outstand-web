@@ -1,13 +1,12 @@
 // Marca (§3.11 y §4.3): los 10 colores con nombre, cada uno con su muestra,
 // código y «Restaurar original». Es el único sitio del panel donde se escribe
 // un color. La tabla de contraste en vivo, el aviso de contraste y la
-// importación del JSON DTCG llegan en la fase 6; cambiar logos y favicon, en
-// la fase 3 (con la biblioteca de medios).
+// importación del JSON DTCG llegan en la fase 6. Los logos y el favicon se
+// cambian con «Cambiar imagen» (desde la fase 3, parte 3) y se guardan con Guardar.
 import { useEffect, useState } from 'react'
 import { usePanel } from '../contexto.js'
 import { Cabecera, Cargando, ErrorCarga, Hueco, Panel, AvisoError, Hecho, useCarga, useAccion, useReferencias } from '../componentes/comun.jsx'
-import { urlMiniatura } from '../formato.js'
-import { AJUSTES } from '../../shared/modelos.js'
+import AjusteForm, { conAjuste } from '../componentes/AjusteForm.jsx'
 
 const RE_COLOR = /^#[0-9A-Fa-f]{6}$/
 
@@ -47,8 +46,6 @@ export default function Marca() {
   if (carga.cargando && !carga.datos) return <><Cabecera titulo="Marca" /><Cargando /></>
   if (carga.error) return <><Cabecera titulo="Marca" /><ErrorCarga error={carga.error} alReintentar={carga.recargar} /></>
   const [{ colores }, { ajustes }] = carga.datos
-  const marca = ajustes.marca?.value ?? {}
-  const medios = new Map(refs.referencias.medios.map((m) => [m.id, m]))
   const actualizar = (c) => carga.setDatos(([a, b]) => [{ ...a, colores: a.colores.map((x) => (x.key === c.key ? c : x)) }, b])
   return (
     <>
@@ -62,19 +59,10 @@ export default function Marca() {
         <p>Los 6 fondos con el texto, los enlaces grandes y el botón, con la cifra de contraste y un aviso si alguna combinación no llega al mínimo.</p>
       </Hueco>
       <Panel titulo="Logos y favicon" id="mc-logos">
-        <ul className="op-medios">
-          {Object.entries(AJUSTES.marca).map(([clave, campo]) => {
-            const m = marca[clave] ? medios.get(marca[clave]) : null
-            const url = urlMiniatura(m, 480)
-            return (
-              <li key={clave} className="op-medios__item">
-                {url ? <img src={url} alt="" className="op-medios__img op-medios__img--logo" loading="lazy" /> : <div className="op-medios__img op-imagen__miniatura--vacia">Sin imagen</div>}
-                <p className="op-medios__nombre">{campo.etiqueta}</p>
-              </li>
-            )
-          })}
-        </ul>
-        <p className="op-ayuda">Cambiar los logos y el favicon llega en la fase 3, con la biblioteca de medios. La tipografía (TikTok Sans) es fija, como en la maqueta.</p>
+        <p className="op-ayuda">El logo claro va sobre fondos oscuros (portada y cabecera oscura) y el oscuro, sobre fondos claros. Pulsa «Cambiar imagen» para elegir otro de Medios o subir uno nuevo (mejor en SVG). Los logos se ven siempre enteros: no tienen encuadre.</p>
+        <AjusteForm clave="marca" ajustes={ajustes} referencias={refs.referencias} alRecargar={carga.recargar}
+          alGuardar={(clave, r) => carga.setDatos(([a, b]) => [a, conAjuste(b, clave, r)])} />
+        <p className="op-ayuda">Se guarda con el botón Guardar, como el resto de Marca. La tipografía (TikTok Sans) es fija, como en la maqueta.</p>
       </Panel>
     </>
   )

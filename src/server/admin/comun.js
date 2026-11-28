@@ -174,13 +174,20 @@ export async function ejecutarLote(db, sentencias) {
 /**
  * Comprueba que existen las imágenes y páginas a las que apunta un contenido.
  * @param {D1Database} db
- * @param {{ medios: string[], paginas: string[] }} referencias
+ * @param {{ medios: string[], paginas: string[], rutasMedios?: Array<{ id: string, ruta: string }> }} referencias
+ *   rutasMedios: dónde está cada imagen, para dar el error 400 junto a su campo
+ *   («content.imagenes[0].imagen.media»).
  */
-export async function comprobarReferencias(db, { medios = [], paginas = [] }) {
+export async function comprobarReferencias(db, { medios = [], paginas = [], rutasMedios = [] }) {
   const errores = []
   if (medios.length) {
     const { results } = await db.prepare(`SELECT value AS id FROM json_each(?) WHERE value NOT IN (SELECT id FROM media)`).bind(JSON.stringify(medios)).all()
-    for (const r of results) errores.push({ campo: 'media', mensaje: `La imagen ${r.id} no existe en la biblioteca.` })
+    for (const r of results) {
+      const rutas = rutasMedios.filter((x) => x.id === r.id).map((x) => x.ruta)
+      const mensaje = 'Esta imagen no está en la biblioteca de Medios (puede que la hayan borrado). Elige otra.'
+      if (rutas.length) for (const campo of rutas) errores.push({ campo, mensaje })
+      else errores.push({ campo: 'media', mensaje: `La imagen ${r.id} no existe en la biblioteca.` })
+    }
   }
   if (paginas.length) {
     const { results } = await db.prepare(`SELECT value AS id FROM json_each(?) WHERE value NOT IN (SELECT id FROM pages)`).bind(JSON.stringify(paginas)).all()

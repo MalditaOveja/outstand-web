@@ -9,6 +9,9 @@
 // - Un clic en una sección la elige en el formulario (data-seccion), y lo que
 //   está elegido se marca con un recuadro. Los enlaces no navegan y los
 //   formularios no se envían.
+// - En la sección elegida, cada foto lleva encima un botón «Imagen · clic para
+//   cambiar» que abre «Cambiar imagen» con ese campo (data-os-imagen, que la
+//   web solo pone en la vista previa).
 // - Los estilos no se mezclan: la web va bajo .os-site y la caja que la
 //   contiene parte de los valores iniciales de CSS (all: initial), como si
 //   fuera una página aparte; el panel usa el prefijo op- y sus reglas
@@ -87,7 +90,8 @@ export function useVistaMovil() {
   useEffect(() => {
     if (!abierta) return undefined
     botonCerrar.current?.focus()
-    const alTeclado = (e) => { if (e.key === 'Escape') cerrar() }
+    // Con otra ventana abierta encima («Cambiar imagen»), Escape solo cierra esa.
+    const alTeclado = (e) => { if (e.key === 'Escape' && document.querySelectorAll('[aria-modal="true"]').length <= 1) cerrar() }
     document.addEventListener('keydown', alTeclado)
     return () => document.removeEventListener('keydown', alTeclado)
   }, [abierta, cerrar])
@@ -149,11 +153,13 @@ function elementosDe(lienzo, marca) {
  *   botonCerrar?: React.Ref,
  *   alActualizar?: () => void,    vuelve a leer el resto de la web
  *   actualizando?: boolean,
+ *   imagenesDe?: string,          id de la sección cuyas fotos se pueden cambiar con un clic
+ *   alCambiarImagen?: (ruta: Array<string|number>, nombre: string) => void,   clic en una de esas fotos
  * }} props
  */
 export default function VistaEnVivo({
   sitio, paginaId, marcas = [], etiquetaMarca = 'Sección elegida', alElegir, avisos = null, extra = null,
-  anchoInicial, alCerrar, botonCerrar, alActualizar, actualizando = false,
+  anchoInicial, alCerrar, botonCerrar, alActualizar, actualizando = false, imagenesDe, alCambiarImagen,
 }) {
   const { idioma: idiomaPanel } = usePanel()
   const [ancho, setAnchoEstado] = useState(() => anchoGuardado(anchoInicial))
@@ -176,8 +182,9 @@ export default function VistaEnVivo({
   const marco = useRef(null)
   const escalaRef = useRef(null)
   const lienzo = useRef(null)
-  const [medida, setMedida] = useState({ ancho: 0, altoMarco: 0, alto: 0, marcas: [] })
+  const [medida, setMedida] = useState({ ancho: 0, altoMarco: 0, alto: 0, marcas: [], imagenes: [] })
   const claveMarcas = JSON.stringify(marcas)
+  const conImagenes = Boolean(alCambiarImagen && imagenesDe && RE_ID.test(imagenesDe))
 
   // Medidas: ancho de la columna (para la escala), alto de la web y posición
   // de lo marcado. Se repiten si cambia la columna o la web (fotos que cargan…).
@@ -193,9 +200,30 @@ export default function VistaEnVivo({
         rects.push({ arriba: Math.round(r.top - lr.top), alto: Math.round(r.height) })
       }
     }
-    const nueva = { ancho: m.clientWidth, altoMarco: m.clientHeight, alto: l.offsetHeight, marcas: rects }
+    // Las fotos de la sección elegida (para el botón «Imagen · clic para cambiar»).
+    const imagenes = []
+    if (conImagenes) {
+      for (const sec of l.querySelectorAll(`[data-seccion="${imagenesDe}"]`)) {
+        for (const img of sec.querySelectorAll('[data-os-imagen]')) {
+          const r = img.getBoundingClientRect()
+          if (!r.width || !r.height) continue
+          // Solo lo que se ve (una foto agrandada con zoom no se sale de su caja).
+          const caja = img.parentElement?.getBoundingClientRect() ?? r
+          const arriba = Math.max(r.top, caja.top)
+          const izquierda = Math.max(r.left, caja.left)
+          const abajo = Math.min(r.bottom, caja.bottom)
+          const derecha = Math.min(r.right, caja.right)
+          imagenes.push({
+            ruta: img.getAttribute('data-os-imagen'),
+            arriba: Math.round(arriba - lr.top), izquierda: Math.round(izquierda - lr.left),
+            alto: Math.round(Math.max(abajo - arriba, 24)), ancho: Math.round(Math.max(derecha - izquierda, 24)),
+          })
+        }
+      }
+    }
+    const nueva = { ancho: m.clientWidth, altoMarco: m.clientHeight, alto: l.offsetHeight, marcas: rects, imagenes }
     setMedida((v) => (JSON.stringify(v) === JSON.stringify(nueva) ? v : nueva))
-  }, [claveMarcas])
+  }, [claveMarcas, conImagenes, imagenesDe])
 
   useLayoutEffect(() => { medir() }, [medir, diferido, ruta, px])
   useEffect(() => {
@@ -295,6 +323,20 @@ export default function VistaEnVivo({
               {i === 0 && etiquetaMarca ? <span className="op-previa__marca-etiqueta">{etiquetaMarca}</span> : null}
             </div>
           ))}
+          {conImagenes ? medida.imagenes.map((m, i) => {
+            let ruta
+            try { ruta = JSON.parse(m.ruta) } catch { return null }
+            if (!Array.isArray(ruta) || !ruta.every((p) => typeof p === 'number' || /^[a-z_]{1,40}$/.test(p))) return null
+            const nombre = `Imagen ${medida.imagenes.length > 1 ? `${i + 1} de ${medida.imagenes.length}` : ''}`.trim()
+            // Con el teclado se llega por el formulario («Cambiar imagen»): aquí no recibe el foco con Tab.
+            return (
+              <button key={`${m.ruta}:${i}`} type="button" tabIndex={-1} className="op-previa__imagen"
+                style={{ top: `${m.arriba}px`, left: `${m.izquierda}px`, width: `${m.ancho}px`, height: `${m.alto}px` }}
+                aria-label={`Cambiar ${nombre.toLowerCase()}`} onClick={() => alCambiarImagen(ruta, nombre)}>
+                <span className="op-previa__imagen-etiqueta" aria-hidden="true">Imagen · clic para cambiar</span>
+              </button>
+            )
+          }) : null}
         </div>
       </div>
     </div>

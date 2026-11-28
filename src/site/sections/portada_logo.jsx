@@ -6,7 +6,7 @@ export default function PortadaLogo({ id, design, content, indice }) {
   return (
     <Seccion id={id} tipo="portada_logo" design={design} className={cx(`os-portada--${design.tamano_logo ?? 'ancho'}`)}>
       <h1 className="os-portada__h1">
-        <Imagen campo={content.logo} className="os-portada__logo" sizes="(max-width: 1440px) 92vw, 1320px" prioridad={indice <= 1} />
+        <Imagen campo={content.logo} className="os-portada__logo" sizes="(max-width: 1440px) 92vw, 1320px" prioridad={indice <= 1} encuadre={false} ruta={['logo']} />
         {tr(content.frase) ? <span className="os-portada__frase">{tr(content.frase)}</span> : null}
       </h1>
     </Seccion>

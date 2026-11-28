@@ -16,7 +16,7 @@ export default {
     titulo: parrafo({ etiqueta: 'Título', max: 300 }),
     introduccion: parrafo({ etiqueta: 'Introducción', max: 1000 }),
     pildoras: lista({
-      imagen: imagen({ etiqueta: 'Imagen (decorativa)' }),
+      imagen: imagen({ etiqueta: 'Imagen (decorativa)', decorativa: 'siempre' }),
       texto: texto({ etiqueta: 'Texto', obligatorio: true, max: 200 }),
       enlace: enlace({ etiqueta: 'Enlace' }),
     }, { etiqueta: 'Píldoras', min: 2, max: 12 }),

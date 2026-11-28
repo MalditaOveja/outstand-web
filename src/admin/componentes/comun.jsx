@@ -196,8 +196,15 @@ export function Vacio({ children }) {
 /** Páginas y medios para los selectores de los formularios (enlaces, imágenes…). */
 export function useReferencias() {
   const r = useCarga(['/paginas', '/media'])
+  const { setDatos, recargar } = r
+  // Una imagen recién subida desde «Cambiar imagen» entra en la lista sin recargar.
+  const anadirMedio = useCallback((medio) => setDatos((d) => {
+    if (!d || !medio?.id) return d
+    const [paginas, media] = d
+    return [paginas, { ...media, medios: [medio, ...(media?.medios ?? []).filter((m) => m.id !== medio.id)] }]
+  }), [setDatos])
   return {
-    referencias: { paginas: r.datos?.[0]?.paginas ?? [], medios: r.datos?.[1]?.medios ?? [] },
+    referencias: { paginas: r.datos?.[0]?.paginas ?? [], medios: r.datos?.[1]?.medios ?? [], anadirMedio, recargarMedios: recargar },
     cargando: r.cargando,
     error: r.error,
     recargar: r.recargar,

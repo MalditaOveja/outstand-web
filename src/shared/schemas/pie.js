@@ -18,7 +18,7 @@ export default {
     fondo: seleccion(FONDOS, 'oscuro', { etiqueta: 'Fondo' }),
   },
   contenido: {
-    logo: imagen({ etiqueta: 'Logo' }),
+    logo: imagen({ etiqueta: 'Logo', encuadre: false }),
     frase: parrafo({ etiqueta: 'Frase', max: 500 }),
     correo: correo({ etiqueta: 'Correo' }),
     redes: lista({

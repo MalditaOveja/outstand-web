@@ -4,7 +4,7 @@ import { Seccion, Imagen, Enlace, useT } from '../comun.jsx'
 export default function ImagenAncha({ id, design, content, indice }) {
   const tr = useT()
   const pie = tr(content.pie)
-  const img = <Imagen campo={content.imagen} className="os-ancha__img" sizes="100vw" prioridad={indice <= 1} />
+  const img = <Imagen campo={content.imagen} className="os-ancha__img" sizes="100vw" prioridad={indice <= 1} ruta={['imagen']} />
   return (
     <Seccion id={id} tipo="imagen_ancha" design={design} className={`os-ancha--${design.altura ?? 'media'}`}>
       <figure className="os-ancha__figura">

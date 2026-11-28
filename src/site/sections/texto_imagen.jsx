@@ -10,7 +10,7 @@ export default function TextoImagen({ id, design, content, indice }) {
       className={cx(`os-ti--${design.posicion_imagen ?? 'izquierda'}`, `os-ti--boton-${design.alineacion_boton ?? 'centrada'}`)}>
       <div className="os-ancho os-ti__rejilla">
         <div className="os-ti__media" style={{ '--os-proporcion': proporcionCss(design.proporcion ?? '17:10') }}>
-          <Imagen campo={content.imagen} className="os-ti__img" sizes="(max-width: 640px) 100vw, 45vw" prioridad={indice <= 1} />
+          <Imagen campo={content.imagen} className="os-ti__img" sizes="(max-width: 640px) 100vw, 45vw" prioridad={indice <= 1} ruta={['imagen']} />
         </div>
         <div className="os-ti__texto os-pila">
           <Titulo valor={content.titulo} />

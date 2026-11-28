@@ -3,6 +3,9 @@
 import FormularioGuardable from './FormularioGuardable.jsx'
 import { AJUSTES } from '../../shared/modelos.js'
 
+/** Para el título de «Cambiar imagen»: «Ajustes › SEO global». */
+const TITULOS = { seo: 'Ajustes › SEO global', marca: 'Marca › Logos y favicon' }
+
 /**
  * @param {object} p
  * @param {string} p.clave
@@ -19,6 +22,7 @@ export default function AjusteForm({ clave, ajustes, alGuardar, alRecargar, refe
       ruta={`/ajustes/${clave}`}
       modo="ajuste"
       referencias={referencias}
+      contexto={{ uso: clave === 'seo' ? 'seo' : undefined, donde: TITULOS[clave] }}
       alRecargar={alRecargar}
       alGuardar={(r) => alGuardar(clave, r)}
     />

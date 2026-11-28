@@ -84,6 +84,11 @@ export function leerRuta(pathname, search = '') {
   if (partes.length > 1) return { pantalla: 'no_encontrada', params: {} }
   const p = POR_RUTA.get(primera)
   if (!p || p.ruta === '') return { pantalla: 'no_encontrada', params: {} }
+  // Medios con una imagen ya abierta («Editar en Medios» desde «Cambiar imagen»).
+  if (p.clave === 'medios') {
+    const imagen = consulta.get('imagen')
+    if (imagen && /^[a-z0-9]{1,64}$/.test(imagen)) return { pantalla: 'medios', params: { imagen } }
+  }
   return { pantalla: p.clave, params: {} }
 }
 
@@ -99,6 +104,7 @@ export function rutaDe(pantalla, params = {}) {
     return `${BASE}/paginas/${encodeURIComponent(params.id)}${pestana}${seccion}`
   }
   if (pantalla === 'bloque') return `${BASE}/bloques/${encodeURIComponent(params.id)}`
+  if (pantalla === 'medios' && params.imagen) return `${BASE}/medios?imagen=${encodeURIComponent(params.imagen)}`
   const p = PANTALLAS[pantalla]
   if (!p) throw new Error(`Pantalla desconocida: ${pantalla}`)
   return p.ruta ? `${BASE}/${p.ruta}` : BASE

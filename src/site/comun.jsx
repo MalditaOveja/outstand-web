@@ -88,15 +88,20 @@ export function Parrafo({ valor, className }) {
 
 /**
  * Imagen de un campo «imagen» con srcset, encuadre y carga diferida.
- * `sizes`: lo que ocupa en pantalla; `prioridad`: la primera imagen de la página.
+ * `sizes`: lo que ocupa en pantalla; `prioridad`: la primera imagen de la página;
+ * `encuadre={false}`: se ve entera (logos), sin punto focal ni zoom;
+ * `ruta`: dónde está el campo en el contenido de la sección (['imagenes', 0, 'imagen']).
+ * Solo en la vista previa del panel sale como data-os-imagen, para que un clic
+ * en la foto abra «Cambiar imagen»; en la web pública no sale.
  */
-export function Imagen({ campo, sizes, prioridad = false, className, decorativa, alt }) {
-  const { sitio, idioma, baseMedios } = useSitio()
+export function Imagen({ campo, sizes, prioridad = false, className, decorativa, alt, encuadre = true, ruta }) {
+  const { sitio, idioma, baseMedios, modo } = useSitio()
   const medio = campo?.media ? sitio.medios[campo.media] : null
-  const a = atributosImagen(campo, medio, { idioma, base: baseMedios, sizes, prioridad, decorativa })
-  if (!a) return <span className={cx('os-img-vacia', className)} aria-hidden="true" />
+  const a = atributosImagen(campo, medio, { idioma, base: baseMedios, sizes, prioridad, decorativa, encuadre })
+  const marca = ruta && modo !== 'publico' ? { 'data-os-imagen': JSON.stringify(ruta) } : null
+  if (!a) return <span className={cx('os-img-vacia', className)} aria-hidden="true" {...marca} />
   if (alt && !a.alt) a.alt = alt
-  return <img className={cx('os-img', className)} {...a} />
+  return <img className={cx('os-img', className)} {...a} {...marca} />
 }
 
 /** Logo o favicon (id de la biblioteca, sin encuadre). */

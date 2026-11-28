@@ -16,7 +16,13 @@ export const rico = (o = {}) => ({ tipo: 'rico', max: 5000, ...o })
 export const ricoLargo = (o = {}) => ({ tipo: 'rico_largo', max: 100000, ...o })
 
 // ── Campos compuestos ───────────────────────────────────────────────
-/** Imagen de la biblioteca con su encuadre: { media, x, y, zoom, decorativa }. */
+/**
+ * Imagen de la biblioteca con su encuadre: { media, x, y, zoom, decorativa }.
+ * Opciones para el panel: `encuadre: false` (se ve entera, como los logos: sin
+ * punto focal ni zoom), `decorativa: 'siempre'` (la web la pinta siempre con
+ * alt="", como las píldoras) y `alt` (de dónde sale el texto alternativo si no
+ * es de la biblioteca).
+ */
 export const imagen = (o = {}) => ({ tipo: 'imagen', ...o })
 /** Enlace: { tipo: pagina·url·correo·telefono·ancla, page_id, url, ancla, etiqueta }. */
 export const enlace = (o = {}) => ({ tipo: 'enlace', ...o })

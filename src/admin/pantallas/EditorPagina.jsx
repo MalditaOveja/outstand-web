@@ -26,9 +26,12 @@ import { useArrastre, Asa } from '../componentes/Arrastre.jsx'
 import { cambiosArriba } from '../guardado.js'
 import { esquemaDe, tiposBiblioteca, GRUPOS_BIBLIOTECA } from '../../shared/schemas/index.js'
 import { camposPagina } from '../../shared/modelos.js'
-import { primerTexto, moverId, cambiosDe } from '../formularios.js'
+import { primerTexto, moverId, cambiosDe, campoEn, leerEn, fijar, nombreEnLista } from '../formularios.js'
+import CambiarImagen from '../componentes/CambiarImagen.jsx'
+import { proporcionesDe } from '../../shared/encuadre.js'
+import { disenoPorDefecto } from '../../shared/schemas/index.js'
 import { leerRuta, rutaDe, rutaVistaPrevia } from '../rutas.js'
-import { sitioConPagina } from '../vista-en-vivo.js'
+import { sitioConPagina, conMedios } from '../vista-en-vivo.js'
 
 const TIPOS = { inicio: 'Inicio', servicio: 'Servicio', subservicio: 'Subservicio', pagina: 'Página libre', trabajo: 'Trabajo' }
 const CLAVES_AJUSTES = ['internal_name', 'title', 'slug', 'header_style', 'visible', 'show_in_lists', 'seo', 'meta']
@@ -147,6 +150,7 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
   const [biblioteca, setBiblioteca] = useState(null) // { despues_de }
   const [borrar, setBorrar] = useState(null)
   const [copiar, setCopiar] = useState(null)
+  const [imagenVista, setImagenVista] = useState(null) // { ruta } de la foto pulsada en la vista previa
   const secciones = pagina.secciones
   const actual = secciones.find((s) => s.id === seleccion) ?? secciones[0] ?? null
   // En el móvil, la vista previa se abre con un botón y ocupa la pantalla.
@@ -273,9 +277,11 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
                 error={g.estado.error}
                 referencias={referencias}
                 queEs="esta sección"
+                donde={`${pagina.internal_name} › ${ids.indexOf(actual.id) + 1}. ${describirSeccion(actual, idioma).nombre}`}
                 alRecargar={() => { edicion.recargar(claveSeccion(actual.id)); recargar() }}
-                alCambiar={(v) => edicion.cambiar(claveSeccion(actual.id), { ...g.valor, ...v }, {
-                  etiqueta: `Cambio en ${nombre(actual)}`,
+                alCambiar={(v, o) => edicion.cambiar(claveSeccion(actual.id), { ...g.valor, ...v }, {
+                  etiqueta: o?.etiqueta ? `${o.etiqueta} en ${nombre(actual)}` : `Cambio en ${nombre(actual)}`,
+                  ...(o?.paso ? { agrupar: false } : {}),
                   alAplicar: () => elegir(actual.id),
                 })}
               />
@@ -285,13 +291,24 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
         <BotonVerVista vista={vista} controla="op-vista-pagina" />
       </section>
 
-      <VistaDeLaPagina pagina={pagina} actual={actual} previa={previa} idioma={idioma} vista={vista}
+      <VistaDeLaPagina pagina={pagina} actual={actual} previa={previa} idioma={idioma} vista={vista} referencias={referencias}
+        alCambiarImagen={g ? (ruta) => setImagenVista({ ruta, seccion: actual.id }) : undefined}
         alElegir={(id) => {
           elegir(id)
           // En el móvil, después de elegir, se vuelve al formulario de esa sección.
           if (vista.abierta) { vista.cerrar({ devolverFoco: false }); setTimeout(() => tituloFormulario.current?.focus(), 0) }
         }} />
 
+      {imagenVista && g && imagenVista.seccion === actual?.id ? (
+        <ImagenDesdeVista seccion={actual} ruta={imagenVista.ruta} g={g} referencias={referencias} idioma={idioma}
+          donde={`${pagina.internal_name} › ${ids.indexOf(actual.id) + 1}. ${describirSeccion(actual, idioma).nombre}`}
+          alCambiar={(content, o) => edicion.cambiar(claveSeccion(actual.id), { ...gSeccion(actual).valor, content }, {
+            etiqueta: `${o?.etiqueta ?? 'Cambio'} en ${nombre(actual)}`,
+            agrupar: false,
+            alAplicar: () => elegir(actual.id),
+          })}
+          alCerrar={() => setImagenVista(null)} />
+      ) : null}
       {biblioteca ? <Biblioteca modulos={modulos} pagina={pagina} ocupado={accion.ocupado} error={accion.error} alElegir={(c) => anadir({ ...c, despues_de: biblioteca.despues_de })} alCerrar={() => setBiblioteca(null)} /> : null}
       {borrar ? (
         <Confirmar titulo="Borrar la sección" textoBoton="Borrar" peligro ocupado={accion.ocupado} error={accion.error} alCerrar={() => setBorrar(null)}
@@ -309,10 +326,29 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
  * en pantalla (también lo que aún se está guardando). En el móvil (panel a una
  * columna) se abre con un botón y ocupa toda la pantalla.
  */
-function VistaDeLaPagina({ pagina, actual, previa, alElegir, idioma, vista }) {
+/**
+ * «Cambiar imagen» abierta con un clic en una foto de la vista previa: el campo
+ * de esa ruta en el contenido de la sección elegida.
+ */
+function ImagenDesdeVista({ seccion, ruta, g, referencias, idioma, donde, alCambiar, alCerrar }) {
+  const esquema = esquemaDe(seccion.type)
+  const campo = esquema ? campoEn(esquema.contenido, ruta) : null
+  useEffect(() => { if (!campo || campo.tipo !== 'imagen') alCerrar() }, [campo, alCerrar])
+  if (!campo || campo.tipo !== 'imagen') return null
+  const content = g.valor.content ?? {}
+  const design = { ...disenoPorDefecto(seccion.type), ...(g.valor.design ?? {}) }
+  const proporciones = campo.encuadre === false ? { recorta: false, nota: 'Los logos se ven siempre enteros: no tienen encuadre.' } : proporcionesDe({ tipo: seccion.type, design, clave: ruta.at(-1) })
+  return (
+    <CambiarImagen campo={campo} valor={leerEn(content, ruta)} referencias={referencias} idioma={idioma} proporciones={proporciones}
+      donde={`${donde} › ${nombreEnLista(campo.etiqueta ?? 'Imagen', content, ruta)}`}
+      alCambiar={(nuevo, o) => alCambiar(fijar(g.valor.content ?? {}, ruta, nuevo), o)} alCerrar={alCerrar} />
+  )
+}
+
+function VistaDeLaPagina({ pagina, actual, previa, alElegir, idioma, vista, referencias, alCambiarImagen }) {
   const sitio = useMemo(
-    () => (previa.datos?.sitio ? sitioConPagina(previa.datos.sitio, { pagina, seleccion: actual?.id }) : null),
-    [previa.datos, pagina, actual?.id],
+    () => (previa.datos?.sitio ? conMedios(sitioConPagina(previa.datos.sitio, { pagina, seleccion: actual?.id }), referencias?.medios) : null),
+    [previa.datos, pagina, actual?.id, referencias?.medios],
   )
   const anchoInicial = useMemo(anchoSegunPantalla, [])
   const nombreActual = actual ? describirSeccion(actual, idioma).nombre : ''
@@ -339,6 +375,8 @@ function VistaDeLaPagina({ pagina, actual, previa, alElegir, idioma, vista }) {
               anchoInicial={anchoInicial}
               alActualizar={previa.recargar}
               actualizando={previa.cargando}
+              imagenesDe={actual && actual.type !== 'bloque_global' ? actual.id : undefined}
+              alCambiarImagen={alCambiarImagen}
               alCerrar={vista.abierta ? vista.cerrar : undefined}
               botonCerrar={vista.botonCerrar}
             />
@@ -474,7 +512,12 @@ function AjustesPagina({ pagina, edicion, referencias, setDatos, recargar, irAju
         {error?.tipo === 'conflicto' ? <AvisoError error={error} queEs="esta página" alRecargar={() => { edicion.recargar(clave); recargar() }} /> : null}
         {error?.tipo === 'validacion' ? <AvisoError error={error} /> : null}
         <Formulario campos={campos} valor={g.valor} prefijo="" porCampo={porCampo} omitir={omitir} referencias={referencias}
-          alCambiar={(v) => edicion.cambiar(clave, v, { etiqueta: 'Cambio en los ajustes de la página', alAplicar: irAjustes })} />
+          contexto={{ donde: `${pagina.internal_name} › Ajustes de la página` }}
+          alCambiar={(v, o) => edicion.cambiar(clave, v, {
+            etiqueta: o?.etiqueta ? `${o.etiqueta} en los ajustes de la página` : 'Cambio en los ajustes de la página',
+            ...(o?.paso ? { agrupar: false } : {}),
+            alAplicar: irAjustes,
+          })} />
         <p className="op-ayuda">Se guarda solo mientras escribes. Nada llega a la web hasta pulsar Publicar.</p>
       </Panel>
     </div>
