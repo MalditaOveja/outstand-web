@@ -280,6 +280,8 @@ function nodoCampo(campo, clave, partes, valor, o) {
   }
   // Las imágenes llevan su campo entero (encuadre, decorativa…) para «Cambiar imagen».
   if (campo.tipo === 'imagen' || campo.tipo === 'medio') nodo.campo = campo
+  // Los textos con formato, para saber si llevan el botón «Marcador» (Legal).
+  if (campo.tipo === 'rico' || campo.tipo === 'rico_largo') nodo.marcadores = campo.marcadores === true
   if (campo.tipo === 'enlace') {
     nodo.tiposEnlace = TIPOS_ENLACE.map((t) => ({ valor: t, etiqueta: TIPOS_ENLACE_ETIQUETAS[t] }))
     nodo.idioma = o.idioma

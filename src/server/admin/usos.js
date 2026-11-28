@@ -2,8 +2,8 @@
 // Solo servidor.
 //
 // Se busca el id de la imagen en todo el borrador (secciones, bloques globales,
-// SEO y ficha de las páginas, ajustes —logos, imagen para compartir— y
-// artículos del blog) y en la web publicada (la instantánea actual). La
+// SEO y ficha de las páginas, ajustes —logos, imagen para compartir—,
+// artículos del blog y páginas legales, también las fotos dentro de sus textos) y en la web publicada (la instantánea actual). La
 // búsqueda la hace shared/medios.js (idsEnValor): un texto igual al id o que
 // contiene «media/<id>/».
 //
@@ -21,6 +21,7 @@ export function guardaSinUsos(db, id) {
       OR EXISTS (SELECT 1 FROM pages WHERE instr(seo, ?1) > 0 OR instr(meta, ?1) > 0)
       OR EXISTS (SELECT 1 FROM site_settings WHERE instr(value, ?1) > 0)
       OR EXISTS (SELECT 1 FROM blog_posts WHERE instr(coalesce(cover, ''), ?1) > 0 OR instr(body_html, ?1) > 0)
+      OR EXISTS (SELECT 1 FROM legal_pages WHERE instr(body_html, ?1) > 0)
       OR EXISTS (SELECT 1 FROM snapshot_parts sp JOIN site_snapshots ss ON ss.id = sp.snapshot_id
                   WHERE ss.is_current = 1 AND instr(sp.data, ?1) > 0)
     THEN abs(-9223372036854775807 - 1) ELSE 1 END AS guarda`).bind(id)
@@ -48,7 +49,7 @@ export async function buscarUsos(db, soloIds = null) {
   const filtro = (...columnas) => (uno ? `WHERE ${columnas.map((c) => `instr(coalesce(${c}, ''), ?1) > 0`).join(' OR ')}` : '')
   const consultar = (sql) => (uno ? db.prepare(sql).bind(uno) : db.prepare(sql)).all().then((r) => r.results)
 
-  const [secciones, numeros, bloques, paginas, ajustes, articulos, publicado] = await Promise.all([
+  const [secciones, numeros, bloques, paginas, ajustes, articulos, legales, publicado] = await Promise.all([
     consultar(`SELECT s.id, s.page_id, s.type, s.hidden, s.content, s.design, p.internal_name
                  FROM page_sections s JOIN pages p ON p.id = s.page_id ${filtro('s.content', 's.design')}`),
     // Número de cada sección en su página (1, 2, 3…), como en el editor.
@@ -57,6 +58,7 @@ export async function buscarUsos(db, soloIds = null) {
     consultar(`SELECT id, internal_name, seo, meta FROM pages ${filtro('seo', 'meta')}`),
     consultar(`SELECT key, value FROM site_settings ${filtro('value')}`),
     consultar(`SELECT id, title, cover, body_html FROM blog_posts ${filtro('cover', 'body_html')}`),
+    consultar(`SELECT key, title, body_html FROM legal_pages ${filtro('body_html')}`),
     consultar(`SELECT sp.part_key, sp.data FROM snapshot_parts sp JOIN site_snapshots ss ON ss.id = sp.snapshot_id
                 WHERE ss.is_current = 1 ${uno ? `AND instr(sp.data, ?1) > 0` : ''}`),
   ])
@@ -81,6 +83,9 @@ export async function buscarUsos(db, soloIds = null) {
   for (const a of ajustes) anotar(idsEnValor(leerJson(a.value), conjunto), { tipo: 'ajuste', clave: a.key })
   for (const a of articulos) {
     anotar(idsEnValor([leerJson(a.cover, null), leerJson(a.body_html)], conjunto), { tipo: 'articulo', articulo_id: a.id, articulo: tituloEs(a.title) })
+  }
+  for (const l of legales) {
+    anotar(idsEnValor(leerJson(l.body_html), conjunto), { tipo: 'legal', clave: l.key, pagina: tituloEs(l.title) })
   }
   // La web publicada: una sola línea por imagen, aunque salga en varias partes.
   const enLaWeb = new Set()

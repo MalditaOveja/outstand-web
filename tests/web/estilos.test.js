@@ -136,3 +136,99 @@ describe('estilos del panel (admin.css)', () => {
     expect(cssPanel).toMatch(/\.op-previa__lienzo\s*\{[^}]*all:\s*initial/)
   })
 })
+
+// ── Contraste del texto de los botones (fase 3, parte 4) ────────────
+// Un botón que es un enlace (<a class="op-boton op-boton--principal">, el
+// componente Enlace del panel) tiene que verse igual que un <button>: antes, la
+// regla general de los enlaces del panel (texto oscuro) ganaba a la del botón y
+// el texto salía negro sobre negro («Editar el menú» en Menú y pie). Aquí se
+// calculan con los estilos de verdad (admin.css en el navegador simulado) el
+// color del texto y del fondo de cada variante, como enlace y como botón, en
+// las zonas claras del panel y en la barra oscura, y se exige 4,5:1.
+import { contraste } from '../../src/shared/theme.js'
+
+describe('contraste del texto de los botones del panel (admin.css)', () => {
+  const variantes = ['', ...new Set([...cssPanel.matchAll(/\.op-boton--([a-z-]+)/g)].map((m) => m[1]))]
+  // La variante «fantasma» es transparente con texto claro: solo va sobre la barra oscura.
+  const SOLO_OSCURO = new Set(['fantasma'])
+  const ZONAS = [
+    { nombre: 'panel', html: (b) => `<div class="op-panel">${b}</div>`, oscura: false },
+    { nombre: 'tarjeta', html: (b) => `<div class="op-panel"><div class="op-tarjeta">${b}</div></div>`, oscura: false },
+    { nombre: 'ventana', html: (b) => `<div class="op-panel"><div class="op-modal" aria-modal="true"><div class="op-modal__cuerpo">${b}</div></div></div>`, oscura: false },
+    { nombre: 'barra oscura', html: (b) => `<div class="op-panel"><header class="op-barra">${b}</header></div>`, oscura: true },
+  ]
+
+  const aHex = (color) => {
+    const c = String(color).trim()
+    if (/^#[0-9a-f]{6}$/i.test(c)) return c.toUpperCase()
+    if (/^#[0-9a-f]{3}$/i.test(c)) return `#${[...c.slice(1)].map((x) => x + x).join('')}`.toUpperCase()
+    const m = /^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)(?:[\s,/]+([\d.]+%?))?\s*\)$/.exec(c)
+    if (!m) return null
+    if (m[4] !== undefined && parseFloat(m[4]) === 0) return null
+    return `#${[m[1], m[2], m[3]].map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`.toUpperCase()
+  }
+  const transparente = (c) => !c || c === 'transparent' || /rgba\([^)]*,\s*0\s*\)$/.test(c) || aHex(c) === null
+
+  /** Color de fondo que se ve detrás de un elemento (el primero no transparente hacia arriba). */
+  const fondoDe = (el) => {
+    for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+      const c = getComputedStyle(n).backgroundColor
+      if (!transparente(c)) return aHex(c)
+    }
+    return '#FFFFFF'
+  }
+
+  const casos = []
+  for (const v of variantes) {
+    for (const zona of ZONAS) {
+      if (SOLO_OSCURO.has(v) && !zona.oscura) continue
+      for (const etiqueta of ['a', 'button']) casos.push({ v, zona, etiqueta })
+    }
+  }
+
+  let estilo
+  const montar = () => {
+    estilo = document.createElement('style')
+    estilo.textContent = cssPanel
+    document.head.append(estilo)
+  }
+
+  it('hay variantes de botón que comprobar (también «principal»)', () => {
+    expect(variantes).toContain('principal')
+    expect(casos.length).toBeGreaterThan(40)
+  })
+
+  it.each(casos.map((c) => [`${c.etiqueta}${c.v ? `.op-boton--${c.v}` : '.op-boton'} en ${c.zona.nombre}`, c]))('%s: texto ≥ 4,5:1', (_, { v, zona, etiqueta }) => {
+    if (!estilo) montar()
+    const clase = `op-boton${v ? ` op-boton--${v}` : ''}`
+    const boton = etiqueta === 'a' ? `<a href="/admin/bloques" class="${clase}">Editar el menú</a>` : `<button type="button" class="${clase}">Editar el menú</button>`
+    const caja = document.createElement('div')
+    caja.innerHTML = zona.html(boton)
+    document.body.append(caja)
+    try {
+      const el = caja.querySelector('.op-boton')
+      const texto = aHex(getComputedStyle(el).color)
+      const fondo = fondoDe(el)
+      expect(texto, `color del texto (${getComputedStyle(el).color})`).not.toBeNull()
+      expect(contraste(texto, fondo), `${texto} sobre ${fondo}`).toBeGreaterThanOrEqual(4.5)
+    } finally {
+      caja.remove()
+    }
+  })
+
+  it('un botón que es un enlace tiene el mismo color de texto que un <button> de la misma clase', () => {
+    if (!estilo) montar()
+    for (const v of variantes) {
+      for (const zona of ZONAS) {
+        if (SOLO_OSCURO.has(v) && !zona.oscura) continue
+        const clase = `op-boton${v ? ` op-boton--${v}` : ''}`
+        const caja = document.createElement('div')
+        caja.innerHTML = zona.html(`<a href="/x" class="${clase}">A</a><button type="button" class="${clase}">B</button>`)
+        document.body.append(caja)
+        const [a, b] = [caja.querySelector('a'), caja.querySelector('button')]
+        expect(getComputedStyle(a).color, `${clase} en ${zona.nombre}`).toBe(getComputedStyle(b).color)
+        caja.remove()
+      }
+    }
+  })
+})

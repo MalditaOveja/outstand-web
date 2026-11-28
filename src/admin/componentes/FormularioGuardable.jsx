@@ -38,7 +38,8 @@ export default function FormularioGuardable({
 
   return (
     <div className="op-formulario-guardable">
-      <Formulario campos={campos} valor={borrador} alCambiar={(v) => setBorrador(v)} prefijo={pref} porCampo={porCampo} omitir={omitir} referencias={referencias} contexto={contexto} />
+      {/* Sin guardado automático, no hay historial de pantalla: los textos con formato llevan el suyo (Ctrl+Z). */}
+      <Formulario campos={campos} valor={borrador} alCambiar={(v) => setBorrador(v)} prefijo={pref} porCampo={porCampo} omitir={omitir} referencias={referencias} contexto={contexto} historialPropio />
       <AvisoError error={accion.error} alRecargar={accion.error?.tipo === 'conflicto' ? alRecargar : undefined} />
       <div className="op-barra-guardar">
         <button type="button" className="op-boton op-boton--principal" onClick={guardar} disabled={accion.ocupado || (modo !== 'crear' && !sucio)}>

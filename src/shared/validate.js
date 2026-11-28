@@ -12,7 +12,7 @@
 // Lo que NO hace al guardar: exigir los campos obligatorios. El panel guarda
 // solo mientras se escribe, así que un texto puede estar a medias; lo
 // obligatorio lo revisa la publicación (§8.4).
-import { sanearHtml, hrefSeguro } from './sanitize.js'
+import { sanearHtml, hrefSeguro, imagenesEnHtml } from './sanitize.js'
 import { IDIOMAS, slugValido } from './paths.js'
 import { esquemaDe } from './schemas/index.js'
 
@@ -86,6 +86,8 @@ function validarTraducible(campo, valor, ruta, ctx) {
     if (campo.tipo === 'rico' || campo.tipo === 'rico_largo') {
       if (v.length > campo.max * 4) { ctx.error(rutaIdioma, `Es demasiado largo (máximo ${campo.max} caracteres).`); continue }
       v = sanearHtml(v, { perfil: campo.tipo })
+      // Las imágenes de la biblioteca dentro del texto tienen que existir (400 junto al campo).
+      for (const id of imagenesEnHtml(v)) ctx.medio(id, rutaIdioma)
     }
     if (!v.trim()) continue // vacío = pendiente de traducir
     if (v.length > campo.max) { ctx.error(rutaIdioma, `Es demasiado largo (máximo ${campo.max} caracteres).`); continue }

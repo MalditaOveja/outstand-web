@@ -9,6 +9,7 @@
 // La biblioteca guarda los anchos disponibles (media.variants) en R2. En local
 // y en pruebas se sirven en /media/…; en producción, desde media.outstandesign.com.
 import { t } from './i18n.js'
+import { idImagenDe } from './sanitize.js'
 
 /** Anchos que genera el panel al subir una imagen (§3.10). */
 export const ANCHOS = [480, 960, 1440, 2048]
@@ -141,4 +142,32 @@ export function atributosMedio(idMedio, medio, opciones = {}) {
 export function proporcionCss(p) {
   const m = /^(\d{1,2}):(\d{1,2})$/.exec(String(p ?? ''))
   return m ? `${m[1]} / ${m[2]}` : undefined
+}
+
+/** Lo que ocupa una imagen dentro de un texto largo (columna de lectura de 720 px como máximo, site.css). */
+export const SIZES_TEXTO = '(max-width: 640px) 100vw, 720px'
+
+/**
+ * Atributos de una imagen DENTRO de un texto con formato (campo «rico_largo»).
+ * El texto guarda <img src="/media/<id>/960.webp" alt="…">; al dibujar la web
+ * se le ponen la dirección buena (local o media.outstandesign.com), srcset,
+ * sizes, width y height a partir de la biblioteca. El texto alternativo es el
+ * de la biblioteca en el idioma de la página (así, si se corrige en Medios, se
+ * corrige también aquí); si la biblioteca no tiene, el que se guardó al
+ * insertarla. Una imagen que no es de la biblioteca → null (se queda como está).
+ */
+export function atributosImagenTexto(src, alt, medios = {}, { idioma = 'es', base = BASE_LOCAL, sizes = SIZES_TEXTO } = {}) {
+  const id = idImagenDe(src)
+  const medio = id ? medios?.[id] : null
+  if (!medio) return null
+  const v = varianteSrc(medio)
+  if (!v) return null
+  return {
+    src: urlArchivo(v.key, base),
+    srcset: srcset(medio, base),
+    sizes,
+    width: medio.width,
+    height: medio.height,
+    alt: t(medio.alt, idioma) || String(alt ?? ''),
+  }
 }

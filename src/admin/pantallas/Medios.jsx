@@ -41,6 +41,8 @@ export function describirUso(u) {
       return { texto: `Ajustes › ${u.clave}`, a: rutaDe('ajustes') }
     case 'articulo':
       return { texto: `Blog › «${u.articulo || 'Artículo sin título'}»`, a: rutaDe('blog') }
+    case 'legal':
+      return { texto: `Legal › «${u.pagina || u.clave}»`, a: rutaDe('legal') }
     case 'publicado':
       return { texto: 'La web publicada (hasta la próxima publicación)', a: null }
     default:

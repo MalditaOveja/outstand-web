@@ -11,8 +11,14 @@
 //   ni class, ni on*…).
 // - Enlaces: solo https://, mailto:, tel: y rutas que empiezan por UNA sola «/».
 //   Los externos reciben rel="noopener noreferrer" y target="_blank".
+//   Además, los enlaces a una página de la web se guardan por su id, como el
+//   resto de enlaces internos (§5.1): href="pagina:<id>" o "pagina:<id>#ancla".
+//   Al dibujar la web, resolverEnlace los convierte en su dirección real (o
+//   quita el enlace, y deja el texto, si la página está borrada u oculta).
 // - Imágenes: solo rutas propias («/…») o el dominio de imágenes de la web.
-//   Reciben loading="lazy" y siempre un alt.
+//   Reciben loading="lazy" y siempre un alt. Las de la biblioteca se guardan
+//   como /media/<id>/<ancho>.webp; al dibujar la web, resolverImagen les pone
+//   srcset, sizes, width y height (no se guardan: los calcula la web).
 //
 // El resultado está en una forma «canónica»: sanear dos veces da lo mismo que
 // sanear una (lo comprueban las pruebas).
@@ -106,6 +112,45 @@ export function hrefSeguro(valor) {
   if (l.startsWith('tel:')) return /^tel:\+?[0-9().-]{3,30}$/i.test(u) ? u : null
   if (esRutaPropia(u)) return u
   return null
+}
+
+/** Enlace a una página de la web por su id: «pagina:<id>» o «pagina:<id>#ancla». */
+export const RE_ENLACE_PAGINA = /^pagina:([a-z0-9_]{1,64})(?:#([a-z0-9]+(?:-[a-z0-9]+)*))?$/
+
+/** Partes de un enlace «pagina:…» ({ id, ancla }) o null. */
+export function enlacePagina(href) {
+  const m = RE_ENLACE_PAGINA.exec(String(href ?? ''))
+  return m ? { id: m[1], ancla: m[2] ?? null } : null
+}
+
+/** Dirección de un enlace dentro de un texto con formato: la de hrefSeguro o un «pagina:<id>». */
+export function hrefRico(valor) {
+  const u = String(valor ?? '').trim()
+  if (/^pagina:/i.test(u)) return enlacePagina(u.toLowerCase()) ? u.toLowerCase() : null
+  return hrefSeguro(valor)
+}
+
+/** Id de la imagen de la biblioteca de una dirección (/media/<id>/960.webp o la del dominio de imágenes), o null. */
+export function idImagenDe(src) {
+  const m = /(?:^|\/)media\/([a-z0-9]{1,64})\/[a-z0-9-]{1,40}\.(?:webp|jpg|jpeg|png|svg)$/.exec(String(src ?? ''))
+  return m ? m[1] : null
+}
+
+/** Ids de las imágenes de la biblioteca que hay en un HTML ya saneado. */
+export function imagenesEnHtml(html) {
+  const ids = []
+  for (const m of String(html ?? '').matchAll(/<img src="([^"]*)"/g)) {
+    const id = idImagenDe(m[1])
+    if (id && !ids.includes(id)) ids.push(id)
+  }
+  return ids
+}
+
+/** Ids de las páginas enlazadas («pagina:<id>») en un HTML ya saneado. */
+export function paginasEnHtml(html) {
+  const ids = []
+  for (const m of String(html ?? '').matchAll(/<a href="pagina:([a-z0-9_]{1,64})/g)) if (!ids.includes(m[1])) ids.push(m[1])
+  return ids
 }
 
 /** Dirección de una imagen, o null si no se permite: rutas propias o el dominio de imágenes. */
@@ -227,7 +272,11 @@ function* leerHtml(html) {
 /**
  * Sanea un HTML.
  * @param {string} html
- * @param {{ perfil?: 'rico' | 'rico_largo', altPorDefecto?: string, origenesImagen?: string[], dominiosPropios?: string[] }} [opciones]
+ * @param {{ perfil?: 'rico' | 'rico_largo', altPorDefecto?: string, origenesImagen?: string[], dominiosPropios?: string[],
+ *           resolverEnlace?: (href: string) => string | null,
+ *           resolverImagen?: (src: string, alt: string) => null | { src?: string, alt?: string, srcset?: string, sizes?: string, width?: number, height?: number } }} [opciones]
+ *   resolverEnlace y resolverImagen solo los usa la web al dibujar (nunca al
+ *   guardar): convierten «pagina:<id>» en su dirección y añaden srcset y sizes.
  * @returns {string}
  */
 export function sanearHtml(html, opciones = {}) {
@@ -279,6 +328,13 @@ export function sanearHtml(html, opciones = {}) {
         const src = srcSeguro(decodificar(attr.src ?? ''), origenes)
         if (!src) continue
         const alt = decodificar(attr.alt ?? altPorDefecto).replace(CONTROL, '').replace(/[\t\n\r]+/g, ' ').trim().slice(0, 300)
+        const extra = opciones.resolverImagen ? opciones.resolverImagen(src, alt) : null
+        if (extra) {
+          const a = { src, alt, ...extra }
+          const at = (k) => (a[k] !== undefined && a[k] !== null && a[k] !== '' ? ` ${k}="${escaparAtributo(String(a[k]))}"` : '')
+          salida += `<img src="${escaparAtributo(srcSeguro(a.src, [...origenes, ...(opciones.origenesExtra ?? [])]) ?? src)}"${at('srcset')}${at('sizes')}${at('width')}${at('height')} alt="${escaparAtributo(String(a.alt ?? ''))}" loading="lazy" decoding="async">`
+          continue
+        }
         salida += `<img src="${escaparAtributo(src)}" alt="${escaparAtributo(alt)}" loading="lazy">`
         continue
       }
@@ -300,7 +356,8 @@ export function sanearHtml(html, opciones = {}) {
       if (nombre === 'a') {
         const a = abiertas.lastIndexOf('a')
         if (a !== -1) cerrarHasta(a) // no se anidan enlaces
-        const href = hrefSeguro(decodificar(attr.href ?? ''))
+        let href = hrefRico(decodificar(attr.href ?? ''))
+        if (href && opciones.resolverEnlace) href = opciones.resolverEnlace(href)
         if (!href) continue // enlace sin dirección válida: se quita y se conserva el texto
         const extra = esExterno(href, dominios) ? ' rel="noopener noreferrer" target="_blank"' : ''
         salida += `<a href="${escaparAtributo(href)}"${extra}>`

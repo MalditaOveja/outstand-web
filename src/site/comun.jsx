@@ -3,9 +3,9 @@
 import { Fragment } from 'react'
 import { useSitio } from './contexto.js'
 import { t, textoInterfaz } from '../shared/i18n.js'
-import { atributosImagen, atributosMedio } from '../shared/images.js'
+import { atributosImagen, atributosMedio, atributosImagenTexto } from '../shared/images.js'
 import { atributosExterno } from '../shared/links.js'
-import { sanearHtml } from '../shared/sanitize.js'
+import { sanearHtml, enlacePagina } from '../shared/sanitize.js'
 import { claseFondo } from '../shared/theme.js'
 import { disenoPorDefecto } from '../shared/schemas/index.js'
 
@@ -35,9 +35,23 @@ export function ConSaltos({ texto }) {
   return lineas.map((l, i) => <Fragment key={i}>{i > 0 ? <>{' '}<br /></> : null}{l}</Fragment>)
 }
 
-/** HTML de un campo «rico» o «rico_largo», saneado otra vez antes de dibujarlo. */
+/**
+ * HTML de un campo «rico» o «rico_largo», saneado otra vez antes de dibujarlo.
+ * Al dibujarlo, los enlaces a páginas («pagina:<id>») pasan a su dirección en
+ * este idioma (si la página está borrada u oculta, queda el texto sin enlace) y
+ * las imágenes de la biblioteca reciben srcset, sizes, width y height.
+ */
 export function Html({ html, perfil = 'rico', className, como: Como = 'div' }) {
-  const limpio = sanearHtml(html ?? '', { perfil })
+  const { sitio, idioma, enlazar, baseMedios } = useSitio()
+  const limpio = sanearHtml(html ?? '', {
+    perfil,
+    resolverEnlace: (href) => {
+      const p = enlacePagina(href)
+      if (p) return enlazar.aPagina(p.id, p.ancla)
+      return href.startsWith('/') ? enlazar.aRuta(href) : href
+    },
+    resolverImagen: (src, alt) => atributosImagenTexto(src, alt, sitio.medios, { idioma, base: baseMedios }),
+  })
   if (!limpio) return null
   return <Como className={className} dangerouslySetInnerHTML={{ __html: limpio }} />
 }

@@ -151,7 +151,7 @@ export const CLAVES_LEGALES = ['aviso_legal', 'privacidad', 'cookies', 'accesibi
 export const CAMPOS_PAGINA_LEGAL = {
   title: texto({ etiqueta: 'Título', max: 160 }),
   slug: slugs({ etiqueta: 'Dirección (/legal/…)' }),
-  body_html: ricoLargo({ etiqueta: 'Texto', ayuda: 'Marcadores: {{titulares}}, {{correo}}, {{tabla_cookies}} y {{fecha_actualizacion}}.' }),
+  body_html: ricoLargo({ etiqueta: 'Texto', marcadores: true, ayuda: 'Con el botón «Marcador» se insertan los titulares, el correo de privacidad, la tabla de cookies y la fecha de actualización: la web pone su valor al publicar.' }),
   seo: grupo(CAMPOS_SEO, { etiqueta: 'SEO' }),
 }
 

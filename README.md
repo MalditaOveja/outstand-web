@@ -6,7 +6,7 @@ Documentación del proyecto (en el proyecto de Claude «purawebxpress»):
 - `claude/outstand-requisitos.md`: contexto, decisiones y pendientes.
 - `claude/outstand-especificacion-panel.md`: especificación técnica (v2, 27/11/2026).
 
-En este repositorio: `docs/fase1-parte1.md`, `docs/fase1-parte2.md`, `docs/fase1-parte3.md`, `docs/fase2-parte1.md`, `docs/fase2-parte2.md`, `docs/fase3-parte1.md`, `docs/fase3-parte2.md` y `docs/fase3-parte3.md` (qué se construyó y por qué, con la lista de rutas de la API y las pantallas del panel) y `docs/datos-iniciales.md` (qué páginas trae la base de datos local).
+En este repositorio: `docs/fase1-parte1.md`, `docs/fase1-parte2.md`, `docs/fase1-parte3.md`, `docs/fase2-parte1.md`, `docs/fase2-parte2.md`, `docs/fase3-parte1.md`, `docs/fase3-parte2.md`, `docs/fase3-parte3.md` y `docs/fase3-parte4.md` (qué se construyó y por qué, con la lista de rutas de la API y las pantallas del panel) y `docs/datos-iniciales.md` (qué páginas trae la base de datos local).
 
 ## Primera vez en un ordenador
 
@@ -53,6 +53,9 @@ src/admin/            el panel: se descarga aparte, con import() diferido
   componentes/Arrastre.jsx      ordenar arrastrando por el asa ⠿
   componentes/VistaEnVivo.jsx   la web dentro del panel: 1440 · 820 · 390, idioma y clic para elegir
   componentes/CambiarImagen.jsx «Cambiar imagen»: biblioteca, subir, punto focal, zoom, decorativa
+  componentes/EditorTexto.jsx   editor de texto con botones (campos «rico» y «rico_largo», marcadores de Legal)
+  editor/dom.js       órdenes del editor sobre la caja (negrita, títulos, listas, enlaces…), sin execCommand
+  editor/html.js      de la caja a lo guardado (saneador), pegar desde Word o una web, reglas del enlace
   pantallas/          una por pantalla
 src/site/             la web pública (la usan el build, el navegador y la vista previa del panel)
   Sitio.jsx           cabecera, secciones de la página y pie
@@ -94,5 +97,7 @@ Fase 3, parte 1 (solo local): **guardado automático** de secciones, bloques glo
 Fase 3, parte 2 (solo local): **biblioteca de medios** con el R2 local. Se arrastran varias imágenes a la vez; el navegador las prepara (4 anchos en WebP, nunca mayores que el original, sin datos de ubicación y con su color dominante) y la API comprueba cada archivo (firma real, 4 MB como máximo, medidas, SVG saneado) y genera las claves de R2. Buscar, filtrar, ficha con el texto alternativo en ES · EN · CA, «Dónde se usa» y borrar solo si no se usa (también sus archivos de R2). Sin migraciones nuevas. Detalle en `docs/fase3-parte2.md`.
 
 Fase 3, parte 3 (solo local): **«Cambiar imagen» y encuadre**. Desde cualquier campo de imagen (formulario de una sección, ajustes y ficha de la página, SEO, logos y favicon de Marca) o con un clic en una foto de la vista previa, una ventana con dos pasos: elegir una foto de la biblioteca (con buscador) o subir una nueva ahí mismo, y ajustar el punto focal (arrastrando o con las flechas) y el zoom (100–200 %), viendo cómo queda en escritorio y en móvil con la proporción real de esa sección. Casilla «Imagen decorativa» (la web la pinta con `alt=""`), texto alternativo de la biblioteca con «Editar en Medios» y «Quitar». Cada cambio se guarda solo y es un paso de deshacer. La web respeta el encuadre (object-position, zoom, `srcset` y `sizes` agrandados con el zoom). Sin migraciones ni dependencias nuevas. Detalle en `docs/fase3-parte3.md`.
+
+Fase 3, parte 4 (solo local): **editor de texto con botones** para los textos con formato (sustituye a la caja de HTML). «rico»: negrita, cursiva y enlace; «rico_largo»: además títulos H2 y H3, listas, cita, salto de línea e imagen de la biblioteca. Enlaces a una página de la web (guardados por id, `pagina:<id>`), a una dirección https://, a un correo o a un teléfono; pegar desde Word o una web se limpia al momento con el saneador; Ctrl+B, Ctrl+I, Ctrl+K y el deshacer del editor; en Legal, botón «Marcador» con fichas que no se rompen. Arreglado el texto negro sobre negro de los botones que son enlaces, con una prueba automática de contraste. Prueba final de la fase 3 hecha con Chrome sin pantalla. Sin migraciones ni dependencias nuevas. Detalle en `docs/fase3-parte4.md`.
 
 Para abrir el panel en local: `npm run dev:cf` y http://localhost:8788/admin (se entra directamente con la identidad de desarrollo de `.dev.vars`).

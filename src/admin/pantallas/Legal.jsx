@@ -67,7 +67,6 @@ export default function Legal() {
           <FormularioGuardable key={actual.key} campos={CAMPOS_PAGINA_LEGAL} valor={datosPagina(actual)} version={actual.updated_at} ruta={`/legal/paginas/${actual.key}`} modo="parcial"
             referencias={refs.referencias} alRecargar={carga.recargar}
             alGuardar={(r) => carga.setDatos(([a, b, c]) => [a, { ...b, paginas: b.paginas.map((x) => (x.key === r.pagina.key ? r.pagina : x)) }, c])} />
-          <p className="op-ayuda">El editor de texto enriquecido con botones para insertar los marcadores llega en la fase 3.</p>
         </div>
       </Panel>
 

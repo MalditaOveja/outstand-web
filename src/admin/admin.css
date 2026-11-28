@@ -41,7 +41,9 @@ body:has(.op-panel) { margin: 0; background: #F9FCF6; }
 .op-arranque { font-family: system-ui, sans-serif; padding: 32px; color: #171915; }
 
 .op-panel :focus-visible:where(:not(.os-site, .os-site *)) { outline: 3px solid var(--op-texto); outline-offset: 2px; }
-.op-panel a:where(:not(.os-site, .os-site *)) { color: var(--op-texto); text-underline-offset: 3px; }
+/* Enlaces: sin especificidad (:where), para que un enlace con clase (p. ej. un botón
+   .op-boton--principal) conserve su color. Antes ganaba esta regla: texto negro sobre negro. */
+:where(.op-panel) :where(a):where(:not(.os-site, .os-site *)) { color: var(--op-texto); text-underline-offset: 3px; }
 .op-panel h1:where(:not(.os-site, .os-site *)), .op-panel h2:where(:not(.os-site, .os-site *)), .op-panel h3:where(:not(.os-site, .os-site *)) { line-height: 1.2; margin: 0; }
 .op-panel code:where(:not(.os-site, .os-site *)) { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 0.9em; background: #EEF1EA; padding: 1px 5px; border-radius: 4px; }
 
@@ -56,7 +58,7 @@ body:has(.op-panel) { margin: 0; background: #F9FCF6; }
   background: var(--op-oscuro); color: var(--op-fondo);
 }
 .op-barra :focus-visible { outline-color: var(--op-lima); }
-.op-barra a { color: var(--op-fondo); }
+.op-barra :where(a) { color: var(--op-fondo); }
 .op-barra__marca { font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--op-naranja) !important; text-decoration: none; font-size: 15px; }
 .op-barra__marca span { color: #B8B8B8; font-weight: 400; text-transform: none; letter-spacing: 0; margin-left: 4px; }
 .op-barra .op-barra__menu { display: none; }
@@ -608,3 +610,63 @@ body.op-arrastrando { cursor: grabbing; user-select: none; }
 .op-previa__imagen:hover, .op-previa__imagen:focus-visible { outline: 3px solid #2563EB !important; outline-offset: -3px !important; background: rgba(37, 99, 235, 0.08); }
 .op-previa__imagen-etiqueta { position: absolute; left: 0; top: 0; background: #FFFFFF; color: #1D4ED8; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 0 0 6px 0; pointer-events: none; white-space: nowrap; }
 .op-imagen__miniatura--entera { background: repeating-conic-gradient(#E6E9E2 0 25%, #FFFFFF 0 50%) 0 0 / 12px 12px; }
+
+/* ── Editor de texto con botones (fase 3, parte 4) ────────────────
+   Barra con role="toolbar", botones de 44 px con su estado (aria-pressed: fondo
+   oscuro y texto blanco, 15:1), caja editable con el aspecto de la web (párrafos,
+   títulos, listas, citas, enlaces subrayados) y las «fichas» de los marcadores. */
+.op-et { display: grid; gap: 0; border: 1px solid var(--op-borde-fuerte); border-radius: 8px; background: var(--op-blanco); }
+.op-et:focus-within { border-color: var(--op-texto); box-shadow: 0 0 0 1px var(--op-texto); }
+.op-et--invalido { border-color: var(--op-rojo-texto); border-width: 2px; }
+.op-et__barra { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px; border-bottom: 1px solid var(--op-borde); background: #F4F6F1; border-radius: 8px 8px 0 0; }
+.op-et__grupo { display: flex; gap: 2px; align-items: center; }
+.op-et__grupo + .op-et__grupo { padding-left: 6px; margin-left: 2px; border-left: 1px solid var(--op-borde-fuerte); }
+.op-et__boton { min-width: 44px; min-height: 44px; padding: 6px; border-color: transparent; background: transparent; color: var(--op-texto); }
+.op-et__boton:hover:not(:disabled) { background: #E3E7DE; }
+.op-et__boton[aria-pressed='true'] { background: #242424; color: #FFFFFF; border-color: #242424; }
+.op-et__boton[aria-pressed='true']:hover:not(:disabled) { background: #000000; }
+.op-et__boton[aria-expanded='true'] { background: #E3E7DE; border-color: var(--op-borde-fuerte); }
+.op-et__boton svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.op-et__boton svg circle { fill: currentColor; stroke: none; }
+.op-et__boton--ancho { padding: 6px 10px; gap: 6px; }
+.op-et__texto-boton { font-size: 14px; }
+.op-et__letra { font-size: 15px; font-weight: 700; line-height: 1; letter-spacing: 0.01em; }
+.op-et__letra--b { font-weight: 800; font-size: 17px; }
+.op-et__letra--i { font-style: italic; font-weight: 600; font-family: Georgia, 'Times New Roman', serif; font-size: 18px; }
+.op-et__letra--cita { font-size: 26px; line-height: 0.6; padding-top: 10px; font-family: Georgia, 'Times New Roman', serif; }
+.op-et__menu { position: relative; }
+.op-et__lista-menu { position: absolute; z-index: 5; top: calc(100% + 4px); right: 0; min-width: 300px; margin: 0; padding: 6px; list-style: none; background: var(--op-blanco); border: 1px solid var(--op-borde-fuerte); border-radius: 10px; box-shadow: 0 8px 24px rgba(21, 23, 11, 0.16); display: grid; gap: 2px; }
+.op-et__opcion { display: grid; justify-items: start; gap: 4px; width: 100%; min-height: 44px; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--op-texto); font: inherit; text-align: left; cursor: pointer; }
+.op-et__opcion:hover, .op-et__opcion:focus-visible { background: #EEF1EA; }
+.op-et__opcion-ayuda { font-size: 13px; color: var(--op-secundario); }
+.op-et__caja { min-height: 120px; padding: 12px 14px; outline: none; font-size: 16px; line-height: 1.6; color: var(--op-texto); overflow-wrap: anywhere; cursor: text; border-radius: 0 0 8px 8px; }
+.op-et__caja--largo { min-height: 240px; max-height: 70vh; overflow-y: auto; }
+.op-et__caja--vacia { position: relative; }
+.op-et__caja--vacia::before { content: attr(data-placeholder); position: absolute; left: 14px; top: 12px; color: var(--op-secundario); pointer-events: none; }
+.op-et__caja > * { margin: 0; }
+.op-et__caja > * + * { margin-top: 0.75em; }
+.op-et__caja h2 { font-size: 24px; line-height: 1.2; font-weight: 700; margin-top: 1em; }
+.op-et__caja h3 { font-size: 19px; line-height: 1.25; font-weight: 700; margin-top: 0.9em; }
+.op-et__caja ul, .op-et__caja ol { padding-left: 1.4em; }
+.op-et__caja ul { list-style: disc; }
+.op-et__caja ol { list-style: decimal; }
+.op-et__caja li + li { margin-top: 0.25em; }
+.op-et__caja blockquote { padding-left: 14px; border-left: 3px solid var(--op-texto); font-style: italic; }
+.op-et__caja a { color: var(--op-texto); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; background: #EEF1EA; border-radius: 3px; }
+.op-et__caja strong, .op-et__caja b { font-weight: 700; }
+.op-et__caja img { display: block; max-width: 100%; max-height: 360px; height: auto; border-radius: 6px; outline: 1px solid var(--op-borde); }
+.op-et__caja img:focus, .op-et__caja img::selection { outline: 3px solid #2563EB; }
+.op-ficha { display: inline-block; padding: 0 8px; margin: 0 1px; border-radius: 999px; background: var(--op-oscuro); color: var(--op-lima); font-size: 0.85em; font-weight: 700; line-height: 1.6; vertical-align: baseline; white-space: nowrap; user-select: all; cursor: default; }
+.op-ficha--muestra { font-size: 13px; }
+.op-et__aviso { margin: 0; padding: 8px 12px; border-top: 1px solid var(--op-borde); background: var(--op-ambar-fondo); color: var(--op-ambar-texto); font-size: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-radius: 0 0 8px 8px; }
+.op-et__ventana { display: grid; gap: 14px; }
+.op-et__tipos { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 12px; }
+.op-modal__hueco { flex: 1 1 auto; }
+.op-referencia--rica { display: grid; gap: 4px; }
+.op-referencia__rica { font-weight: 400; }
+.op-referencia__rica > * { margin: 0; }
+.op-referencia__rica > * + * { margin-top: 0.4em; }
+.op-referencia__rica h2, .op-referencia__rica h3 { font-size: 15px; font-weight: 700; }
+.op-referencia__rica ul, .op-referencia__rica ol { padding-left: 1.3em; }
+.op-referencia__rica img { max-width: 160px; height: auto; border-radius: 4px; }
+.op-referencia--rica > span { font-weight: 600; }

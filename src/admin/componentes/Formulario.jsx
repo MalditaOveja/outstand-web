@@ -2,8 +2,8 @@
 // (src/admin/formularios.js → describir). Cada control cambia el valor sin
 // tocar el original y avisa con alCambiar(nuevoValor).
 //
-// - Los textos con formato se escriben como HTML en una caja de texto (el
-//   editor con botones llega en la parte 4 de la fase 3); la API los sanea igual.
+// - Los textos con formato («rico» y «rico_largo») se escriben con el editor de
+//   texto con botones (EditorTexto.jsx); la API los sanea igual.
 // - Las imágenes se cambian y se encuadran en la ventana «Cambiar imagen»
 //   (CambiarImagen.jsx). Cada cambio de esa ventana llega con
 //   alCambiar(valor, { etiqueta, paso: true }): es un paso de deshacer.
@@ -15,6 +15,8 @@ import {
 } from '../formularios.js'
 import { urlMiniatura } from '../formato.js'
 import CambiarImagen, { altDe } from './CambiarImagen.jsx'
+import EditorTexto from './EditorTexto.jsx'
+import { sanearHtml } from '../../shared/sanitize.js'
 import { estiloEncuadre } from '../../shared/images.js'
 import { proporcionesDe } from '../../shared/encuadre.js'
 
@@ -30,14 +32,14 @@ import { proporcionesDe } from '../../shared/encuadre.js'
  * @param {{ tipo?: string, design?: object, donde?: string, uso?: string }} [p.contexto]  para «Cambiar imagen»: la sección (su
  *        tipo y diseño dan la proporción real del recorte) y «Stands › 2. Galería»
  */
-export default function Formulario({ campos, valor, alCambiar, prefijo = '', porCampo = {}, omitir = [], referencias = {}, idioma: idiomaFijo, contexto = {} }) {
+export default function Formulario({ campos, valor, alCambiar, prefijo = '', porCampo = {}, omitir = [], referencias = {}, idioma: idiomaFijo, contexto = {}, historialPropio = false }) {
   const { idioma: idiomaPanel } = usePanel()
   const idioma = idiomaFijo ?? idiomaPanel
   const nodos = useMemo(() => describir(campos, valor, { prefijo, idioma, omitir }), [campos, valor, prefijo, idioma, omitir])
   const sinSitio = erroresSinSitio(porCampo, nodos)
   const quitarPrefijo = (partes) => (prefijo ? partes.slice(1) : partes)
   const ctx = {
-    valor, alCambiar, porCampo, idioma, quitarPrefijo, referencias, contexto,
+    valor, alCambiar, porCampo, idioma, quitarPrefijo, referencias, contexto, historialPropio,
     medios: new Map((referencias.medios ?? []).map((m) => [m.id, m])),
   }
   return (
@@ -129,24 +131,53 @@ function Campo({ nodo, ctx }) {
 
   let control
   switch (nodo.control) {
-    case 'linea':
-    case 'area':
     case 'html':
     case 'html_largo': {
+      const perfil = nodo.control === 'html_largo' ? 'rico_largo' : 'rico'
+      const idEtiqueta = `${id}-etq`
+      control = (
+        <>
+          <p className="op-campo__etiqueta" id={idEtiqueta} onClick={() => document.getElementById(id)?.focus()}>
+            {nodo.etiqueta}
+            {nodo.obligatorio ? <span className="op-obligatorio" title="Obligatorio para publicar"> *</span> : null}
+            <span className="op-idioma">{ctx.idioma.toUpperCase()}</span>
+          </p>
+          {/* key: al cambiar de idioma, la caja empieza de nuevo con el texto de ese idioma. */}
+          <EditorTexto key={ctx.idioma} id={id} idEtiqueta={idEtiqueta} nombre={nodo.etiqueta} valor={nodo.texto} perfil={perfil}
+            marcadores={Boolean(nodo.marcadores)} historialPropio={ctx.historialPropio}
+            referencias={ctx.referencias} idioma={ctx.idioma} donde={ctx.contexto.donde} describe={describe} invalido={errores.length > 0}
+            marcador={nodo.referencia ? 'Escribe aquí la traducción…' : undefined}
+            alCambiar={(html, o) => ctx.alCambiar(fijarTraduccion(ctx.valor, partes, ctx.idioma, html), o)} />
+          {nodo.max && nodo.texto.length > nodo.max * 0.8 ? (
+            <div className="op-campo__pie"><span className="op-contador">{nodo.texto.length} / {nodo.max} (con el formato)</span></div>
+          ) : null}
+          {nodo.referencia !== null && nodo.referencia !== undefined ? (
+            <div className="op-referencia op-referencia--rica">
+              <span>En español:</span>
+              {nodo.referencia
+                ? <div className="op-referencia__rica" dangerouslySetInnerHTML={{ __html: sanearHtml(nodo.referencia, { perfil, resolverEnlace: () => null }) }} />
+                : <em>(vacío)</em>}
+              {!nodo.texto ? <span> · sin traducir: se verá el español</span> : null}
+            </div>
+          ) : null}
+        </>
+      )
+      break
+    }
+    case 'linea':
+    case 'area': {
       const multilinea = nodo.control !== 'linea'
-      const html = nodo.control === 'html' || nodo.control === 'html_largo'
       const alEscribir = (e) => ctx.alCambiar(fijarTraduccion(ctx.valor, partes, ctx.idioma, e.target.value))
       control = (
         <>
           <Etiqueta id={id} nodo={nodo} idioma={ctx.idioma} />
           {multilinea ? (
-            <textarea {...comun} className={`op-entrada ${html ? 'op-entrada--codigo' : ''}`} rows={nodo.control === 'html_largo' ? 12 : html ? 5 : 3}
-              value={nodo.texto} onChange={alEscribir} maxLength={html ? undefined : nodo.max} placeholder={nodo.referencia ? textoPlano(nodo.referencia) : undefined} />
+            <textarea {...comun} className="op-entrada" rows={3}
+              value={nodo.texto} onChange={alEscribir} maxLength={nodo.max} placeholder={nodo.referencia ? textoPlano(nodo.referencia) : undefined} />
           ) : (
             <input {...comun} type="text" className="op-entrada" value={nodo.texto} onChange={alEscribir} maxLength={nodo.max} placeholder={nodo.referencia ?? undefined} />
           )}
           <div className="op-campo__pie">
-            {html ? <span className="op-ayuda">Texto con formato, en HTML ({nodo.control === 'html' ? '<p>, <strong>, <em>, <a>' : 'párrafos, títulos h2 y h3, listas, enlaces…'}). El editor con botones llega en la fase 3.</span> : null}
             {nodo.max ? <span className="op-contador">{nodo.texto.length} / {nodo.max}</span> : null}
           </div>
           {nodo.referencia !== null && nodo.referencia !== undefined ? (

@@ -470,3 +470,73 @@ describe('árbol de páginas', () => {
     expect(cuerpo.ids).toEqual(['pag_inicio', 'pag_retail', 'pag_escenografia', 'pag_stands', 'pag_trabajos', 'pag_nosotros', 'pag_contacto', 'pag_blog'])
   })
 })
+
+// ── Fase 3, parte 4: el editor de texto con botones en el editor de página ──
+describe('texto con formato en el editor de página (editor con botones)', () => {
+  const cajaTexto = () => formulario().querySelector('.op-et__caja')
+  const parrafosWeb = () => web().querySelector('[data-seccion="pag_stands_s03"] .os-rico').innerHTML
+  const guardado = (api) => api.filas.secciones.find((s) => s.id === 'pag_stands_s03').content.texto.es
+  function elegirTexto(aguja) {
+    const c = cajaTexto()
+    const w = document.createTreeWalker(c, 4)
+    let t
+    while ((t = w.nextNode()) && !t.nodeValue.includes(aguja));
+    const i = t.nodeValue.indexOf(aguja)
+    const r = document.createRange()
+    r.setStart(t, i)
+    r.setEnd(t, i + aguja.length)
+    c.focus()
+    document.getSelection().removeAllRanges()
+    document.getSelection().addRange(r)
+  }
+
+  it('escribir cambia la vista previa al momento y se guarda solo; la negrita es otro paso; Ctrl+Z los deshace por orden', async () => {
+    const api = await abrir('/admin/paginas/pag_stands?seccion=pag_stands_s03')
+    expect(formulario().querySelector('textarea.op-entrada--codigo')).toBeNull()
+    const original = guardado(api)
+    // Escribir (como el navegador: cambia la caja y lanza «input»)
+    await act(async () => {
+      cajaTexto().querySelector('p').append(' ¡Nuevo!')
+      cajaTexto().dispatchEvent(new window.Event('input', { bubbles: true }))
+    })
+    expect(parrafosWeb()).toContain('¡Nuevo!')
+    await esperar(() => guardado(api).includes('¡Nuevo!'), 'que se guarde lo escrito')
+    // Negrita con Ctrl+B: un paso aparte
+    elegirTexto('Diseñamos')
+    await tecla('b', { en: cajaTexto() })
+    expect(parrafosWeb()).toContain('<strong>Diseñamos</strong>')
+    await esperar(() => guardado(api).includes('<strong>Diseñamos</strong>'), 'que se guarde la negrita')
+    expect(botonDeshacer().getAttribute('aria-label')).toBe('Deshacer: Negrita en «3. Texto»')
+    // Ctrl+Z en la caja: primero la negrita, luego lo escrito
+    let ev = await tecla('z', { en: cajaTexto() })
+    expect(ev.defaultPrevented).toBe(true)
+    await esperar(() => !cajaTexto().innerHTML.includes('<strong>'), 'que se deshaga la negrita')
+    expect(cajaTexto().innerHTML).toContain('¡Nuevo!')
+    ev = await tecla('z', { en: cajaTexto() })
+    await esperar(() => !cajaTexto().innerHTML.includes('¡Nuevo!'), 'que se deshaga lo escrito')
+    expect(parrafosWeb()).not.toContain('¡Nuevo!')
+    await esperar(() => guardado(api) === original, 'que se guarde como estaba')
+    // Y rehacer
+    await tecla('z', { en: cajaTexto(), shift: true })
+    await esperar(() => cajaTexto().innerHTML.includes('¡Nuevo!'), 'que se rehaga lo escrito')
+  })
+
+  it('un enlace a otra página se guarda por id y la vista previa lleva a esa página', async () => {
+    const api = await abrir('/admin/paginas/pag_stands?seccion=pag_stands_s03')
+    await esperar(() => document.querySelector('[role="toolbar"]'), 'la barra del editor')
+    elegirTexto('stands')
+    await tecla('k', { en: cajaTexto() })
+    const v = document.querySelector('[aria-modal="true"]')
+    const select = v.querySelector('select')
+    await esperar(() => select.querySelectorAll('option').length > 2, 'la lista de páginas')
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set.call(select, 'pag_retail')
+      select.dispatchEvent(new window.Event('change', { bubbles: true }))
+    })
+    await clic(boton('Poner el enlace', v))
+    await esperar(() => guardado(api).includes('href="pagina:pag_retail"'), 'que se guarde el enlace por id')
+    const a = web().querySelector('[data-seccion="pag_stands_s03"] .os-rico a')
+    expect(a.textContent).toBe('stands')
+    expect(a.getAttribute('href')).toMatch(/\/retail$/)
+  })
+})
