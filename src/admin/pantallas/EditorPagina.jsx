@@ -24,7 +24,10 @@ import VistaEnVivo, { useVistaMovil, BotonVerVista, ColumnaVista, anchoSegunPant
 import { useAjustesFinos } from '../componentes/AjustesFinos.jsx'
 import { conFinos } from '../../shared/finos.js'
 import { useEdicion, BarraEdicion } from '../componentes/Edicion.jsx'
-import { useArrastre, Asa } from '../componentes/Arrastre.jsx'
+import { useArrastre } from '../componentes/Arrastre.jsx'
+import MenuAcciones from '../componentes/MenuAcciones.jsx'
+import { Icono } from '../componentes/Iconos.jsx'
+import { BotonAyuda } from '../componentes/Ayuda.jsx'
 import { cambiosArriba } from '../guardado.js'
 import { esquemaDe, tiposBiblioteca, GRUPOS_BIBLIOTECA } from '../../shared/schemas/index.js'
 import { camposPagina } from '../../shared/modelos.js'
@@ -42,7 +45,25 @@ const CLAVES_AJUSTES = ['internal_name', 'title', 'slug', 'header_style', 'visib
 function describirSeccion(s, idioma) {
   if (s.type === 'bloque_global') return { nombre: 'Bloque global', texto: s.bloque?.name ?? '' }
   const e = esquemaDe(s.type)
-  return { nombre: e?.nombre ?? s.type, texto: e ? primerTexto(e.contenido, s.content, idioma) : '' }
+  return { nombre: e?.nombre ?? s.type, texto: e ? (primerTexto(e.contenido, s.content, idioma) || resumenSinTexto(e, s.content)) : '' }
+}
+
+/** Sin texto: cuántos elementos tiene su lista («3 imágenes») o la opción elegida («Subpáginas de una página»). */
+function resumenSinTexto(e, content = {}) {
+  const campos = Object.entries(e.contenido ?? {})
+  for (const [clave, campo] of campos) {
+    const v = content?.[clave]
+    if (campo.tipo === 'lista' && Array.isArray(v) && v.length) {
+      return `${v.length} ${String(campo.etiqueta ?? 'elementos').replace(/\s*\(.*\)$/, '').toLowerCase()}`
+    }
+  }
+  for (const [clave, campo] of campos) {
+    if (campo.tipo !== 'seleccion') continue
+    const v = content?.[clave] ?? campo.defecto
+    const op = (campo.opciones ?? []).find((o) => o[0] === v)
+    if (op) return op[1]
+  }
+  return ''
 }
 
 /** Lo que guarda el guardador de una sección (un bloque global solo se oculta o se muestra). */
@@ -110,34 +131,33 @@ export default function EditorPagina({ params }) {
   const pestana = params.pestana ?? 'secciones'
   const ir = (cambios) => navegar(rutaDe('editor', { id: pagina.id, pestana, seccion: params.seccion, ...cambios }), { reemplazar: true })
 
+  const rutaWeb = pagina.path?.[idioma] ?? pagina.path?.es ?? '/'
+
   return (
     <>
-      <Cabecera
-        antes={<Enlace a="/admin/paginas">← Páginas</Enlace>}
-        titulo={enPantalla.internal_name}
-        descripcion={(
-          <>
-            <span className="op-arbol__ruta">{pagina.path?.[idioma] ?? pagina.path?.es ?? ''}</span>{' '}
-            <Insignia>{TIPOS[pagina.kind]}</Insignia>{' '}
+      <header className="op-cabecera op-cabecera--editor">
+        <div className="op-cabecera__bloque">
+          <p className="op-cabecera__migas"><Enlace a="/admin/paginas">Páginas</Enlace> <span aria-hidden="true">›</span> {TIPOS[pagina.kind]}</p>
+          <div className="op-cabecera__nombre">
+            <h1 className="op-cabecera__titulo" tabIndex={-1} data-titulo-pantalla>{enPantalla.internal_name}</h1>
+            <span className="op-arbol__ruta">{rutaWeb}</span>
             {!enPantalla.visible ? <Insignia tono="gris">Oculta</Insignia> : <Insignia tono="verde">Visible</Insignia>}
-          </>
-        )}
-        acciones={(
-          <>
-            <BarraEdicion edicion={edicion} />
-            <a className="op-boton" href={rutaVistaPrevia(pagina.path?.[idioma] ?? pagina.path?.es ?? '/')} target="_blank" rel="noopener">
-              Vista previa a pantalla completa<span className="op-oculto"> (se abre en otra pestaña)</span>
-            </a>
-            <button type="button" className="op-boton" disabled title="Llega en la fase 4">Descartar cambios de esta página · fase 4</button>
-          </>
-        )}
-      />
-      <div className="op-pestanas op-pestanas--pagina" role="tablist" aria-label="Partes de la página">
-        {[['secciones', 'Secciones'], ['ajustes', 'Ajustes de la página']].map(([clave, titulo]) => (
-          <button key={clave} type="button" role="tab" aria-selected={pestana === clave} className="op-pestanas__boton"
-            onClick={() => ir({ pestana: clave })}>{titulo}</button>
-        ))}
-      </div>
+          </div>
+        </div>
+        <div className="op-pestanas op-pestanas--pagina" role="tablist" aria-label="Partes de la página">
+          {[['secciones', 'Secciones'], ['ajustes', 'Ajustes de la página']].map(([clave, titulo]) => (
+            <button key={clave} type="button" role="tab" aria-selected={pestana === clave} className="op-pestanas__boton"
+              onClick={() => ir({ pestana: clave })}>{titulo}</button>
+          ))}
+        </div>
+        <div className="op-cabecera__acciones">
+          <BarraEdicion edicion={edicion} />
+          <a className="op-boton" href={rutaVistaPrevia(rutaWeb)} target="_blank" rel="noopener" title="Vista previa a pantalla completa">
+            Vista previa<Icono nombre="fuera" tam={16} /><span className="op-oculto"> a pantalla completa (se abre en otra pestaña)</span>
+          </a>
+          <BotonAyuda apartado="editor" nombre="Editor de página" />
+        </div>
+      </header>
       {pestana === 'ajustes'
         ? <AjustesPagina pagina={pagina} edicion={edicion} referencias={refs.referencias} setDatos={setDatos} recargar={carga.recargar} irAjustes={() => ir({ pestana: 'ajustes' })} />
         : <Secciones pagina={enPantalla} seleccion={params.seccion} ir={ir} recargar={carga.recargar} setDatos={setDatos} referencias={refs.referencias}
@@ -248,56 +268,86 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
   return (
     <div className="op-editor">
       <section className="op-editor__lista" aria-labelledby="ed-secciones">
-        <h2 id="ed-secciones" className="op-tarjeta__titulo">Secciones ({secciones.length})</h2>
-        <p className="op-ayuda">Arrastra por el asa <span aria-hidden="true">⠿</span> para cambiar el orden, o usa ↑ ↓.</p>
+        <div className="op-editor__lista-cabecera">
+          <h2 id="ed-secciones" className="op-tarjeta__titulo">Secciones</h2>
+          <span className="op-editor__cuenta" aria-label={`${secciones.length} secciones`}>{secciones.length}</span>
+        </div>
         <AvisoError error={accion.error} alRecargar={recargar} alReintentar={recargar} />
         <Hecho texto={accion.hecho} />
-        <button type="button" className="op-boton op-boton--bloque" disabled={bloqueado} onClick={() => setBiblioteca({ despues_de: null })}>+ Añadir sección al principio</button>
+        {secciones.length ? <HuecoAnadir alAnadir={() => setBiblioteca({ despues_de: null })} desactivado={bloqueado} primero /> : null}
         <ol className="op-secciones" ref={arrastre.contenedor}>
           {secciones.map((s, i) => {
             const d = describirSeccion(s, idioma)
             const elegida = actual?.id === s.id
+            const titulo = `${i + 1}. ${d.nombre}`
+            const asa = arrastre.asa(s.id, titulo)
+            const sinCopia = s.type === 'ficha_trabajo'
+            const opciones = [
+              { texto: 'Añadir sección debajo', icono: 'mas', alElegir: () => setBiblioteca({ despues_de: s.id }), sinDevolverFoco: true },
+              ...(sinCopia ? [] : [
+                { texto: 'Duplicar', icono: 'copiar', alElegir: () => duplicar(s) },
+                { texto: 'Copiar a otra página…', icono: 'enviar', alElegir: () => setCopiar(s), sinDevolverFoco: true },
+              ]),
+              ...(i > 0 ? [{ texto: 'Subir', icono: 'arriba', alElegir: () => mover(s, -1), separar: true }] : []),
+              ...(i < secciones.length - 1 ? [{ texto: 'Bajar', icono: 'abajo', alElegir: () => mover(s, 1), separar: i === 0 }] : []),
+              { texto: 'Borrar…', icono: 'papelera', peligro: true, separar: true, alElegir: () => setBorrar(s), sinDevolverFoco: true },
+            ]
             return (
               <li key={s.id} {...arrastre.elemento(s.id)}
                 className={`op-secciones__item${elegida ? ' op-secciones__item--elegida' : ''}${s.hidden ? ' op-secciones__item--oculta' : ''}${arrastre.clase(s.id)}`}>
                 <div className="op-secciones__fila">
-                  <Asa {...arrastre.asa(s.id, `${i + 1}. ${d.nombre}`)} />
-                  <button type="button" className="op-secciones__boton" aria-current={elegida ? 'true' : undefined} onClick={() => elegir(s.id)}>
-                    <span className="op-secciones__tipo">{i + 1}. {d.nombre}{s.hidden ? ' · oculta' : ''}
-                      {conFinos(s.design) ? <span className="op-secciones__finos" title="Tiene ajustes finos"><span className="op-oculto"> · con ajustes finos</span></span> : null}
-                    </span>
-                    <span className="op-secciones__texto">{d.texto || 'Sin texto'}</span>
+                  <button type="button" {...asa} aria-hidden={undefined} className={`${asa.className} op-secciones__asa`} title={undefined}
+                    aria-label={`Mover «${titulo}»: arrastra, o usa ↑ ↓`} aria-keyshortcuts="ArrowUp ArrowDown" disabled={bloqueado}
+                    onKeyDown={(e) => {
+                      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+                      e.preventDefault()
+                      const delta = e.key === 'ArrowUp' ? -1 : 1
+                      if ((delta < 0 && i === 0) || (delta > 0 && i === secciones.length - 1)) return
+                      mover(s, delta).then(() => setTimeout(() => document.querySelector(`[data-asa="${s.id}"]`)?.focus(), 0))
+                    }}>
+                    <svg viewBox="0 0 12 18" width="12" height="18" focusable="false" aria-hidden="true">
+                      {[3, 9].map((x) => [3, 9, 15].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" />))}
+                    </svg>
                   </button>
+                  <button type="button" className="op-secciones__boton" aria-current={elegida ? 'true' : undefined} onClick={() => elegir(s.id)}>
+                    <span className="op-secciones__tipo">
+                      <span className="op-secciones__num">{i + 1}<span className="op-oculto">. </span></span>
+                      <span className="op-secciones__nombre">{d.nombre}</span>
+                      {s.type === 'bloque_global' ? <span className="op-secciones__global">global</span> : null}
+                      {conFinos(s.design) ? <span className="op-secciones__finos" title="Tiene ajustes finos"><span className="op-oculto"> · con ajustes finos</span></span> : null}
+                      {s.hidden ? <span className="op-oculto"> · oculta</span> : null}
+                    </span>
+                    <span className="op-secciones__texto">{s.hidden ? 'Oculta · no sale en la web' : (d.texto || 'Sin texto')}</span>
+                  </button>
+                  <span className="op-secciones__acciones">
+                    <button type="button" className="op-secciones__icono op-secciones__ojo" disabled={bloqueado} aria-pressed={Boolean(s.hidden)}
+                      aria-label={`${s.hidden ? 'Mostrar' : 'Ocultar'} «${titulo}»`} title={s.hidden ? 'Mostrar en la web' : 'Ocultar en la web'} onClick={() => alternar(s)}>
+                      <Icono nombre={s.hidden ? 'ojo_no' : 'ojo'} tam={18} />
+                    </button>
+                    <MenuAcciones className="op-secciones__icono op-secciones__mas" etiqueta={`Más acciones de «${titulo}»`} titulo="Más acciones"
+                      desactivado={bloqueado} contenido={<Icono nombre="mas3" tam={18} />} opciones={opciones} />
+                  </span>
                 </div>
-                {elegida ? (
-                  <div className="op-secciones__acciones" role="group" aria-label="Acciones de la sección">
-                    <button type="button" className="op-boton op-boton--icono" disabled={bloqueado || i === 0} onClick={() => mover(s, -1)} aria-label="Subir la sección">↑</button>
-                    <button type="button" className="op-boton op-boton--icono" disabled={bloqueado || i === secciones.length - 1} onClick={() => mover(s, 1)} aria-label="Bajar la sección">↓</button>
-                    <button type="button" className="op-boton" disabled={bloqueado} aria-pressed={Boolean(s.hidden)} onClick={() => alternar(s)}>{s.hidden ? 'Mostrar' : 'Ocultar'}</button>
-                    <button type="button" className="op-boton" disabled={bloqueado || s.type === 'ficha_trabajo'} onClick={() => duplicar(s)}>Duplicar</button>
-                    <button type="button" className="op-boton" disabled={bloqueado || s.type === 'ficha_trabajo'} onClick={() => setCopiar(s)}>Copiar a otra página</button>
-                    <button type="button" className="op-boton" disabled={bloqueado} onClick={() => setBiblioteca({ despues_de: s.id })}>+ Añadir debajo</button>
-                    <button type="button" className="op-boton" disabled title="Llega en la fase 6">{s.type === 'bloque_global' ? 'Desvincular' : 'Convertir en bloque global'} · fase 6</button>
-                    <button type="button" className="op-boton op-boton--peligro-suave" disabled={bloqueado} onClick={() => setBorrar(s)}>Borrar</button>
-                  </div>
-                ) : null}
+                {i < secciones.length - 1 ? <HuecoAnadir alAnadir={() => setBiblioteca({ despues_de: s.id })} desactivado={bloqueado} /> : null}
               </li>
             )
           })}
         </ol>
-        {secciones.length ? <button type="button" className="op-boton op-boton--bloque" disabled={bloqueado} onClick={() => setBiblioteca({ despues_de: secciones.at(-1).id })}>+ Añadir sección al final</button> : null}
+        <button type="button" className="op-boton op-boton--bloque op-secciones__anadir-fin" disabled={bloqueado}
+          onClick={() => setBiblioteca({ despues_de: secciones.at(-1)?.id ?? null })}>
+          <Icono nombre="mas" tam={18} />Añadir sección{secciones.length ? <span className="op-oculto"> al final</span> : null}
+        </button>
       </section>
 
       <section className="op-editor__formulario" aria-labelledby="ed-formulario">
         {actual ? (
           <>
-            <h2 id="ed-formulario" ref={tituloFormulario} tabIndex={-1} className="op-tarjeta__titulo">{describirSeccion(actual, idioma).nombre}</h2>
+            <h2 id="ed-formulario" ref={tituloFormulario} tabIndex={-1} className="op-tarjeta__titulo op-editor__titulo-seccion" data-num={ids.indexOf(actual.id) + 1}>{describirSeccion(actual, idioma).nombre}</h2>
             {actual.type === 'bloque_global' ? (
               <div className="op-tarjeta">
                 <p>Esta sección muestra el bloque global <strong>«{actual.bloque?.name}»</strong>, que se comparte con otras páginas. Se edita en Bloques globales: el cambio se verá en todas.</p>
                 <p><Enlace className="op-boton" a={rutaDe('bloque', { id: actual.global_block_id })}>Editar el bloque «{actual.bloque?.name}»</Enlace></p>
                 {finos.activo ? <p className="op-aviso op-aviso--ambar">Los ajustes finos de un bloque global se hacen en Bloques globales y valen en todas las páginas: <Enlace a={rutaDe('bloque', { id: actual.global_block_id })}>Editar el bloque</Enlace>.</p> : null}
-                <p className="op-ayuda">«Desvincular» (convertirlo en una sección propia de esta página) llega en la fase 6.</p>
               </div>
             ) : (
               <EditorSeccion
@@ -349,6 +399,21 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
         </Confirmar>
       ) : null}
       {copiar ? <CopiarSeccion seccion={copiar} pagina={pagina} paginas={referencias.paginas} antes={edicion.ya} alCerrar={() => setCopiar(null)} /> : null}
+    </div>
+  )
+}
+
+/**
+ * «+ Añadir sección» entre dos secciones: una línea que aparece al pasar el
+ * ratón por el hueco. Con el teclado se añade desde «⋯ › Añadir sección
+ * debajo» o con «Añadir sección» al final, así que este botón no recibe el foco.
+ */
+function HuecoAnadir({ alAnadir, desactivado, primero = false }) {
+  return (
+    <div className={`op-secciones__hueco${primero ? ' op-secciones__hueco--primero' : ''}`} aria-hidden="true">
+      <button type="button" tabIndex={-1} className="op-secciones__anadir" disabled={desactivado} onClick={alAnadir}>
+        <Icono nombre="mas" tam={16} />Añadir sección
+      </button>
     </div>
   )
 }
@@ -406,7 +471,6 @@ function VistaDeLaPagina({ pagina, actual, previa, alElegir, idioma, vista, refe
               ancho={ancho}
               alCambiarAncho={setAncho}
               finos={finos}
-              nombreSeccion={actual ? `${indice}. ${nombreActual}` : ''}
               alActualizar={previa.recargar}
               actualizando={previa.cargando}
               imagenesDe={actual && actual.type !== 'bloque_global' ? actual.id : undefined}

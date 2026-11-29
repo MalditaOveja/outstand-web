@@ -267,3 +267,74 @@ export function textoValor(prop, valor) {
 
 /** La clase de un elemento con su contenido (null si no existe o se borró). */
 export const claseDelElemento = (tipo, elemento, content) => (elemento ? claseDe(tipo, elemento, content) : null)
+
+/** El motivo de un tope de una cifra de la pestaña (null si no hay que decir nada). */
+function mensajeTope(prop, tope, valor, columna) {
+  if (!tope) return null
+  if (prop === 'ancho') {
+    if (tope === 'max') return columna !== undefined && valor >= columna ? `Tope: es el ancho de su columna (${columna} px). Nada se sale de la pantalla.` : 'Tope: es el ancho máximo.'
+    return 'Tope: es el ancho mínimo.'
+  }
+  if (prop === 'alto') return tope === 'max' ? 'Tope: es el alto máximo.' : 'Tope: es el alto mínimo.'
+  if (prop === 'aire_arriba' || prop === 'aire_abajo') return tope === 'max' ? MENSAJES_TOPE.max_aire : null
+  return null
+}
+
+/**
+ * Los botones − y + de una cifra de la pestaña «Ajustes finos» (1 px; 10 px con
+ * Mayús). Mover usa las mismas reglas que ← → sobre la vista previa. Parte de
+ * lo que vale ahora (propio, heredado o automático medido) y nunca pasa de los topes.
+ * @param {{ prop: string, sentido: number, mayus?: boolean, design: object, dispositivo: string, elemento: string,
+ *           clase: string, medidas?: object, alineacion?: string }} p
+ * @returns {{ cambios: object | null, tope: string | null, mensaje: string | null }}
+ */
+export function pasoCifra({ prop, sentido, mayus = false, design, dispositivo, elemento, clase, medidas = {}, alineacion = 'centrada' }) {
+  if (prop === 'mover_x') {
+    return pasoFlecha({ tecla: sentido < 0 ? 'ArrowLeft' : 'ArrowRight', mayus, design, dispositivo, elemento, clase, medidas, alineacion })
+  }
+  const paso = (mayus ? PASO_GRANDE : PASO) * (sentido < 0 ? -1 : 1)
+  const v = valoresActuales(design, dispositivo, elemento, medidas)
+  const [min] = LIMITES[dispositivo]?.[prop] ?? [0]
+  const base = v[prop]?.valor ?? medidas[prop] ?? min
+  const columna = prop === 'ancho' && medidas.columna ? Math.floor(medidas.columna) : undefined
+  const { valor, tope } = limitar(dispositivo, prop, base + paso, { max: columna })
+  const mensaje = mensajeTope(prop, tope, valor, columna)
+  if (valor === base && v[prop]?.origen === 'propio') return { cambios: null, tope: mensaje ? tope : null, mensaje }
+  const cambios = { [prop]: valor }
+  // Al ensanchar, si ya no cabe el desplazamiento, se acerca al centro (como con el asa).
+  if (prop === 'ancho' && columna) {
+    const x = v.mover_x?.origen === 'propio' ? v.mover_x.valor : 0
+    if (x) {
+      const h = huecoLateral({ ancho: valor, columna, alineacion })
+      const nx = Math.min(h.max, Math.max(h.min, x))
+      if (nx !== x) cambios.mover_x = nx
+    }
+  }
+  return { cambios, tope: mensaje ? tope : null, mensaje }
+}
+
+/**
+ * ¿Está una cifra propia en su tope? Para pintarla en ámbar, apagar el botón
+ * que ya no hace nada y decir el motivo. El aire a 0 o mover a 0 no son topes.
+ * @returns {null | { lado: 'min' | 'max', mensaje: string }}
+ */
+export function topeCifra({ prop, actual, dispositivo, medidas = {}, alineacion = 'centrada', ancho }) {
+  if (!actual || actual.origen !== 'propio') return null
+  const v = actual.valor
+  const [min, maxBase] = LIMITES[dispositivo]?.[prop] ?? [-Infinity, Infinity]
+  if (prop === 'mover_x') {
+    const a = ancho ?? medidas.ancho
+    if (!a || !medidas.columna || !v) return null
+    const h = huecoLateral({ ancho: a, columna: medidas.columna, alineacion })
+    if (v >= h.max) return { lado: 'max', mensaje: MENSAJES_TOPE.lados }
+    if (v <= h.min) return { lado: 'min', mensaje: MENSAJES_TOPE.lados }
+    return null
+  }
+  // Fuera de los límites no es un tope: es un error, y lo dice la validación junto al campo.
+  if (v > maxBase || v < min) return null
+  const columna = prop === 'ancho' && medidas.columna ? Math.floor(medidas.columna) : undefined
+  const max = columna === undefined ? maxBase : Math.min(maxBase, columna)
+  if (v >= max) return { lado: 'max', mensaje: mensajeTope(prop, 'max', v, columna) }
+  if (v === min && prop !== 'aire_arriba' && prop !== 'aire_abajo') return { lado: 'min', mensaje: mensajeTope(prop, 'min', v, columna) }
+  return null
+}

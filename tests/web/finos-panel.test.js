@@ -2,7 +2,7 @@
 // con design.finos (src/admin/finos.js). Sin navegador.
 import { describe, it, expect } from 'vitest'
 import {
-  elementosParaPanel, fijarFinos, restablecerFinos, tieneAjustes, valoresActuales, pasoFlecha, arrastrarAsa,
+  pasoCifra, topeCifra, elementosParaPanel, fijarFinos, restablecerFinos, tieneAjustes, valoresActuales, pasoFlecha, arrastrarAsa,
   limitar, huecoLateral, unidad, dispositivoDeAncho, etiquetaCambio, textoValor, nombreCorto,
 } from '../../src/admin/finos.js'
 
@@ -136,5 +136,42 @@ describe('Textos del deshacer y de los anuncios', () => {
     expect(textoValor('aire_abajo', 24)).toBe('Aire abajo: 24 px')
     expect(textoValor('mover_x', 12)).toBe('Mover: +12 px')
     expect(textoValor('proporcion', '4:3')).toBe('Proporción: 4:3')
+  })
+})
+
+describe('− y + de la pestaña (fase 3, parte 5b)', () => {
+  const base = { dispositivo: 'escritorio', elemento: 'titulo', clase: 'texto' }
+  it('parten de lo que vale ahora (automático medido, heredado o propio): 1 px; con Mayús, 10 px', () => {
+    expect(pasoCifra({ ...base, prop: 'aire_abajo', sentido: 1, design: {}, medidas: { aire_abajo: 48 } }).cambios).toEqual({ aire_abajo: 49 })
+    expect(pasoCifra({ ...base, prop: 'aire_abajo', sentido: -1, mayus: true, design: { finos: { escritorio: { titulo: { aire_abajo: 24 } } } } }).cambios).toEqual({ aire_abajo: 14 })
+    // En el móvil, lo heredado (la mitad del escritorio) pasa a ser propio.
+    const movil = pasoCifra({ prop: 'aire_abajo', sentido: 1, dispositivo: 'movil', elemento: 'titulo', clase: 'texto', design: { finos: { escritorio: { titulo: { aire_abajo: 30 } } } } })
+    expect(movil.cambios).toEqual({ aire_abajo: 16 })
+  })
+  it('nunca pasan de los topes, y el tope del ancho es su columna', () => {
+    const r = pasoCifra({ ...base, prop: 'ancho', sentido: 1, mayus: true, design: { finos: { escritorio: { titulo: { ancho: 1290 } } } }, medidas: { columna: 1296 } })
+    expect(r.cambios).toEqual({ ancho: 1296 })
+    expect(r.mensaje).toBe('Tope: es el ancho de su columna (1296 px). Nada se sale de la pantalla.')
+    const otra = pasoCifra({ ...base, prop: 'ancho', sentido: 1, design: { finos: { escritorio: { titulo: { ancho: 1296 } } } }, medidas: { columna: 1296 } })
+    expect(otra.cambios).toBe(null)
+    expect(pasoCifra({ ...base, prop: 'aire_arriba', sentido: 1, design: { finos: { escritorio: { titulo: { aire_arriba: 400 } } } } }).mensaje).toBe('Tope: es el máximo de aire.')
+    // Aire a 0: se queda en 0 sin aviso (no es un tope que haya que explicar).
+    expect(pasoCifra({ ...base, prop: 'aire_arriba', sentido: -1, design: { finos: { escritorio: { titulo: { aire_arriba: 0 } } } } })).toEqual({ cambios: null, tope: null, mensaje: null })
+  })
+  it('al ensanchar, el desplazamiento se acerca al centro si ya no cabe; mover usa las reglas de ← →', () => {
+    const design = { finos: { escritorio: { titulo: { ancho: 1000, mover_x: 145 } } } }
+    expect(pasoCifra({ ...base, prop: 'ancho', sentido: 1, mayus: true, design, medidas: { columna: 1296 } }).cambios).toEqual({ ancho: 1010, mover_x: 143 })
+    expect(pasoCifra({ ...base, prop: 'mover_x', sentido: 1, design, medidas: { columna: 1296 } }).cambios).toEqual({ mover_x: 146 })
+  })
+  it('topeCifra: en ámbar solo lo propio en el límite; fuera de los límites es un error, no un tope', () => {
+    const t = (prop, valor, medidas = {}, extra = {}) => topeCifra({ prop, actual: { valor, origen: 'propio' }, dispositivo: 'escritorio', medidas, ...extra })
+    expect(t('ancho', 1296, { columna: 1296 })).toEqual({ lado: 'max', mensaje: 'Tope: es el ancho de su columna (1296 px). Nada se sale de la pantalla.' })
+    expect(t('ancho', 120)?.lado).toBe('min')
+    expect(t('aire_arriba', 400)?.lado).toBe('max')
+    expect(t('aire_arriba', 0)).toBe(null)
+    expect(t('aire_arriba', 999)).toBe(null)
+    expect(t('mover_x', 148, { columna: 1296 }, { ancho: 1000 })?.lado).toBe('max')
+    expect(t('mover_x', 0, { columna: 1296 }, { ancho: 1000 })).toBe(null)
+    expect(topeCifra({ prop: 'ancho', actual: { valor: 1296, origen: 'automatico' }, dispositivo: 'escritorio', medidas: { columna: 1296 } })).toBe(null)
   })
 })

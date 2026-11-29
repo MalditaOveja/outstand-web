@@ -5,7 +5,8 @@
 //   en una caja de ese ancho y se escala para que quepa en la columna. Como los
 //   estilos de la web usan container queries (se adaptan al ancho de .os-site,
 //   no al de la ventana), a 390 se ve la versión móvil de verdad.
-// - Idioma: ES · EN · CA, también los apagados (para revisar traducciones).
+// - Idioma: el de edición del panel («Editando en», también los apagados,
+//   para revisar traducciones). Un solo lugar decide el idioma.
 // - Un clic en una sección la elige en el formulario (data-seccion), y lo que
 //   está elegido se marca con un recuadro. Los enlaces no navegan y los
 //   formularios no se envían.
@@ -23,9 +24,9 @@ import { usePanel } from '../contexto.js'
 import { rutaVistaPrevia } from '../rutas.js'
 import { ANCHOS, ANCHO_POR_DEFECTO, pxDe, escalaPara, rutaParaIdioma, idiomaValido, seccionDelClic } from '../vista-en-vivo.js'
 import { CapaFinos } from './AjustesFinos.jsx'
+import { Icono } from './Iconos.jsx'
 
 const CLAVE_ANCHO = 'os_panel_ancho_previa'
-const IDIOMAS = ['es', 'en', 'ca']
 const NOMBRES = { es: 'Español', en: 'English', ca: 'Català' }
 const EN_ESPANOL = { es: 'español', en: 'inglés', ca: 'catalán' }
 const RE_ID = /^[A-Za-z0-9_-]{1,80}$/
@@ -160,20 +161,19 @@ function elementosDe(lienzo, marca) {
  *   alCambiarImagen?: (ruta: Array<string|number>, nombre: string) => void,   clic en una de esas fotos
  *   finos?: object,               ajustes finos (componentes/AjustesFinos.jsx → useAjustesFinos)
  *   ancho?: string, alCambiarAncho?: (a: string) => void,   el ancho, si lo lleva la pantalla (ajustes finos)
- *   nombreSeccion?: string,       «3. Texto» (para la etiqueta de la selección)
  * }} props
  */
 export default function VistaEnVivo({
   sitio, paginaId, marcas = [], etiquetaMarca = 'Sección elegida', alElegir, avisos = null, extra = null,
   anchoInicial, alCerrar, botonCerrar, alActualizar, actualizando = false, imagenesDe, alCambiarImagen,
-  finos, ancho: anchoControlado, alCambiarAncho, nombreSeccion = '',
+  finos, ancho: anchoControlado, alCambiarAncho,
 }) {
   const { idioma: idiomaPanel } = usePanel()
   const [anchoInterno, setAnchoEstado] = useState(() => anchoGuardado(anchoInicial))
   const ancho = anchoControlado ?? anchoInterno
-  const [idioma, setIdioma] = useState(() => idiomaValido(idiomaPanel))
-  // Si cambia el idioma de edición del panel, la vista previa lo sigue.
-  useEffect(() => { setIdioma(idiomaValido(idiomaPanel)) }, [idiomaPanel])
+  // La vista previa enseña siempre el idioma de edición del panel («Editando en»):
+  // un solo lugar decide el idioma, igual que el tamaño (fase 3, parte 5b).
+  const idioma = idiomaValido(idiomaPanel)
   const setAncho = (v) => {
     if (alCambiarAncho) alCambiarAncho(v)
     else setAnchoEstado(v)
@@ -371,25 +371,25 @@ export default function VistaEnVivo({
   return (
     <div className="op-previa" data-ancho={ancho} data-idioma={idioma}>
       <div className="op-previa__barra">
-        <div className="op-previa__grupo" role="group" aria-label="Ancho de la vista previa">
+        <div className="op-previa__grupo" role="group" aria-label="Tamaño de la vista previa">
           {ANCHOS.map((a) => (
-            <button key={a.clave} type="button" className="op-previa__opcion" aria-pressed={ancho === a.clave} onClick={() => setAncho(a.clave)}>
-              {a.nombre} <span className="op-previa__px">{a.px}</span>
+            <button key={a.clave} type="button" className="op-previa__opcion" aria-pressed={ancho === a.clave} onClick={() => setAncho(a.clave)}
+              title={`${a.nombre} · ${a.px} px`}>
+              <Icono nombre={a.clave} tam={16} />{a.nombre}<span className="op-oculto"> ({a.px} px)</span>
             </button>
           ))}
         </div>
-        <div className="op-previa__grupo" role="group" aria-label="Idioma de la vista previa">
-          {IDIOMAS.map((c) => {
-            const off = diferido?.idiomas?.find((i) => i.code === c)?.enabled === false
-            return (
-              <button key={c} type="button" className={cx('op-previa__opcion', off && 'op-previa__opcion--apagado')} aria-pressed={idioma === c}
-                title={`${NOMBRES[c]}${off ? ' · apagado en la web' : ''}`} onClick={() => setIdioma(c)}>
-                {c.toUpperCase()}{off ? <span className="op-oculto"> (apagado en la web)</span> : null}
-              </button>
-            )
-          })}
-        </div>
+        <span className="op-previa__zoom" title={`Se ve al ${Math.round(s * 100)} % de su tamaño real (${px} px)`}>
+          {Math.round(s * 100)} %<span className="op-oculto"> de {px} px</span>
+        </span>
         {extra}
+        {alActualizar ? (
+          <button type="button" className="op-boton op-boton--icono op-previa__accion op-previa__actualizar" onClick={alActualizar} disabled={actualizando}
+            aria-label={actualizando ? 'Actualizando la vista previa…' : 'Actualizar la vista previa (menú, pie y otras páginas)'}
+            title="Vuelve a leer el resto de la web (menú, pie, bloques y otras páginas)">
+            <Icono nombre="refrescar" tam={18} />
+          </button>
+        ) : null}
         {finos ? (
           <button type="button" role="switch" aria-checked={finosActivo} className="op-previa__finos" disabled={!finos.disponible && !finosActivo}
             title={finos.disponible ? 'Apagado: un clic elige la sección. Encendido: el elemento, con asas.' : 'Esta sección no tiene ajustes finos'}
@@ -397,18 +397,8 @@ export default function VistaEnVivo({
             <span className="op-previa__interruptor" aria-hidden="true" />Ajustes finos
           </button>
         ) : null}
-        {alActualizar ? (
-          <button type="button" className="op-boton op-previa__accion" onClick={alActualizar} disabled={actualizando}
-            title="Vuelve a leer el resto de la web (menú, pie, bloques y otras páginas)">
-            {actualizando ? 'Actualizando…' : 'Actualizar'}
-          </button>
-        ) : null}
         {alCerrar ? <button ref={botonCerrar} type="button" className="op-boton op-boton--principal op-previa__accion op-previa__cerrar" onClick={alCerrar}>Cerrar la vista previa</button> : null}
       </div>
-      <p className="op-previa__estado">
-        {datosAncho.nombre} · {px} px{s < 1 ? ` · al ${Math.round(s * 100)} %` : ''} · {NOMBRES[idioma]}
-        {finosActivo ? <span> · Ajustes finos: haz clic en un elemento.</span> : alElegir ? <span> · Haz clic en una sección para editarla.</span> : null}
-      </p>
       {apagado ? (
         <p className="op-previa__aviso">El {EN_ESPANOL[idioma]} está apagado en la web: aquí lo puedes revisar, y lo que falte se ve en español.</p>
       ) : null}
@@ -429,10 +419,10 @@ export default function VistaEnVivo({
                 : <p className="op-previa__fallo">No se encuentra esta página en la vista previa. Pulsa «Actualizar».</p>}
             </ErrorDeVista>
           </div>
-          {finosActivo ? <CapaFinos finos={finos} sel={elementoFino ? medida.sel : null} encima={encima} escala={s} nombreSeccion={nombreSeccion || etiquetaMarca} /> : null}
-          {medida.marcas.map((m, i) => (
+          {finosActivo ? <CapaFinos finos={finos} sel={elementoFino ? medida.sel : null} encima={encima} escala={s} ancho={Math.round(px * s)} /> : null}
+          {finosActivo ? null : medida.marcas.map((m, i) => (
             <div key={i} className="op-previa__marca" style={{ top: `${m.arriba}px`, height: `${m.alto}px` }} aria-hidden="true">
-              {i === 0 && etiquetaMarca && !finosActivo ? <span className="op-previa__marca-etiqueta">{etiquetaMarca}</span> : null}
+              {i === 0 && etiquetaMarca ? <span className="op-previa__marca-etiqueta">{etiquetaMarca}</span> : null}
             </div>
           ))}
           {conImagenes ? medida.imagenes.map((m, i) => {

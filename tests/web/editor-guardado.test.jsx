@@ -342,7 +342,8 @@ describe('ocultar y ordenar', () => {
   it('ocultar se guarda al momento y se puede deshacer', async () => {
     const api = await abrir(rutaDe('editor', { id: 'pag_stands', seccion: 'pag_stands_s03' }), { espera: 10000 })
     expect(web().querySelector('[data-seccion="pag_stands_s03"]')).not.toBeNull()
-    await clic(boton('Ocultar', document.querySelector('.op-secciones__acciones')))
+    // Ojo de la fila elegida (una fila por sección: asa · nombre · ojo · «⋯»).
+    await clic(document.querySelector('.op-secciones__item--elegida .op-secciones__ojo'))
     await esperar(() => api.guardar.mock.calls.length === 1, 'el guardado al momento')
     expect(api.guardar.mock.calls[0][1]).toEqual({ hidden: true })
     expect(document.querySelector('.op-secciones__item--elegida').textContent).toContain('· oculta')
@@ -392,14 +393,44 @@ describe('ocultar y ordenar', () => {
     expect(api.put).not.toHaveBeenCalled()
   })
 
-  it('con ↑ ↓ también se ordena y se deshace', async () => {
+  it('con ↑ ↓ en el asa también se ordena (y el foco se queda en el asa) y se deshace', async () => {
     const api = await abrir(rutaDe('editor', { id: 'pag_stands', seccion: 'pag_stands_s02' }))
-    await clic(document.querySelector('button[aria-label="Subir la sección"]'))
+    const asa = document.querySelector('[data-asa="pag_stands_s02"]')
+    expect(asa.tagName).toBe('BUTTON')
+    expect(asa.getAttribute('aria-label')).toBe('Mover «2. Galería»: arrastra, o usa ↑ ↓')
+    asa.focus()
+    await act(async () => { asa.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true })) })
     await esperar(() => api.put.mock.calls.length === 1)
     expect(api.put.mock.calls[0][1].ids.slice(0, 2)).toEqual(['pag_stands_s02', 'pag_stands_s01'])
     await tecla('z', { en: document.body })
     await esperar(() => api.put.mock.calls.length === 2)
     expect(api.put.mock.calls[1][1].ids.slice(0, 2)).toEqual(['pag_stands_s01', 'pag_stands_s02'])
+    await dormir(10)
+    expect(document.activeElement?.getAttribute('data-asa')).toBe('pag_stands_s02')
+  })
+
+  it('el menú «⋯» de una fila: Añadir debajo, Duplicar, Copiar, Subir, Bajar y Borrar (aparte); con el teclado', async () => {
+    const api = await abrir(rutaDe('editor', { id: 'pag_stands', seccion: 'pag_stands_s01' }))
+    const mas = document.querySelector('button[aria-label="Más acciones de «3. Texto»"]')
+    expect(mas.getAttribute('aria-haspopup')).toBe('menu')
+    await clic(mas)
+    expect(mas.getAttribute('aria-expanded')).toBe('true')
+    const opciones = () => [...document.querySelectorAll('[role="menu"] [role="menuitem"]')]
+    expect(opciones().map((o) => o.textContent)).toEqual(['Añadir sección debajo', 'Duplicar', 'Copiar a otra página…', 'Subir', 'Bajar', 'Borrar…'])
+    expect(document.activeElement).toBe(opciones()[0])
+    // ↓ recorre las opciones; Esc cierra y devuelve el foco al botón.
+    await act(async () => { document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true })) })
+    expect(document.activeElement).toBe(opciones()[1])
+    await act(async () => { document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })) })
+    expect(document.querySelector('[role="menu"]')).toBe(null)
+    expect(document.activeElement).toBe(mas)
+    // «Bajar» guarda el orden nuevo.
+    await clic(mas)
+    await clic(opciones().find((o) => o.textContent === 'Bajar'))
+    await esperar(() => api.put.mock.calls.length === 1, 'el orden')
+    expect(api.put.mock.calls[0][1].ids.indexOf('pag_stands_s03')).toBe(3)
+    // Lo que aún no existe no se enseña.
+    expect(document.querySelector('.op-editor').textContent).not.toMatch(/fase \d/)
   })
 })
 

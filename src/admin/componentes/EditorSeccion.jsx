@@ -61,7 +61,7 @@ export default function EditorSeccion({ esquema, valor, alCambiar, error, alReca
       {error?.tipo === 'conflicto' ? <AvisoError error={error} alRecargar={alRecargar} queEs={queEs} /> : null}
       {error?.tipo === 'validacion' ? <AvisoError error={error} /> : null}
       {antes}
-      <div className="op-pestanas" role="tablist" aria-label="Partes de la sección">
+      <div className="op-pestanas op-pestanas--seccion" role="tablist" aria-label="Partes de la sección">
         {pestanas.map(([clave, titulo, conError]) => (
           <button key={clave} type="button" role="tab" id={`${id}-${clave}`} aria-selected={actual === clave} aria-controls={`${id}-panel`}
             className="op-pestanas__boton" onClick={() => setPestana(clave)}>
@@ -83,11 +83,10 @@ export default function EditorSeccion({ esquema, valor, alCambiar, error, alReca
               <Formulario campos={esquema.diseno} valor={design} prefijo="design" porCampo={porCampo} referencias={referencias}
                 alCambiar={(d, o) => alCambiar({ design: d, content }, o)} />
             ) : <p className="op-ayuda">Esta sección no tiene opciones de diseño.</p>}
-            <p className="op-ayuda">El color del texto, de los enlaces y de los botones se calcula solo según el fondo (§4.2).</p>
+            <p className="op-ayuda">Los colores del texto, los enlaces y los botones van solos según el fondo.</p>
           </>
         )}
       </div>
-      <p className="op-ayuda op-editor-seccion__nota">Se guarda solo en el borrador mientras escribes. Nada llega a la web hasta pulsar Publicar.</p>
     </div>
   )
 }

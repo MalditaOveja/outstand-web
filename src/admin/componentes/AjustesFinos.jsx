@@ -9,15 +9,19 @@
 //   cifra de cada asa. Es el camino con el teclado.
 // - <CapaFinos>: la selección en azul sobre la vista previa (recuadro, nombre,
 //   asas de 44 px, zonas de aire con sus px y topes en ámbar). La dibuja
-//   VistaEnVivo.jsx con las medidas de la página real.
+//   VistaEnVivo.jsx con las medidas de la página real. Sin botones flotantes:
+//   Restablecer está en la pestaña, para no tapar la web.
+// Fase 3, parte 5b: la pestaña es un esquema de caja (boceto aprobado el 28/11).
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   elementosParaPanel, fijarFinos, restablecerFinos, tieneAjustes, valoresActuales, pasoFlecha, arrastrarAsa,
-  etiquetaCambio, textoValor, nombreCorto, dispositivoDeAncho, claseDelElemento, unidad,
-  LIMITES, NOMBRES, PROPORCIONES, NOMBRE_DISPOSITIVO, PAUSA_FLECHAS, PASO, PASO_GRANDE,
+  etiquetaCambio, textoValor, nombreCorto, dispositivoDeAncho, claseDelElemento, unidad, pasoCifra, topeCifra,
+  NOMBRES, PROPORCIONES, NOMBRE_DISPOSITIVO, PAUSA_FLECHAS, PASO_GRANDE,
 } from '../finos.js'
 import { tieneFinos, validarFinos, conFinos } from '../../shared/finos.js'
 import { pxDe } from '../vista-en-vivo.js'
+import { Icono } from './Iconos.jsx'
+import MenuAcciones from './MenuAcciones.jsx'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
 const DISPOSITIVO_TITULO = { escritorio: 'Escritorio', movil: 'Móvil' }
@@ -98,7 +102,7 @@ export function useAjustesFinos({ seccionId, tipo, design = {}, content = {}, ca
     setTemporal(cambios && elegido ? fijarFinos(designRef.current, dispositivo, elegido.clave, cambios) : null)
   }, [elegido, dispositivo])
 
-  const restablecer = useCallback(({ todo = false } = {}) => {
+  const restablecer = useCallback(({ todo = false, dispositivo: disp = dispositivo } = {}) => {
     if (todo) {
       if (!conFinos(designRef.current)) return
       const nuevo = restablecerFinos(designRef.current)
@@ -107,11 +111,11 @@ export function useAjustesFinos({ seccionId, tipo, design = {}, content = {}, ca
       anunciar('Sección restablecida: vuelve al diseño automático.')
       return
     }
-    if (!elegido || !tieneAjustes(designRef.current, dispositivo, elegido.clave)) return
-    const nuevo = restablecerFinos(designRef.current, { elemento: elegido.clave, dispositivo })
+    if (!elegido || !tieneAjustes(designRef.current, disp, elegido.clave)) return
+    const nuevo = restablecerFinos(designRef.current, { elemento: elegido.clave, dispositivo: disp })
     designRef.current = nuevo
-    cambiar(nuevo, { etiqueta: `Restablecer «${nombreCorto(elegido.etiqueta)}» · ${NOMBRE_DISPOSITIVO[dispositivo]}`, agrupar: false })
-    anunciar(`«${nombreCorto(elegido.etiqueta)}» restablecido en ${NOMBRE_DISPOSITIVO[dispositivo]}.`)
+    cambiar(nuevo, { etiqueta: `Restablecer «${nombreCorto(elegido.etiqueta)}» · ${NOMBRE_DISPOSITIVO[disp]}`, agrupar: false })
+    anunciar(`«${nombreCorto(elegido.etiqueta)}» restablecido en ${NOMBRE_DISPOSITIVO[disp]}.`)
   }, [elegido, dispositivo, cambiar, nombre, anunciar])
 
   const alineacion = (designRef.current?.alineacion ?? design.alineacion) === 'izquierda' ? 'izquierda' : 'centrada'
@@ -128,6 +132,16 @@ export function useAjustesFinos({ seccionId, tipo, design = {}, content = {}, ca
     return Boolean(r.cambios || r.mensaje)
   }, [elegido, dispositivo, medidas, alineacion, aplicar, anunciar])
 
+  /** − o + de una cifra de la pestaña (1 px; 10 px con Mayús). Las pulsaciones seguidas son un paso. */
+  const paso = useCallback((prop, sentido, mayus = false) => {
+    if (!elegido) return
+    const r = pasoCifra({ prop, sentido, mayus, design: designRef.current, dispositivo, elemento: elegido.clave, clase: elegido.clase, medidas, alineacion })
+    if (r.cambios) {
+      aplicar(r.cambios, { modo: 'flecha', etiqueta: etiquetaCambio([prop], elegido.etiqueta, dispositivo) })
+      anunciar(r.mensaje ?? `${nombreCorto(elegido.etiqueta)}: ${textoValor(prop, r.cambios[prop])}`, Boolean(r.tope))
+    } else if (r.mensaje) anunciar(r.mensaje, true)
+  }, [elegido, dispositivo, medidas, alineacion, aplicar, anunciar])
+
   const errores = useMemo(() => {
     if (!disponible) return {}
     const r = validarFinos(tipo, designRef.current?.finos ?? design.finos, content, 'design.finos')
@@ -138,52 +152,120 @@ export function useAjustesFinos({ seccionId, tipo, design = {}, content = {}, ca
     disponible, activo, setActivo, elementos, elegido, elegir, soltar: () => setEleccion({ seccion: seccionId, clave: null }),
     seccionId, tipo, design: temporal ?? design, guardado: design, temporal, content, dispositivo, ancho, setAncho,
     setDispositivo: (d) => setAncho(d === 'movil' ? 'movil' : 'escritorio'),
-    medidas, setMedidas, aviso, anunciar, aplicar, previsualizar, restablecer, flecha, alineacion, pide, errores,
+    medidas, setMedidas, aviso, anunciar, aplicar, previsualizar, restablecer, flecha, paso, alineacion, pide, errores,
     u: unidad(dispositivo, pxDe(ancho)),
   }
 }
 
-/** Una cifra de la pestaña: número con su nombre, «automático» o «hereda» debajo y su error. */
-function Cifra({ id, prop, finos, actual, error, compacta = false }) {
+const MENOS = { aire_arriba: 'Menos aire arriba', aire_abajo: 'Menos aire abajo', ancho: 'Más estrecho', alto: 'Menos alto', mover_x: 'Mover a la izquierda' }
+const MAS = { aire_arriba: 'Más aire arriba', aire_abajo: 'Más aire abajo', ancho: 'Más ancho', alto: 'Más alto', mover_x: 'Mover a la derecha' }
+
+/**
+ * Una cifra de la pestaña: su nombre, − y + (1 px; con Mayús, 10 px) y el
+ * número, que también se escribe. Cuatro estados que se distinguen sin
+ * depender del color: automático («auto» en cursiva, borde discontinuo),
+ * propio (azul, con ✕ para volver a automático), heredado del escritorio
+ * («hereda» escrito) y tope (ámbar, «tope» escrito y el botón que ya no hace
+ * nada, apagado).
+ */
+function Cifra({ id, prop, finos, actual, error, tope }) {
   const { dispositivo, elegido } = finos
-  const [min, max] = LIMITES[dispositivo][prop]
   const propio = actual?.origen === 'propio'
+  const heredado = actual?.origen === 'heredado'
   const [texto, setTexto] = useState(propio ? String(actual.valor) : '')
   useEffect(() => { setTexto(propio ? String(actual.valor) : '') }, [propio, actual?.valor, elegido?.clave, dispositivo])
-  const nota = actual?.origen === 'heredado' ? `Hereda del escritorio: ${actual.valor} px`
-    : actual?.origen === 'automatico' && prop !== 'mover_x' ? `Automático: ${actual.valor} px` : prop === 'mover_x' && !propio ? 'En su sitio' : ''
+  const estado = tope ? 'tope' : propio ? 'propio' : heredado ? 'heredado' : 'auto'
+  const nota = heredado ? `Hereda del escritorio: ${actual.valor} px`
+    : actual?.origen === 'automatico' && prop !== 'mover_x' ? `Automático: ahora ${actual.valor} px` : prop === 'mover_x' && !propio ? 'En su sitio' : ''
   const idNota = `${id}-nota`
   const idError = `${id}-error`
+  const lateral = prop === 'mover_x'
   return (
-    <div className={cx('op-finos__cifra', compacta && 'op-finos__cifra--compacta')}>
-      <label className="op-finos__etiqueta" htmlFor={id}>{NOMBRES[prop]}</label>
-      <span className="op-finos__entrada">
-        <input id={id} className="op-entrada op-finos__numero" type="number" inputMode="numeric" step={1} min={min} max={max}
-          value={texto} placeholder={actual?.valor !== undefined ? String(actual.valor) : 'auto'}
-          aria-invalid={error ? 'true' : undefined} aria-describedby={cx(nota && idNota, error && idError) || undefined}
+    <div className={cx('op-finos__cifra', `op-finos__cifra--${estado}`)}>
+      <div className="op-finos__lab">
+        <label className="op-finos__etiqueta" htmlFor={id}>{NOMBRES[prop]}</label>
+        {heredado ? <span className="op-finos__estado">· hereda</span> : null}
+        {tope ? <span className="op-finos__estado op-finos__estado--tope"><Icono nombre="aviso" tam={14} />tope</span> : null}
+        {propio ? (
+          <button type="button" className="op-finos__quitar" title={lateral ? 'Volver a su sitio' : 'Volver a automático'}
+            aria-label={`${lateral ? 'Volver a su sitio' : 'Volver a automático'}: ${NOMBRES[prop]}`}
+            onClick={() => finos.aplicar({ [prop]: null })}>
+            <Icono nombre="cerrar" tam={12} />
+          </button>
+        ) : null}
+      </div>
+      <div className="op-finos__stepper">
+        <button type="button" className="op-finos__paso" aria-label={`${MENOS[prop]} (con Mayús, ${PASO_GRANDE} px)`} disabled={tope?.lado === 'min'}
+          onClick={(e) => finos.paso(prop, -1, e.shiftKey)}>{lateral ? '←' : '−'}</button>
+        <input id={id} className="op-finos__numero" type="text" inputMode="numeric" autoComplete="off" spellCheck={false}
+          value={texto} placeholder={heredado ? String(actual.valor) : lateral ? '0' : 'auto'}
+          aria-invalid={error ? 'true' : undefined} aria-describedby={cx(nota && idNota, error && idError, tope && `${id}-tope`) || undefined}
+          onBlur={() => {
+            // Un ancho escrito por encima de su columna se queda en la columna al salir del campo.
+            const col = finos.medidas?.columna ? Math.floor(finos.medidas.columna) : 0
+            if (prop === 'ancho' && propio && col && actual.valor > col && actual.valor <= 1440) finos.aplicar({ ancho: col })
+          }}
+          onKeyDown={(e) => {
+            if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+            e.preventDefault()
+            finos.paso(prop, e.key === 'ArrowUp' ? 1 : -1, e.shiftKey)
+          }}
           onChange={(e) => {
-            const v = e.target.value
+            const v = e.target.value.trim().replace(/[^0-9-]/g, '')
             setTexto(v)
             if (v === '') { finos.aplicar({ [prop]: null }, { modo: 'escribir' }); return }
+            if (v === '-') return
             const n = Number(v)
             if (Number.isFinite(n)) finos.aplicar({ [prop]: Math.round(n) }, { modo: 'escribir' })
           }} />
-        <span aria-hidden="true">px</span>
-      </span>
-      {nota ? <span className="op-finos__nota" id={idNota}>{nota}</span> : null}
+        <button type="button" className="op-finos__paso" aria-label={`${MAS[prop]} (con Mayús, ${PASO_GRANDE} px)`} disabled={tope?.lado === 'max'}
+          onClick={(e) => finos.paso(prop, 1, e.shiftKey)}>{lateral ? '→' : '+'}</button>
+      </div>
+      {nota ? <span className="op-oculto" id={idNota}>{nota}</span> : null}
+      {tope ? <span className="op-oculto" id={`${id}-tope`}>{tope.mensaje}</span> : null}
       {error ? <span className="op-error-campo" id={idError} role="alert">{error}</span> : null}
     </div>
   )
 }
 
+/** «Restablecer»: solo lo que existe. Con una sola cosa, un botón; con varias, un menú. */
+function Restablecer({ finos }) {
+  const { elegido, dispositivo, design } = finos
+  if (!elegido) return null
+  const corto = nombreCorto(elegido.etiqueta)
+  const otro = dispositivo === 'movil' ? 'escritorio' : 'movil'
+  const opciones = [
+    ...(tieneAjustes(design, dispositivo, elegido.clave) ? [{ texto: `«${corto}» en ${NOMBRE_DISPOSITIVO[dispositivo]}`, alElegir: () => finos.restablecer() }] : []),
+    ...(tieneAjustes(design, otro, elegido.clave) ? [{ texto: `«${corto}» en ${NOMBRE_DISPOSITIVO[otro]}`, alElegir: () => finos.restablecer({ dispositivo: otro }) }] : []),
+  ]
+  // «Toda la sección» solo si hay algo más que lo de arriba (si no, sería lo mismo).
+  const total = ['escritorio', 'movil'].reduce((n, d) => n + Object.keys(design?.finos?.[d] ?? {}).filter((k) => tieneAjustes(design, d, k)).length, 0)
+  if (conFinos(design) && total > opciones.length) opciones.push({ texto: 'Toda la sección', alElegir: () => finos.restablecer({ todo: true }), separar: true })
+  if (!opciones.length) return null
+  if (opciones.length === 1 && opciones[0].texto !== 'Toda la sección') {
+    return (
+      <button type="button" className="op-boton op-finos__restablecer" onClick={opciones[0].alElegir}>
+        <Icono nombre="restablecer" tam={18} />Restablecer<span className="op-finos__restablecer-que">{opciones[0].texto}</span>
+      </button>
+    )
+  }
+  return (
+    <MenuAcciones className="op-boton op-finos__restablecer" alinear="izquierda" etiqueta="Restablecer: elige qué vuelve al diseño automático"
+      contenido={<><Icono nombre="restablecer" tam={18} />Restablecer<Icono nombre="desplegar" tam={16} /></>}
+      opciones={opciones.map((o) => ({ ...o, icono: undefined }))} />
+  )
+}
+
 /**
- * Tercera pestaña del formulario de la sección: elemento, Escritorio | Móvil,
- * las cifras de cada asa, mover con botones y restablecer.
+ * Tercera pestaña del formulario de la sección: un esquema de caja. El aire
+ * va fuera de la caja (bandas de arriba y abajo); mover, el ancho, el alto y
+ * la proporción, dentro. El dispositivo lo decide la barra de la vista previa
+ * (aquí solo se dice): Escritorio y Tableta ajustan el escritorio; Móvil, el móvil.
  * @param {{ finos: object, porCampo?: Record<string,string> }} p
  */
 export function PestanaFinos({ finos, porCampo = {} }) {
   const id = useId()
-  const { elementos, elegido, dispositivo, design, medidas } = finos
+  const { elementos, elegido, dispositivo, design, medidas, alineacion } = finos
   const actuales = elegido ? valoresActuales(design, dispositivo, elegido.clave, medidas) : {}
   const error = (prop) => {
     if (!elegido) return null
@@ -191,19 +273,22 @@ export function PestanaFinos({ finos, porCampo = {} }) {
     return porCampo[c] ?? finos.errores[c] ?? null
   }
   const props = elegido?.propiedades ?? []
-  const conAjustes = elegido ? tieneAjustes(design, dispositivo, elegido.clave) : false
-  const mover = (tecla, e) => finos.flecha(tecla, e?.shiftKey)
+  const tope = (prop) => topeCifra({ prop, actual: actuales[prop], dispositivo, medidas, alineacion, ancho: actuales.ancho?.valor })
+  const cifra = (prop) => (props.includes(prop)
+    ? <Cifra id={`${id}-${prop}`} prop={prop} finos={finos} actual={actuales[prop]} error={error(prop)} tope={tope(prop)} />
+    : null)
+  const topes = elegido ? ['aire_arriba', 'mover_x', 'ancho', 'alto', 'aire_abajo'].filter((p) => props.includes(p)).map(tope).filter(Boolean) : []
+  const heredaAlgo = dispositivo === 'movil' && Object.values(actuales).some((v) => v?.origen === 'heredado')
+  const dentro = ['mover_x', 'ancho', 'alto'].some((p) => props.includes(p))
+  const corto = elegido ? nombreCorto(elegido.etiqueta) : ''
 
   return (
     <div className="op-finos">
-      {!finos.activo ? (
-        <p className="op-ayuda">Con «Ajustes finos» encendido en la vista previa, un clic elige un elemento y se ajusta con sus asas. Aquí se hace lo mismo con el teclado.</p>
-      ) : null}
       <fieldset className="op-finos__grupo">
         <legend className="op-finos__etiqueta">Elemento</legend>
         <div className="op-finos__elementos">
           {elementos.map((e) => (
-            <button key={e.clave} type="button" className={cx('op-boton op-finos__elemento', tieneAjustes(design, dispositivo, e.clave) && 'op-finos__elemento--ajustado')}
+            <button key={e.clave} type="button" className={cx('op-finos__elemento', tieneAjustes(design, dispositivo, e.clave) && 'op-finos__elemento--ajustado')}
               aria-pressed={elegido?.clave === e.clave} onClick={() => finos.elegir(e.clave, undefined, { abrir: false })}>
               {e.etiqueta}{tieneAjustes(design, dispositivo, e.clave) ? <span className="op-oculto"> (con ajustes)</span> : null}
             </button>
@@ -211,68 +296,56 @@ export function PestanaFinos({ finos, porCampo = {} }) {
         </div>
       </fieldset>
 
-      <fieldset className="op-finos__grupo">
-        <legend className="op-finos__etiqueta">Se ajusta en</legend>
-        <div className="op-finos__dispositivos" role="group" aria-label="Dispositivo">
-          {['escritorio', 'movil'].map((d) => (
-            <button key={d} type="button" className="op-finos__dispositivo" aria-pressed={dispositivo === d} onClick={() => finos.setDispositivo(d)}>
-              {DISPOSITIVO_TITULO[d]}
-            </button>
-          ))}
-        </div>
-        <p className="op-ayuda">La tableta se ve proporcional al escritorio. El móvil usa la mitad del aire del escritorio hasta que lo cambies; anchos y movimientos a los lados no se heredan.</p>
-      </fieldset>
-
       {elegido ? (
-        <section className="op-finos__caja" aria-label={`Ajustes de «${nombreCorto(elegido.etiqueta)}» en ${NOMBRE_DISPOSITIVO[dispositivo]}`}>
-          {props.includes('aire_arriba') ? <Cifra id={`${id}-at`} prop="aire_arriba" finos={finos} actual={actuales.aire_arriba} error={error('aire_arriba')} /> : null}
-          <div className="op-finos__medio">
-            <div className="op-finos__elegido" aria-hidden="true">
-              <strong>{nombreCorto(elegido.etiqueta)}</strong>
-              {props.includes('ancho') ? <span>ancho: {actuales.ancho?.origen === 'propio' ? `${actuales.ancho.valor} px` : 'automático'}</span> : null}
-            </div>
-            {props.includes('ancho') ? <Cifra id={`${id}-w`} prop="ancho" finos={finos} actual={actuales.ancho} error={error('ancho')} compacta /> : null}
-            {props.includes('mover_x') ? <Cifra id={`${id}-x`} prop="mover_x" finos={finos} actual={actuales.mover_x} error={error('mover_x')} compacta /> : null}
+        <section className="op-finos__caja" aria-label={`Ajustes de «${corto}» en ${NOMBRE_DISPOSITIVO[dispositivo]}`}>
+          <div className="op-finos__cab">
+            <span className="op-finos__titulo">Caja de «{corto}»</span>
+            <span className={cx('op-finos__dispositivo', dispositivo === 'movil' && 'op-finos__dispositivo--movil')}
+              title="Lo decide el tamaño de la vista previa">
+              <Icono nombre={dispositivo === 'movil' ? 'movil' : 'escritorio'} tam={14} />
+              {DISPOSITIVO_TITULO[dispositivo]}{finos.ancho === 'tableta' ? ' · viendo la tableta' : ''}
+            </span>
           </div>
-          {props.includes('aire_abajo') ? <Cifra id={`${id}-ab`} prop="aire_abajo" finos={finos} actual={actuales.aire_abajo} error={error('aire_abajo')} /> : null}
-          {props.includes('alto') ? <Cifra id={`${id}-h`} prop="alto" finos={finos} actual={actuales.alto} error={error('alto')} /> : null}
-          {props.includes('proporcion') ? (
-            <fieldset className="op-finos__grupo">
-              <legend className="op-finos__etiqueta">Proporción <span className="op-ayuda">(o el alto: nunca los dos)</span></legend>
-              <div className="op-finos__proporciones">
-                <button type="button" className="op-finos__proporcion" aria-pressed={!actuales.proporcion || actuales.proporcion.origen === 'automatico'}
-                  onClick={() => finos.aplicar({ proporcion: null })}>Automática</button>
-                {PROPORCIONES.map((p) => (
-                  <button key={p} type="button" className="op-finos__proporcion" aria-pressed={actuales.proporcion?.valor === p && actuales.alto?.origen !== 'propio'}
-                    onClick={() => finos.aplicar({ proporcion: p })}>{p}</button>
-                ))}
+          {props.includes('aire_arriba') ? <div className="op-finos__banda">{cifra('aire_arriba')}</div> : null}
+          <div className="op-finos__elem">
+            <span className="op-finos__elem-nombre" aria-hidden="true">{corto}</span>
+            {props.includes('proporcion') ? (
+              <fieldset className="op-finos__grupo op-finos__grupo--proporcion">
+                <legend className="op-finos__etiqueta">Proporción</legend>
+                <div className="op-finos__proporciones">
+                  <button type="button" className="op-finos__proporcion" aria-pressed={!actuales.proporcion || actuales.proporcion.origen === 'automatico'}
+                    aria-label="Proporción automática" onClick={() => finos.aplicar({ proporcion: null })}>Auto</button>
+                  {PROPORCIONES.map((p) => (
+                    <button key={p} type="button" className="op-finos__proporcion" aria-pressed={actuales.proporcion?.valor === p && actuales.alto?.origen !== 'propio'}
+                      onClick={() => finos.aplicar({ proporcion: p })}>{p}</button>
+                  ))}
+                </div>
+                {actuales.proporcion?.origen === 'heredado' ? <p className="op-finos__nota">Hereda del escritorio: {actuales.proporcion.valor}</p> : null}
+                {error('proporcion') ? <p className="op-error-campo" role="alert">{error('proporcion')}</p> : null}
+              </fieldset>
+            ) : null}
+            {dentro ? (
+              <div className="op-finos__elem-fila">
+                {cifra('mover_x')}
+                {cifra('ancho')}
+                {cifra('alto')}
               </div>
-              {actuales.proporcion?.origen === 'heredado' ? <p className="op-finos__nota">Hereda del escritorio: {actuales.proporcion.valor}</p> : null}
-              {error('proporcion') ? <p className="op-error-campo" role="alert">{error('proporcion')}</p> : null}
-            </fieldset>
-          ) : null}
-
-          {props.includes('aire_arriba') ? (
-            <fieldset className="op-finos__grupo">
-              <legend className="op-finos__etiqueta">Mover</legend>
-              <div className="op-finos__flechas">
-                <button type="button" className="op-boton op-boton--icono op-finos__flecha op-finos__flecha--arriba" aria-label={`Subir ${PASO} px (con Mayús, ${PASO_GRANDE} px)`} onClick={(e) => mover('ArrowUp', e)}>↑</button>
-                <button type="button" className="op-boton op-boton--icono op-finos__flecha op-finos__flecha--izquierda" aria-label={`A la izquierda ${PASO} px (con Mayús, ${PASO_GRANDE} px)`} disabled={!props.includes('mover_x')} onClick={(e) => mover('ArrowLeft', e)}>←</button>
-                <button type="button" className="op-boton op-boton--icono op-finos__flecha op-finos__flecha--abajo" aria-label={`Bajar ${PASO} px (con Mayús, ${PASO_GRANDE} px)`} onClick={(e) => mover('ArrowDown', e)}>↓</button>
-                <button type="button" className="op-boton op-boton--icono op-finos__flecha op-finos__flecha--derecha" aria-label={`A la derecha ${PASO} px (con Mayús, ${PASO_GRANDE} px)`} disabled={!props.includes('mover_x')} onClick={(e) => mover('ArrowRight', e)}>→</button>
-              </div>
-              <p className="op-ayuda">Subir y bajar pasa aire de arriba a abajo; a los lados, solo dentro de su columna. En la vista previa, con el elemento elegido: <kbd>←↑↓→</kbd> 1 px, <kbd>Mayús</kbd> + flechas 10 px, <kbd>Esc</kbd> lo suelta.</p>
-            </fieldset>
-          ) : null}
-
-          <div className="op-finos__restablecer">
-            <button type="button" className="op-boton" disabled={!conAjustes} onClick={() => finos.restablecer()}>
-              ↺ Restablecer «{nombreCorto(elegido.etiqueta)}» · {NOMBRE_DISPOSITIVO[dispositivo]}
-            </button>
-            <button type="button" className="op-boton" disabled={!conFinos(design)} onClick={() => finos.restablecer({ todo: true })}>Restablecer toda la sección</button>
+            ) : null}
           </div>
+          {props.includes('aire_abajo') ? <div className="op-finos__banda">{cifra('aire_abajo')}</div> : null}
+          {topes.length ? <p className="op-finos__tope" aria-hidden="true"><Icono nombre="aviso" tam={16} />{topes[0].mensaje}</p> : null}
+          {heredaAlgo ? <p className="op-finos__nota">Hasta que lo toques aquí, el móvil usa la mitad del aire del escritorio.</p> : null}
         </section>
       ) : <p className="op-ayuda">Elige un elemento aquí arriba o con un clic en la vista previa.</p>}
+
+      <div className="op-finos__pie">
+        <Restablecer finos={finos} />
+      </div>
+      {elegido && finos.activo ? (
+        <p className="op-finos__pista">Arrastra las asas o usa <kbd>← ↑ ↓ →</kbd> · <kbd>Mayús</kbd> 10 px</p>
+      ) : !finos.activo ? (
+        <p className="op-finos__pista op-finos__pista--interruptor">Enciende «Ajustes finos» en la vista previa para ajustar con las asas.</p>
+      ) : null}
       {/* Lo anuncia la vista previa (role="status"); aquí solo se ve. */}
       <p className={cx('op-finos__aviso', finos.aviso?.tope && 'op-finos__aviso--tope')}>{finos.aviso?.texto ?? ''}</p>
     </div>
@@ -293,10 +366,10 @@ export function NotaFinosDiseno({ design }) {
  *   sel: null | { arriba, izquierda, ancho, alto, mt, mb, imagen?: {arriba, izquierda, ancho, alto}, columna?: {izquierda, ancho} },
  *   encima: null | { arriba, izquierda, ancho, alto, etiqueta },
  *   escala: number,
- *   nombreSeccion: string,
+ *   ancho: number,               ancho de la vista previa en pantalla (para que las cifras no se salgan)
  * }} p   Todas las medidas en px de la pantalla (ya escaladas), relativas a la vista previa.
  */
-export function CapaFinos({ finos, sel, encima, escala, nombreSeccion }) {
+export function CapaFinos({ finos, sel, encima, escala, ancho: anchoCapa = 0 }) {
   const [arrastre, setArrastre] = useState(null) // { asa, x, y, inicio, cambios, tope, mensaje }
   const { elegido, dispositivo } = finos
   const clase = elegido?.clase
@@ -338,6 +411,9 @@ export function CapaFinos({ finos, sel, encima, escala, nombreSeccion }) {
     return encima ? <Encima encima={encima} /> : null
   }
   const v = valoresActuales(finos.design, dispositivo, elegido.clave, finos.medidas)
+  // Una zona de aire fina lleva su cifra fuera: a la derecha si cabe, si no a la izquierda o debajo.
+  const fuera = !anchoCapa || sel.izquierda + sel.ancho + 96 <= anchoCapa ? 'op-finos-capa__aire-fuera'
+    : sel.izquierda >= 96 ? 'op-finos-capa__aire-fuera op-finos-capa__aire-fuera--izquierda' : 'op-finos-capa__aire-fuera op-finos-capa__aire-fuera--debajo'
   const mt = sel.mt ?? 0
   const mb = sel.mb ?? 0
   const imagen = sel.imagen ?? sel
@@ -349,16 +425,16 @@ export function CapaFinos({ finos, sel, encima, escala, nombreSeccion }) {
     <div className={cx('op-finos-capa', arrastre && 'op-finos-capa--arrastrando')} onPointerMove={mover} onPointerUp={soltar} onPointerCancel={soltar}>
       {encima ? <Encima encima={encima} /> : null}
       {/* Zonas de aire (relleno en la sección, margen en los elementos), rayadas. */}
-      {aire && mt > 0 ? (
-        <div className={cx('op-finos-capa__aire', clase === 'seccion' && 'op-finos-capa__aire--dentro')} aria-hidden="true"
+      {aire && mt > 0 && (v.aire_arriba?.origen !== 'automatico' || arrastre?.asa === 'arriba') ? (
+        <div className={cx('op-finos-capa__aire', clase === 'seccion' && 'op-finos-capa__aire--dentro', v.aire_arriba?.origen === 'heredado' && 'op-finos-capa__aire--hereda')} aria-hidden="true"
           style={clase === 'seccion' ? { top: sel.arriba, left: sel.izquierda, width: sel.ancho, height: mt } : { top: sel.arriba - mt, left: sel.izquierda, width: sel.ancho, height: mt }}>
-          {mt >= 14 ? <span>{v.aire_arriba?.valor ?? 0} px</span> : null}
+          <span className={mt < 14 ? fuera : undefined}>{v.aire_arriba?.origen === 'heredado' ? 'hereda ' : ''}{v.aire_arriba?.valor ?? 0} px</span>
         </div>
       ) : null}
-      {aire && mb > 0 ? (
-        <div className={cx('op-finos-capa__aire', clase === 'seccion' && 'op-finos-capa__aire--dentro')} aria-hidden="true"
+      {aire && mb > 0 && (v.aire_abajo?.origen !== 'automatico' || arrastre?.asa === 'abajo') ? (
+        <div className={cx('op-finos-capa__aire', clase === 'seccion' && 'op-finos-capa__aire--dentro', v.aire_abajo?.origen === 'heredado' && 'op-finos-capa__aire--hereda')} aria-hidden="true"
           style={clase === 'seccion' ? { top: sel.arriba + sel.alto - mb, left: sel.izquierda, width: sel.ancho, height: mb } : { top: sel.arriba + sel.alto, left: sel.izquierda, width: sel.ancho, height: mb }}>
-          {mb >= 14 ? <span>{v.aire_abajo?.valor ?? 0} px</span> : null}
+          <span className={mb < 14 ? fuera : undefined}>{v.aire_abajo?.origen === 'heredado' ? 'hereda ' : ''}{v.aire_abajo?.valor ?? 0} px</span>
         </div>
       ) : null}
       {/* Las dos líneas de la columna: el ancho máximo y el hueco para moverlo. */}
@@ -370,7 +446,7 @@ export function CapaFinos({ finos, sel, encima, escala, nombreSeccion }) {
       ) : null}
       <div className={cx('op-finos-capa__sel', tope && 'op-finos-capa__sel--tope')} aria-hidden="true"
         style={{ top: sel.arriba, left: sel.izquierda, width: sel.ancho, height: sel.alto }}>
-        <span className="op-finos-capa__nombre">{nombreCorto(elegido.etiqueta)} · {nombreSeccion}</span>
+        <span className="op-finos-capa__nombre">{nombreCorto(elegido.etiqueta)}</span>
       </div>
       {tope ? (
         <div className="op-finos-capa__tope" aria-hidden="true"
@@ -395,12 +471,6 @@ export function CapaFinos({ finos, sel, encima, escala, nombreSeccion }) {
         'cifra',
       ) : null}
       {arrastre?.mensaje ? <span className="op-finos-capa__mensaje" style={{ top: sel.arriba + sel.alto + mb + 40, left: sel.izquierda }}>{arrastre.mensaje}</span> : null}
-      {/* Restablecer, fuera de la selección para no tapar nada: encima a la derecha (o debajo si no cabe). */}
-      <div className="op-finos-capa__acciones" style={{ top: sel.arriba - (clase === 'seccion' ? 0 : mt) - 54 >= 0 ? sel.arriba - (clase === 'seccion' ? 0 : mt) - 54 : sel.arriba + sel.alto + (clase === 'seccion' ? 0 : mb) + 8, left: sel.izquierda + sel.ancho }}>
-        <span className="op-finos-capa__dispositivo">{DISPOSITIVO_TITULO[dispositivo]}</span>
-        <button type="button" className="op-boton op-boton--mini" disabled={!tieneAjustes(finos.guardado, dispositivo, elegido.clave)}
-          onClick={() => finos.restablecer()}>↺ Restablecer<span className="op-oculto"> «{nombreCorto(elegido.etiqueta)}» en {NOMBRE_DISPOSITIVO[dispositivo]}</span></button>
-      </div>
     </div>
   )
 }

@@ -27,3 +27,40 @@ export function IconoPantalla({ clave }) {
     </svg>
   )
 }
+
+// Iconos de los controles del panel (fase 3, parte 5b). Siempre decorativos:
+// el nombre va en el botón (texto visible o aria-label).
+const UI = {
+  riel: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /><path d="M13 10l2 2-2 2" /></>,
+  riel_plegar: <><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /><path d="M15 10l-2 2 2 2" /></>,
+  ojo: <><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
+  ojo_no: <><path d="M3 3l18 18" /><path d="M10.6 5.1A10 10 0 0 1 22 12s-1.2 2.1-3.4 4M6.3 6.3C3.6 8 2 12 2 12s4 7 10 7c1.7 0 3.2-.5 4.5-1.2" /></>,
+  mas3: <><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none" /><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none" /><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none" /></>,
+  mas: <path d="M12 5v14M5 12h14" />,
+  copiar: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></>,
+  enviar: <><path d="M5 12h12M13 6l6 6-6 6" /><path d="M4 5v14" /></>,
+  arriba: <path d="M12 19V5M6 11l6-6 6 6" />,
+  abajo: <path d="M12 5v14M6 13l6 6 6-6" />,
+  papelera: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
+  restablecer: <><path d="M4 12a8 8 0 1 0 8-8 8 8 0 0 0-6 2.7" /><path d="M4 4v5h5" /></>,
+  desplegar: <path d="M6 9l6 6 6-6" />,
+  escritorio: <><rect x="2" y="4" width="20" height="13" rx="2" /><path d="M8 21h8M12 17v4" /></>,
+  tableta: <><rect x="5" y="2" width="14" height="20" rx="2" /><path d="M11 18h2" /></>,
+  movil: <><rect x="7" y="2" width="10" height="20" rx="2" /><path d="M11 18h2" /></>,
+  refrescar: <><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></>,
+  fuera: <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
+  menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+  cerrar: <path d="M6 6l12 12M18 6L6 18" />,
+  aviso: <><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18v.5" /></>,
+  ok: <path d="M5 12l5 5 9-10" />,
+}
+
+/** Icono de un control. */
+export function Icono({ nombre, tam = 20, className }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" width={tam} height={tam} fill="none" stroke="currentColor" strokeWidth="2"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      {UI[nombre] ?? <circle cx="12" cy="12" r="8" />}
+    </svg>
+  )
+}

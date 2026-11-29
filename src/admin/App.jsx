@@ -1,8 +1,8 @@
 // Panel de Outstand (/admin): estructura común del §3.0.
 // - Menú lateral con las pantallas (desplegable en el móvil).
 // - Barra superior fija: estado («Todo publicado» o «Cambios sin publicar»),
-//   botón Publicar (desactivado hasta la fase 4), idioma de edición y la
-//   persona que ha entrado.
+//   idioma de edición (ES · EN · CA) y la persona que ha entrado. El botón
+//   Publicar aparece con la fase 4 (lo que aún no existe no se enseña).
 // - Si la API responde 401/403: «Acceso no autorizado» y botón de salir.
 //
 // Este archivo y todo lo que importa se cargan con import() diferido desde
@@ -14,7 +14,7 @@ import './admin.css'
 import { crearCliente } from './api.js'
 import { ContextoPanel, usePanel } from './contexto.js'
 import { leerRuta, menuVisible, rutaDe, pantallaDelMenu, PANTALLAS } from './rutas.js'
-import { IconoPantalla } from './componentes/Iconos.jsx'
+import { IconoPantalla, Icono } from './componentes/Iconos.jsx'
 import { Cargando, AvisoError } from './componentes/comun.jsx'
 import Inicio from './pantallas/Inicio.jsx'
 import Paginas from './pantallas/Paginas.jsx'
@@ -193,32 +193,35 @@ function BarraSuperior({ menuAbierto, setMenuAbierto }) {
   const sinPublicar = estado?.cambios_sin_publicar
   const persona = yo ? (yo.name || nombres[yo.email] || yo.email) : ''
   const local = yo?.entorno === 'local'
+  const lista = idiomas.length ? idiomas : [{ code: 'es', name: 'Español', enabled: true }]
+  // Publicar llega en la fase 4: hasta entonces no se enseña (lo que no existe, no está a la vista).
   return (
     <header className="op-barra">
-      <button type="button" className="op-boton op-barra__menu" aria-expanded={menuAbierto} aria-controls="op-menu" onClick={() => { if (!menuAbierto) window.scrollTo(0, 0); setMenuAbierto(!menuAbierto) }}>
-        {menuAbierto ? 'Cerrar' : 'Menú'}
+      <button type="button" className="op-boton op-boton--icono op-barra__menu" aria-expanded={menuAbierto} aria-controls="op-menu"
+        aria-label={menuAbierto ? 'Cerrar el menú' : 'Abrir el menú'} onClick={() => { if (!menuAbierto) window.scrollTo(0, 0); setMenuAbierto(!menuAbierto) }}>
+        <Icono nombre={menuAbierto ? 'cerrar' : 'menu'} tam={22} />
       </button>
       <a href="/admin" className="op-barra__marca" onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navegar('/admin') }}>Outstand <span>panel</span></a>
       <div className="op-barra__estado" role="status" aria-live="polite">
         {estado ? (
           <span className={`op-estado op-estado--${sinPublicar ? 'pendiente' : 'publicado'}`} title={estado.publicado ? `Última publicación: ${estado.publicado.fecha}` : 'Todavía no se ha publicado nunca'}>
-            {sinPublicar ? 'Cambios sin publicar' : 'Todo publicado'}
+            {sinPublicar ? <><span className="op-estado__largo">Cambios sin publicar</span><span className="op-estado__corto" aria-hidden="true">Sin publicar</span></> : <><span className="op-estado__largo">Todo publicado</span><span className="op-estado__corto" aria-hidden="true">Publicado</span></>}
           </span>
         ) : null}
       </div>
-      <div className="op-barra__publicar">
-        <button type="button" className="op-boton op-boton--lima" disabled aria-describedby="op-publicar-nota">Publicar</button>
-        <span id="op-publicar-nota" className="op-barra__nota">fase 4</span>
-      </div>
-      <label className="op-barra__idioma">
-        <span className="op-barra__etiqueta">Idioma de edición</span>
-        <select className="op-entrada op-entrada--barra" value={idioma} onChange={(e) => setIdioma(e.target.value)}>
-          {(idiomas.length ? idiomas : [{ code: 'es', name: 'Español', enabled: true }]).map((i) => (
-            <option key={i.code} value={i.code}>{i.code.toUpperCase()} · {i.name}{i.enabled ? '' : ' (en preparación)'}</option>
+      <div className="op-barra__idioma" role="group" aria-labelledby="op-barra-idioma">
+        <span id="op-barra-idioma" className="op-barra__etiqueta">Editando en</span>
+        <span className="op-barra__idiomas">
+          {lista.map((i) => (
+            <button key={i.code} type="button" className={`op-barra__idio${i.enabled ? '' : ' op-barra__idio--prep'}`} aria-pressed={idioma === i.code}
+              title={`${i.name}${i.enabled ? '' : ' · en preparación (no se ve en la web)'}`} onClick={() => setIdioma(i.code)}>
+              {i.code.toUpperCase()}<span className="op-oculto"> · {i.name}{i.enabled ? '' : ' (en preparación)'}</span>
+            </button>
           ))}
-        </select>
-      </label>
+        </span>
+      </div>
       <div className="op-barra__persona">
+        <span className="op-barra__inicial" aria-hidden="true">{(persona || '?').trim().charAt(0).toUpperCase()}</span>
         <span className="op-barra__nombre" title={yo?.email}>{persona}</span>
         {local ? <span className="op-insignia op-insignia--lima" title="Identidad de desarrollo: solo en tu ordenador">Local</span> : <a className="op-boton op-boton--fantasma" href={URL_SALIR}>Salir</a>}
       </div>
@@ -239,15 +242,19 @@ function guardarDesplegado(v) {
 
 function MenuLateral({ abierto, actual, plegado = false, plegable = false, alAlternar }) {
   const { modulos, navegar } = usePanel()
+  // Plegado: el nombre de cada icono sale en una etiqueta al pasar el ratón o con el foco.
+  const [tip, setTip] = useState(null) // { texto, arriba }
+  const verTip = (texto) => (e) => {
+    if (!plegado) return
+    const r = e.currentTarget.getBoundingClientRect()
+    setTip({ texto, arriba: Math.round(r.top + r.height / 2) })
+  }
+  const quitarTip = () => setTip(null)
+  useEffect(() => { if (!plegado) setTip(null) }, [plegado])
+  const etiquetaPlegar = plegado ? 'Mostrar los nombres del menú' : 'Plegar el menú'
   return (
-    <nav id="op-menu" className={`op-menu${plegado ? ' op-menu--plegado' : ''}`} data-abierto={abierto ? 'si' : 'no'} aria-label="Pantallas del panel">
-      {plegable ? (
-        <button type="button" className="op-boton op-menu__plegar" aria-expanded={!plegado} onClick={alAlternar}
-          title={plegado ? 'Ver los nombres del menú' : 'Plegar el menú a iconos'}>
-          <span aria-hidden="true">{plegado ? '»' : '«'}</span>
-          <span className={plegado ? 'op-oculto' : undefined}>{plegado ? 'Ver los nombres del menú' : 'Plegar el menú'}</span>
-        </button>
-      ) : null}
+    <nav id="op-menu" className={`op-menu${plegado ? ' op-menu--plegado' : ''}`} data-abierto={abierto ? 'si' : 'no'} aria-label="Pantallas del panel"
+      onScroll={quitarTip}>
       {menuVisible(modulos).map((g) => (
         <div key={g.grupo} className="op-menu__grupo">
           <p className="op-menu__titulo">{g.grupo}</p>
@@ -256,7 +263,8 @@ function MenuLateral({ abierto, actual, plegado = false, plegable = false, alAlt
               const href = rutaDe(p.clave)
               return (
                 <li key={p.clave}>
-                  <a href={href} className="op-menu__enlace" aria-current={actual === p.clave ? 'page' : undefined} title={plegado ? p.titulo : undefined}
+                  <a href={href} className="op-menu__enlace" aria-current={actual === p.clave ? 'page' : undefined}
+                    onMouseEnter={verTip(p.titulo)} onMouseLeave={quitarTip} onFocus={verTip(p.titulo)} onBlur={quitarTip}
                     onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navegar(href) }}>
                     <IconoPantalla clave={p.clave} />
                     <span className="op-menu__texto">{p.titulo}</span>
@@ -267,6 +275,16 @@ function MenuLateral({ abierto, actual, plegado = false, plegable = false, alAlt
           </ul>
         </div>
       ))}
+      {plegable ? (
+        <div className="op-menu__pie">
+          <button type="button" className="op-boton op-menu__plegar" aria-expanded={!plegado} onClick={() => { setTip(null); alAlternar() }}
+            onMouseEnter={verTip('Mostrar los nombres')} onMouseLeave={quitarTip} onFocus={verTip('Mostrar los nombres')} onBlur={quitarTip}>
+            <Icono nombre={plegado ? 'riel' : 'riel_plegar'} />
+            <span className={plegado ? 'op-oculto' : undefined}>{etiquetaPlegar}</span>
+          </button>
+        </div>
+      ) : null}
+      {tip ? <span className="op-menu__tip" aria-hidden="true" style={{ top: `${tip.arriba}px` }}>{tip.texto}</span> : null}
     </nav>
   )
 }

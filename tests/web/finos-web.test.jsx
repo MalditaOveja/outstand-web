@@ -125,27 +125,58 @@ describe('Contraste AA del texto de los controles nuevos del panel', () => {
     return '#FFFFFF'
   }
   const CASOS = [
-    ['interruptor apagado', '<button class="op-previa__finos" role="switch" aria-checked="false"><span class="op-previa__interruptor"></span>Ajustes finos</button>'],
-    ['interruptor encendido', '<button class="op-previa__finos" role="switch" aria-checked="true"><span class="op-previa__interruptor"></span>Ajustes finos</button>'],
-    ['elemento', '<button class="op-boton op-finos__elemento" aria-pressed="false">Título</button>'],
-    ['elemento elegido', '<button class="op-boton op-finos__elemento" aria-pressed="true">Título</button>'],
-    ['Escritorio', '<div class="op-finos__dispositivos"><button class="op-finos__dispositivo" aria-pressed="false">Escritorio</button></div>'],
-    ['Móvil elegido', '<div class="op-finos__dispositivos"><button class="op-finos__dispositivo" aria-pressed="true">Móvil</button></div>'],
-    ['proporción', '<div class="op-finos__proporciones"><button class="op-finos__proporcion" aria-pressed="false">4:3</button></div>'],
-    ['proporción elegida', '<div class="op-finos__proporciones"><button class="op-finos__proporcion" aria-pressed="true">4:3</button></div>'],
-    ['flecha', '<div class="op-finos__caja"><button class="op-boton op-boton--icono op-finos__flecha">↑</button></div>'],
-    ['restablecer', '<div class="op-finos__caja"><button class="op-boton">↺ Restablecer «Título» · escritorio</button></div>'],
-    ['restablecer en la vista previa', '<div class="op-finos-capa__acciones"><button class="op-boton op-boton--mini">↺ Restablecer</button></div>'],
-    ['plegar el menú', '<nav class="op-menu"><button class="op-boton op-menu__plegar">Plegar el menú</button></nav>'],
-    ['nombre de la selección', '<span class="op-finos-capa__nombre">Título · 1. Título de página</span>'],
-    ['nombre al pasar el ratón', '<span class="op-finos-capa__encima-nombre">Subtítulo</span>'],
-    ['cifra al arrastrar', '<span class="op-finos-capa__cifra">Aire abajo: 24 px</span>'],
-    ['px del aire', '<div class="op-finos-capa__aire"><span>48 px</span></div>'],
-    ['tope', '<span class="op-finos-capa__mensaje">Tope: no queda aire arriba.</span>'],
-    ['aviso de tope', '<p class="op-previa__aviso-finos op-previa__aviso-finos--tope">Tope</p>'],
-    ['aviso', '<p class="op-previa__aviso-finos">Título: Aire abajo: 24 px</p>'],
-    ['nota de una cifra', '<div class="op-finos__caja"><span class="op-finos__nota">Hereda del escritorio: 24 px</span></div>'],
-    ['dispositivo de la capa', '<div class="op-finos-capa__acciones"><span class="op-finos-capa__dispositivo">Escritorio</span></div>'],
+    ['interruptor apagado', '<button data-o class="op-previa__finos" role="switch" aria-checked="false"><span class="op-previa__interruptor"></span>Ajustes finos</button>'],
+    ['interruptor encendido', '<button data-o class="op-previa__finos" role="switch" aria-checked="true"><span class="op-previa__interruptor"></span>Ajustes finos</button>'],
+    ['elemento', '<button data-o class="op-finos__elemento" aria-pressed="false">Título</button>'],
+    ['elemento elegido', '<button data-o class="op-finos__elemento" aria-pressed="true">Título</button>'],
+    ['dispositivo (escritorio)', '<div class="op-finos__caja"><span data-o class="op-finos__dispositivo">Escritorio</span></div>'],
+    ['dispositivo (móvil)', '<div class="op-finos__caja"><span data-o class="op-finos__dispositivo op-finos__dispositivo--movil">Móvil</span></div>'],
+    ['título de la caja', '<div class="op-finos__caja"><span data-o class="op-finos__titulo">Caja de «Título»</span></div>'],
+    ['nombre del elemento en la caja', '<div class="op-finos__elem"><span data-o class="op-finos__elem-nombre">Título</span></div>'],
+    ['etiqueta de una cifra', '<div class="op-finos__banda"><label data-o class="op-finos__etiqueta">Aire abajo</label></div>'],
+    ['«hereda»', '<div class="op-finos__banda"><span data-o class="op-finos__estado">· hereda</span></div>'],
+    ['«tope»', '<div class="op-finos__banda"><span data-o class="op-finos__estado op-finos__estado--tope">tope</span></div>'],
+    ['− y +', '<div class="op-finos__stepper"><button data-o class="op-finos__paso">+</button></div>'],
+    ['− y + apagado en el tope', '<div class="op-finos__cifra op-finos__cifra--tope"><div class="op-finos__stepper"><button data-o class="op-finos__paso" disabled>+</button></div></div>'],
+    ['cifra propia', '<div class="op-finos__cifra op-finos__cifra--propio"><div class="op-finos__stepper"><input data-o class="op-finos__numero" value="24"></div></div>'],
+    ['cifra en el tope', '<div class="op-finos__cifra op-finos__cifra--tope"><div class="op-finos__stepper"><input data-o class="op-finos__numero" value="1296"></div></div>'],
+    ['✕ volver a automático', '<div class="op-finos__lab"><button data-o class="op-finos__quitar">✕</button></div>'],
+    ['proporción', '<div class="op-finos__proporciones"><button data-o class="op-finos__proporcion" aria-pressed="false">4:3</button></div>'],
+    ['proporción elegida', '<div class="op-finos__proporciones"><button data-o class="op-finos__proporcion" aria-pressed="true">4:3</button></div>'],
+    ['motivo del tope', '<div class="op-finos__caja"><p data-o class="op-finos__tope">Tope: es el ancho de su columna.</p></div>'],
+    ['pista', '<div class="op-finos"><p data-o class="op-finos__pista">En la vista previa: arrastra las asas</p></div>'],
+    ['tecla', '<div class="op-finos__pista"><kbd data-o>Mayús</kbd></div>'],
+    ['restablecer', '<div class="op-finos__pie"><button data-o class="op-boton op-finos__restablecer">Restablecer<span class="op-finos__restablecer-que">«Título» en escritorio</span></button></div>'],
+    ['lo que se restablece', '<div class="op-finos__pie"><span data-o class="op-finos__restablecer-que">«Título» en escritorio</span></div>'],
+    ['nota de la caja', '<div class="op-finos__caja"><p data-o class="op-finos__nota">Hasta que lo toques aquí, el móvil usa la mitad del aire del escritorio.</p></div>'],
+    ['pestaña de la sección', '<div class="op-pestanas op-pestanas--seccion"><button data-o class="op-pestanas__boton" aria-selected="false">Diseño</button></div>'],
+    ['pestaña elegida', '<div class="op-pestanas op-pestanas--seccion"><button data-o class="op-pestanas__boton" aria-selected="true">Ajustes finos</button></div>'],
+    ['número de la sección', '<div class="op-secciones__tipo"><span data-o class="op-secciones__num">3</span></div>'],
+    ['primer texto', '<div class="op-secciones__fila"><span data-o class="op-secciones__texto">Transformando ideas…</span></div>'],
+    ['«global»', '<div class="op-secciones__tipo"><span data-o class="op-secciones__global">global</span></div>'],
+    ['número de secciones', '<div class="op-editor__lista-cabecera"><span data-o class="op-editor__cuenta">10</span></div>'],
+    ['«+ Añadir sección» entre dos', '<div class="op-secciones__hueco"><button data-o class="op-secciones__anadir">Añadir sección</button></div>'],
+    ['«Añadir sección» al final', '<div class="op-editor__lista"><button data-o class="op-boton op-secciones__anadir-fin">Añadir sección</button></div>'],
+    ['opción del menú «⋯»', '<div class="op-menu-acciones"><button data-o class="op-menu-acciones__opcion">Duplicar</button></div>'],
+    ['Borrar en el menú', '<div class="op-menu-acciones"><button data-o class="op-menu-acciones__opcion op-menu-acciones__opcion--peligro">Borrar…</button></div>'],
+    ['tamaño de la vista previa', '<div class="op-previa__grupo"><button data-o class="op-previa__opcion" aria-pressed="false">Tableta</button></div>'],
+    ['tamaño elegido', '<div class="op-previa__grupo"><button data-o class="op-previa__opcion" aria-pressed="true">Escritorio</button></div>'],
+    ['zoom', '<div class="op-previa__barra"><span data-o class="op-previa__zoom">43 %</span></div>'],
+    ['sección elegida (interruptor apagado)', '<div class="op-previa__marca"><span data-o class="op-previa__marca-etiqueta">1. Título de página</span></div>'],
+    ['idioma de edición', '<span class="op-barra__idiomas"><button data-o class="op-barra__idio" aria-pressed="false">EN</button></span>'],
+    ['idioma elegido', '<span class="op-barra__idiomas"><button data-o class="op-barra__idio" aria-pressed="true">ES</button></span>'],
+    ['nombre de un icono del menú', '<nav class="op-menu"><span data-o class="op-menu__tip">Medios</span></nav>'],
+    ['plegar el menú', '<nav class="op-menu"><button data-o class="op-boton op-menu__plegar">Plegar el menú</button></nav>'],
+    ['migas', '<header class="op-cabecera op-cabecera--editor"><p data-o class="op-cabecera__migas">Páginas › Servicio</p></header>'],
+    ['ayuda', '<header class="op-cabecera"><button data-o class="op-ayuda-boton">?</button></header>'],
+    ['nombre de la selección', '<span data-o class="op-finos-capa__nombre">Título</span>'],
+    ['nombre al pasar el ratón', '<span data-o class="op-finos-capa__encima-nombre">Subtítulo</span>'],
+    ['cifra al arrastrar', '<span data-o class="op-finos-capa__cifra">Aire abajo: 24 px</span>'],
+    ['px del aire', '<div class="op-finos-capa__aire"><span data-o>48 px</span></div>'],
+    ['px del aire, fuera de una zona fina', '<div class="op-finos-capa__aire"><span data-o class="op-finos-capa__aire-fuera">24 px</span></div>'],
+    ['tope', '<span data-o class="op-finos-capa__mensaje">Tope: no queda aire arriba.</span>'],
+    ['aviso de tope', '<p data-o class="op-previa__aviso-finos op-previa__aviso-finos--tope">Tope</p>'],
+    ['aviso', '<p data-o class="op-previa__aviso-finos">Título: Aire abajo: 24 px</p>'],
   ]
   it.each(CASOS)('%s: texto ≥ 4,5:1', (_, html) => {
     if (!document.getElementById('css-panel')) {
@@ -159,8 +190,8 @@ describe('Contraste AA del texto de los controles nuevos del panel', () => {
     caja.innerHTML = `<div class="op-tarjeta">${html}</div>`
     document.body.append(caja)
     try {
-      const el = caja.querySelector('.op-tarjeta > *')
-      const objetivo = el.matches('div') ? el.querySelector('button, span') ?? el : el
+      // El elemento con el texto lleva data-o (el resto es el contexto de su fondo).
+      const objetivo = caja.querySelector('[data-o]')
       const texto = aHex(getComputedStyle(objetivo).color)
       expect(texto, getComputedStyle(objetivo).color).not.toBe(null)
       expect(contraste(texto, fondoDe(objetivo)), `${texto} sobre ${fondoDe(objetivo)}`).toBeGreaterThanOrEqual(4.5)
@@ -170,6 +201,10 @@ describe('Contraste AA del texto de los controles nuevos del panel', () => {
   })
   it('las asas son de 44 × 44 px', () => {
     expect(cssPanel).toMatch(/\.op-finos-capa__asa \{[^}]*width: 44px; height: 44px;/)
-    expect(cssPanel).toMatch(/\.op-finos__flecha \{ width: 44px; height: 44px;/)
+    // − y + de la pestaña, la ✕ (zona de 44 px) y las opciones de los menús.
+    expect(cssPanel).toMatch(/\.op-finos__paso \{\s*width: 44px; height: 44px;/)
+    expect(cssPanel).toMatch(/\.op-finos__quitar::before \{ content: ''; position: absolute; inset: -11px; \}/)
+    expect(cssPanel).toMatch(/\.op-menu-acciones__opcion \{[^}]*min-height: 44px;/)
+    expect(cssPanel).toMatch(/\.op-secciones__icono \{[^}]*width: 44px; height: 44px;/)
   })
 })

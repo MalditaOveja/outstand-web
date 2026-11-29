@@ -224,7 +224,12 @@ describe('Interruptor y pestaña', () => {
     expect(boton('Título').getAttribute('aria-pressed')).toBe('true')
     expect(document.querySelector('.op-finos-capa__sel')).not.toBe(null)
     expect(document.querySelectorAll('.op-finos-capa__asa')).toHaveLength(4) // arriba, abajo y los dos lados
-    expect(document.querySelector('.op-finos-capa__nombre').textContent).toBe('Título · 1. Título de página')
+    // Nombre corto, sin la sección (fase 3, parte 5b): una sola etiqueta sobre la web.
+    expect(document.querySelector('.op-finos-capa__nombre').textContent).toBe('Título')
+    // Sin tarjeta flotante de Restablecer sobre la vista previa (no tapa la web).
+    expect(document.querySelector('.op-finos-capa__acciones')).toBe(null)
+    // Con el interruptor encendido no sale el marco de la sección: un solo recuadro cada vez.
+    expect(document.querySelector('.op-previa__marca')).toBe(null)
     // Un clic en un elemento de otra sección elige esa sección y ese elemento.
     const otra = api.filas.secciones.find((s) => s.page_id === 'pag_stands' && s.type === 'texto')
     await clic(enLaWeb(otra.id, 'titulo'))
@@ -287,7 +292,7 @@ describe('Cifras, guardado automático y deshacer', () => {
     await abrir('/admin/paginas/pag_stands?seccion=pag_stands_s01', { cliente: api })
     await encenderYElegir('pag_stands_s01', 'titulo')
     await escribir(cifra('Ancho'), '600')
-    await clic(document.querySelector('.op-finos__flecha--derecha'))
+    await clic(document.querySelector('button[aria-label^="Mover a la derecha"]'))
     // happy-dom no mide (la columna es 0): no hay hueco y lo dice, sin mover nada.
     expect(document.querySelector('.op-previa__aviso-finos').textContent).toBe('')
     await esperar(() => finosGuardados(api, 'pag_stands_s01')?.escritorio?.titulo?.ancho === 600, 'el ancho guardado')
@@ -309,9 +314,11 @@ describe('Escritorio y móvil', () => {
     await abrir('/admin/paginas/pag_stands?seccion=pag_stands_s01', { cliente: api })
     await encenderYElegir('pag_stands_s01', 'titulo')
     await escribir(cifra('Aire abajo'), '30')
-    await clic(boton('Móvil', document.querySelector('.op-finos__dispositivos')))
+    // Un solo mando decide el dispositivo: la barra de la vista previa (la pestaña solo lo dice).
+    expect(document.querySelector('.op-finos__dispositivos')).toBe(null)
+    await clic(boton('Móvil', document.querySelector('.op-previa__barra')))
     expect(document.querySelector('.op-previa').getAttribute('data-ancho')).toBe('movil')
-    expect(document.querySelector('.op-finos__dispositivo[aria-pressed="true"]').textContent).toBe('Móvil')
+    expect(document.querySelector('.op-finos__dispositivo').textContent).toBe('Móvil')
     expect(cifra('Aire abajo').value).toBe('')
     expect(cifra('Aire abajo').getAttribute('placeholder')).toBe('15')
     expect(document.querySelector('.op-finos').textContent).toContain('Hereda del escritorio: 15 px')
@@ -320,7 +327,7 @@ describe('Escritorio y móvil', () => {
     expect(finosGuardados(api, 'pag_stands_s01')).toEqual({ escritorio: { titulo: { aire_abajo: 30 } }, movil: { titulo: { aire_abajo: 8 } } })
     // Volver al escritorio no toca el móvil; la tableta ajusta el escritorio.
     await clic(boton('Tableta', document.querySelector('.op-previa__barra')))
-    expect(document.querySelector('.op-finos__dispositivo[aria-pressed="true"]').textContent).toBe('Escritorio')
+    expect(document.querySelector('.op-finos__dispositivo').textContent).toBe('Escritorio · viendo la tableta')
   })
 
   it('Restablecer: el elemento en un dispositivo y toda la sección; se deshace', async () => {
@@ -328,12 +335,20 @@ describe('Escritorio y móvil', () => {
     await encenderYElegir('pag_stands_s01', 'titulo')
     await escribir(cifra('Aire abajo'), '30')
     await dormir(60)
-    await clic(boton('↺ Restablecer «Título» · escritorio'))
+    // Un solo «Restablecer», con lo que existe: aquí solo «Título» en escritorio, así que es un botón directo.
+    expect(document.querySelector('.op-finos__restablecer').textContent).toBe('Restablecer«Título» en escritorio')
+    await clic(document.querySelector('.op-finos__restablecer'))
     await esperar(() => finosGuardados(api, 'pag_stands_s01') === undefined, 'restablecido')
     expect(botonDeshacer().getAttribute('aria-label')).toBe('Deshacer: Restablecer «Título» · escritorio en «1. Título de página»')
     await clic(botonDeshacer())
     await esperar(() => finosGuardados(api, 'pag_stands_s01')?.escritorio?.titulo?.aire_abajo === 30, 'deshacer el restablecer')
-    await clic(boton('Restablecer toda la sección'))
+    // Con otro elemento ajustado, «Restablecer» abre un menú con lo que existe.
+    await clic(boton('Subtítulo', document.querySelector('.op-finos__elementos')))
+    await escribir(cifra('Aire abajo'), '10')
+    await dormir(60)
+    await clic(document.querySelector('.op-finos__restablecer'))
+    expect([...document.querySelectorAll('[role="menuitem"]')].map((b) => b.textContent)).toEqual(['«Subtítulo» en escritorio', 'Toda la sección'])
+    await clic(boton('Toda la sección'))
     await esperar(() => finosGuardados(api, 'pag_stands_s01') === undefined, 'toda la sección')
     // La lista de secciones marca con un punto azul las que tienen ajustes.
     expect(document.querySelector('.op-secciones__finos')).toBe(null)

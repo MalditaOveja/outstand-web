@@ -207,7 +207,6 @@ function VistaDelBloque({ bloque, borrador, previa, vista, medios, finos, ancho,
       ancho={ancho}
       alCambiarAncho={setAncho}
       finos={finos}
-      nombreSeccion={etiqueta}
       alActualizar={previa.recargar}
       actualizando={previa.cargando}
       alCerrar={vista.abierta ? vista.cerrar : undefined}

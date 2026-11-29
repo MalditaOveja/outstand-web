@@ -229,17 +229,20 @@ describe('vista previa en el editor de página', () => {
       expect(previa().getAttribute('data-ancho')).toBe({ 1440: 'escritorio', 820: 'tableta', 390: 'movil' }[px])
       expect(lienzo().style.width).toBe(`${px}px`)
       expect(lienzo().style.transform).toMatch(/^scale\(/)
-      expect(previa().querySelector('.op-previa__estado').textContent).toContain(`${px} px`)
+      // Sin línea de texto gris: el tamaño real va en el botón y el zoom, en «NN %».
+      expect(boton(nombre, previa()).textContent).toContain(`(${px} px)`)
+      expect(previa().querySelector('.op-previa__zoom').textContent).toMatch(new RegExp(`^\\d+ % de ${px} px$`))
     }
     // Se recuerda el último ancho elegido.
     await clic(boton('Móvil', previa()))
     expect(window.localStorage.getItem('os_panel_ancho_previa')).toBe('movil')
   })
 
-  it('cambia de idioma (ES · EN · CA), también a los apagados, con aviso', async () => {
-    await abrir(rutaDe('editor', { id: 'pag_stands' }))
+  it('enseña el idioma de edición del panel (también los apagados, con aviso): un solo lugar decide el idioma', async () => {
     for (const c of ['en', 'ca']) {
-      await clic(boton(c.toUpperCase(), previa()))
+      await abrir(rutaDe('editor', { id: 'pag_stands' }), { idioma: c })
+      // La vista previa ya no tiene su propio ES · EN · CA: sigue a «Editando en».
+      expect(previa().querySelector('[aria-label="Idioma de la vista previa"]')).toBeNull()
       expect(web().getAttribute('lang')).toBe({ en: 'en', ca: 'ca-ES' }[c])
       expect(previa().getAttribute('data-idioma')).toBe(c)
       expect(previa().textContent).toContain('apagado en la web')
@@ -247,8 +250,10 @@ describe('vista previa en el editor de página', () => {
       expect(web().querySelector('header a[href]').getAttribute('href')).toMatch(new RegExp(`^/admin/vista-previa/${c}`))
       // Lo que no está traducido se ve en español.
       expect(web().querySelector('[data-seccion="pag_stands_s01"] h1').textContent).toBe('Stands')
+      await act(async () => raiz.unmount())
+      raiz = null
     }
-    await clic(boton('ES', previa()))
+    await abrir(rutaDe('editor', { id: 'pag_stands' }), { idioma: 'es' })
     expect(web().getAttribute('lang')).toBe('es-ES')
     expect(previa().querySelector('.op-previa__aviso')).toBeNull()
   })
