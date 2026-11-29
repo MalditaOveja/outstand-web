@@ -15,8 +15,6 @@
 // (tests/web/manual.test.jsx) fallan si una pantalla se queda sin apartado,
 // si un enlace no lleva a su sitio o si se cuela un tecnicismo.
 
-const NO_PUBLICAR = 'Todavía no se puede publicar: de momento, todo lo que haces se queda en el borrador. Puedes verlo como quedará con la vista previa.'
-
 // ── Primeros pasos ──────────────────────────────────────────────────
 const PRIMEROS_PASOS = [
   {
@@ -32,6 +30,7 @@ const PRIMEROS_PASOS = [
       { titulo: 'Barra superior', items: [
         ['Outstand panel', 'Vuelve a Inicio.'],
         ['Cambios sin publicar · Todo publicado', 'Dice si el borrador tiene cambios que todavía no están en la web. Ver [[borrador-y-publicar]].'],
+        ['Publicar', 'Al lado del estado. Abre la revisión y pasa el borrador a la web. En lima si hay cambios. Ver [[borrador-y-publicar#publicar|Publicar]].'],
         ['Editando en ES · EN · CA', 'El idioma en el que escribes los textos. Ver [[idiomas-al-escribir]].'],
         ['Tu nombre', 'Con quién has entrado. En la web real, al lado sale **Salir**.'],
       ] },
@@ -51,20 +50,51 @@ const PRIMEROS_PASOS = [
   },
   {
     clave: 'borrador-y-publicar', titulo: 'Borrador y publicar', grupo: 'Primeros pasos',
-    palabras: 'publicacion web publica en linea version',
-    para: 'Todo lo que cambias en el panel va primero a un borrador que solo veis vosotras. La web pública no cambia hasta que se publica, y entonces cambia entera de una vez.',
+    palabras: 'publicacion publicar web publica en linea version revision avisos nota publicando publicado',
+    para: 'Todo lo que cambias en el panel va primero a un borrador que solo veis vosotras. La web pública no cambia hasta que pulsas **Publicar**, y entonces cambia entera de una vez.',
     pasos: [
       'Cambia lo que quieras en el panel: se queda en el borrador.',
       'Mira cómo queda con la vista previa del editor o con **Vista previa ↗** (la página entera, en otra pestaña).',
-      'Cuando esté listo, se publica y la web se actualiza en uno o dos minutos.',
+      'Pulsa **Publicar** en la barra de arriba. Se abre la revisión: lo que impide publicar, en rojo, y lo que conviene mirar, en ámbar.',
+      'Arregla lo rojo (cada aviso lleva **Arreglar**, que te lleva a su sitio) y mira lo ámbar. Si quieres publicar con avisos, marca **He visto los avisos y quiero publicar igualmente**.',
+      'Escribe una nota si quieres («Nuevo subservicio Pop-up») y pulsa **Publicar**. En la barra sale «Publicando…» y, cuando la web ya enseña lo nuevo, «Publicado ✓».',
     ],
-    opciones: [{ items: [
-      ['Cambios sin publicar', 'En la barra superior, en ámbar: el borrador tiene algo que la web todavía no tiene. En Inicio sale la lista.'],
-      ['Todo publicado', 'En verde: la web y el borrador son iguales.'],
-      ['Visible · Oculta', 'Una página o sección oculta sigue en el borrador, pero no sale en la web al publicar.'],
-    ] }],
-    noDisponible: [{ titulo: 'Publicar', texto: NO_PUBLICAR }, { titulo: 'Historial de publicaciones', texto: 'Cada publicación quedará guardada con su fecha, quién la hizo y una nota, y se podrá volver a cualquiera de las últimas.' }],
-    publicar: { llega: ['Todo el borrador: páginas, secciones, menú, pie, colores, textos legales y ajustes.'], noLlega: ['Lo oculto (páginas y secciones).', 'Los idiomas que estén en preparación.'] },
+    opciones: [
+      { titulo: 'En la barra superior', items: [
+        ['Cambios sin publicar', 'En ámbar: el borrador tiene algo que la web todavía no tiene. En Inicio sale la lista.'],
+        ['Todo publicado', 'En verde: la web y el borrador son iguales.'],
+        ['Publicar', 'En lima si hay cambios; sin destacar si está todo publicado (se puede publicar igualmente).'],
+        ['Publicar en 1:23', 'Se puede publicar una vez cada 2 minutos: el botón dice cuánto falta.'],
+        ['Publicando…', 'La web se está actualizando. Tarda de 1 a 3 minutos; puedes seguir trabajando.'],
+        ['Publicado ✓', 'La web ya enseña la versión nueva. Al lado, **Ver la web ↗** la abre en otra pestaña.'],
+      ] },
+      { titulo: 'En la ventana Publicar', items: [
+        ['Hay que arreglar', 'En rojo. Mientras esté, no se puede publicar: dos páginas con la misma dirección, un campo obligatorio vacío en español o un enlace a una página que ya no existe.'],
+        ['Conviene revisar', 'En ámbar. Se puede publicar igualmente. Ver [[borrador-y-publicar#revision|qué se revisa]].'],
+        ['Arreglar', 'Te lleva a la sección, a los Ajustes de la página, a Medios o a Legal, según el aviso. La ventana se cierra; vuelve a pulsar Publicar cuando acabes.'],
+        ['Nota', 'Opcional, hasta 200 letras. Sirve para saber después qué se cambió.'],
+        ['He visto los avisos…', 'Solo sale si hay avisos ámbar. Sin marcarla, Publicar no se puede pulsar.'],
+      ] },
+      { titulo: 'En páginas y secciones', items: [
+        ['Visible · Oculta', 'Una página o sección oculta sigue en el borrador, pero no sale en la web al publicar.'],
+      ] },
+    ],
+    partes: [
+      {
+        id: 'publicar', titulo: 'Publicar',
+        para: 'Publicar pasa a la web todo el borrador de una vez: no se puede publicar solo una página. Si dos personas trabajan a la vez, se publica lo que hayan guardado las dos.',
+      },
+      {
+        id: 'revision', titulo: 'Revisión antes de publicar',
+        para: 'Antes de publicar, el panel mira toda la web. **Impide publicar** (rojo): dos páginas con la misma dirección; un contenido obligatorio vacío en español; un enlace a una página borrada. **Avisa** (ámbar): textos sin traducir en un idioma encendido; fotos sin descripción que no están marcadas como decorativas; páginas sin título o descripción para buscadores; páginas sin título principal o con más de uno; colores con poco contraste; enlaces a páginas ocultas (no saldrán); textos de relleno («lorem ipsum» o «[PENDIENTE…]»); y datos legales incompletos. La misma lista sale en [[inicio]].',
+      },
+      {
+        id: 'si-no-se-actualiza', titulo: 'Si la web no se actualiza',
+        para: 'Si a los 6 minutos la web sigue sin cambiar, debajo de la barra sale «La web aún no se ha actualizado. Sigue en línea la versión anterior; avisa a Adrián.». La web no se rompe: sigue la de antes. **Comprobar otra vez** vuelve a mirar.',
+      },
+    ],
+    noDisponible: [{ titulo: 'Historial de publicaciones', texto: 'Cada publicación quedará guardada con su fecha, quién la hizo y su nota, y se podrá volver a cualquiera de las 30 últimas.' }],
+    publicar: { llega: ['Todo el borrador: páginas, secciones, menú, pie, colores, textos legales y ajustes.', 'Las direcciones nuevas: si cambias o borras la dirección de una página publicada, la antigua lleva sola a la nueva (o a su página madre), y los enlaces de Google no se rompen.'], noLlega: ['Lo oculto (páginas y secciones).', 'Los idiomas que estén en preparación.'] },
     relacionado: ['inicio', 'vista-previa', 'guardado-y-deshacer'],
   },
   {
@@ -151,6 +181,7 @@ const CONTENIDO = [
     para: 'El resumen del panel: cuándo se publicó por última vez, qué ha cambiado desde entonces y los últimos mensajes. Desde aquí también se llega rápido a lo más habitual.',
     pasos: [
       'Mira **Cambios sin publicar**: páginas, bloques y ajustes tocados desde la última publicación.',
+      'Mira la **Revisión antes de publicar** y pulsa **Arreglar** en lo que quieras cambiar.',
       'Pulsa cualquiera para ir directamente a cambiarlo o revisarlo.',
       'Usa **Accesos rápidos** para crear una página o un trabajo.',
     ],
@@ -158,10 +189,10 @@ const CONTENIDO = [
       ['Última publicación', 'Cuándo se publicó, quién y con qué nota. Debajo, el último cambio del borrador.'],
       ['Accesos rápidos', 'Nueva página y Nuevo trabajo, sin pasar por sus pantallas.'],
       ['Cambios sin publicar', 'La lista de lo cambiado, con un enlace a cada cosa.'],
+      ['Revisión antes de publicar', 'Lo mismo que enseña la ventana Publicar: en rojo, lo que impide publicar; en ámbar, lo que conviene revisar. Cada aviso lleva **Arreglar**. **Revisar otra vez** la vuelve a hacer. Ver [[borrador-y-publicar#revision|qué se revisa]].'],
       ['Últimos mensajes', 'Los cinco últimos del formulario de contacto, con **Nuevo** si no se han leído.'],
     ] }],
     noDisponible: [
-      { titulo: 'Revisión antes de publicar', texto: 'Aquí saldrán los avisos de lo que conviene arreglar antes de publicar (textos de relleno, fotos sin descripción, páginas sin título para buscadores, colores con poco contraste…), cada uno con un enlace a su sitio.' },
       { titulo: 'Nuevo artículo', texto: 'El acceso rápido para escribir un artículo del blog.' },
     ],
     publicar: { llega: ['Nada: Inicio solo resume.'], noLlega: ['Esta pantalla es solo del panel.'] },
@@ -264,8 +295,9 @@ const CONTENIDO = [
       llega: ['Las secciones visibles, en el orden de la lista.', 'Sus textos, imágenes, diseño y ajustes finos.', 'Los textos de los idiomas que estén encendidos en la web.'],
       noLlega: ['Las secciones ocultas.', 'Los textos en inglés o catalán mientras esos idiomas estén en preparación.', 'Los marcos, asas y cifras azules de la vista previa: son solo del panel.'],
     },
-    noDisponible: [{ titulo: 'Publicar', texto: NO_PUBLICAR }],
-    notas: [{ titulo: 'Si aparece «… ha cambiado esta sección»', texto: 'Otra persona ha cambiado la misma sección mientras la tenías abierta. El guardado se para para no pisar su cambio: pulsa **Recargar** y sigue desde lo último. Ver [[dos-personas-a-la-vez]].' }],
+    notas: [
+      { titulo: 'Para que llegue a la web', texto: 'Lo que cambias aquí se guarda solo en el borrador. Para que se vea en la web, pulsa **Publicar** en la barra de arriba. Ver [[borrador-y-publicar]].' },
+      { titulo: 'Si aparece «… ha cambiado esta sección»', texto: 'Otra persona ha cambiado la misma sección mientras la tenías abierta. El guardado se para para no pisar su cambio: pulsa **Recargar** y sigue desde lo último. Ver [[dos-personas-a-la-vez]].' }],
     relacionado: ['biblioteca-de-secciones', 'ajustes-finos', 'editor-de-texto', 'cambiar-imagen', 'bloques-globales'],
   },
   {

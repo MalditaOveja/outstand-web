@@ -1,8 +1,8 @@
 // Panel de Outstand (/admin): estructura común del §3.0.
 // - Menú lateral con las pantallas (desplegable en el móvil).
 // - Barra superior fija: estado («Todo publicado» o «Cambios sin publicar»),
-//   idioma de edición (ES · EN · CA) y la persona que ha entrado. El botón
-//   Publicar aparece con la fase 4 (lo que aún no existe no se enseña).
+//   botón Publicar (con la revisión antes de publicar, §8.4), idioma de
+//   edición (ES · EN · CA) y la persona que ha entrado.
 // - Si la API responde 401/403: «Acceso no autorizado» y botón de salir.
 //
 // Este archivo y todo lo que importa se cargan con import() diferido desde
@@ -35,6 +35,7 @@ import { NoEncontrada, SinAcceso } from './pantallas/Varias.jsx'
 import VistaPrevia from './pantallas/VistaPrevia.jsx'
 import Manual from './pantallas/Manual.jsx'
 import { PanelAyuda } from './componentes/Ayuda.jsx'
+import { usePublicacion, EstadoPublicacion, BotonPublicar, AvisoPublicacion, VentanaPublicar } from './componentes/Publicar.jsx'
 
 const PANTALLA = {
   inicio: Inicio, paginas: Paginas, editor: EditorPagina, bloques: Bloques, bloque: EditorBloque, menu_pie: MenuPie,
@@ -88,6 +89,11 @@ function App() {
     cliente.get('/estado').then((e) => setEstado(e), () => {})
   }, [cliente])
   alEscribir.current = refrescarEstado
+
+  // Publicar (§8.3): la ventana con la revisión y el estado «Publicando… / Publicado ✓».
+  const publicacion = usePublicacion({ estado, refrescarEstado })
+  const [ventanaPublicar, setVentanaPublicar] = useState(false)
+  const abrirPublicar = useCallback(() => setVentanaPublicar(true), [])
 
   const recargarIdiomas = useCallback(() => cliente.get('/idiomas').then((r) => setIdiomas(r.idiomas), () => {}), [cliente])
   const recargarModulos = useCallback(() => cliente.get('/ajustes').then((r) => setModulos(r.ajustes.modulos?.value ?? {}), () => {}), [cliente])
@@ -147,11 +153,11 @@ function App() {
   }, [])
 
   const contexto = useMemo(() => ({
-    cliente, yo, estado, refrescarEstado, idiomas, recargarIdiomas, modulos, recargarModulos, nombres, idioma, setIdioma, navegar, ruta, abrirAyuda,
+    cliente, yo, estado, refrescarEstado, idiomas, recargarIdiomas, modulos, recargarModulos, nombres, idioma, setIdioma, navegar, ruta, abrirAyuda, abrirPublicar,
     // Las pantallas con cambios sin guardar pueden avisar antes de salir
     // (reciben la dirección a la que se va: dentro de la misma pantalla no se pregunta).
     registrarSalida: (fn) => { salirSinGuardar.current = fn },
-  }), [cliente, yo, estado, refrescarEstado, idiomas, recargarIdiomas, modulos, recargarModulos, nombres, idioma, setIdioma, navegar, ruta, abrirAyuda])
+  }), [cliente, yo, estado, refrescarEstado, idiomas, recargarIdiomas, modulos, recargarModulos, nombres, idioma, setIdioma, navegar, ruta, abrirAyuda, abrirPublicar])
 
   if (sinAcceso) return <SinAcceso error={sinAcceso} />
   if (arranque.cargando) return <div className="op-panel op-panel--arranque"><Cargando texto="Cargando el panel…" /></div>
@@ -183,7 +189,8 @@ function App() {
     <ContextoPanel.Provider value={contexto}>
       <div className="op-panel">
         <a className="op-saltar" href="#contenido">Saltar al contenido</a>
-        <BarraSuperior menuAbierto={menuAbierto} setMenuAbierto={setMenuAbierto} />
+        <BarraSuperior menuAbierto={menuAbierto} setMenuAbierto={setMenuAbierto} publicacion={publicacion} ventanaPublicar={ventanaPublicar} alPublicar={abrirPublicar} />
+        <AvisoPublicacion publicacion={publicacion} />
         <div className={`op-cuerpo${plegado ? ' op-cuerpo--plegado' : ''}`}>
           <MenuLateral abierto={menuAbierto} actual={pantallaDelMenu(ruta.pantalla)} plegado={plegado}
             plegable={EN_EDITOR.includes(ruta.pantalla)} alAlternar={() => setDesplegado((v) => { const n = !v; guardarDesplegado(n); return n })} />
@@ -192,18 +199,20 @@ function App() {
           </main>
         </div>
         {ayuda ? <PanelAyuda key={ayuda} destino={ayuda} alCerrar={cerrarAyuda} /> : null}
+        {ventanaPublicar ? (
+          <VentanaPublicar cliente={cliente} estado={estado} publicacion={publicacion} alCerrar={() => setVentanaPublicar(false)}
+            alPublicado={(r) => { setVentanaPublicar(false); publicacion.empezar(r) }} />
+        ) : null}
       </div>
     </ContextoPanel.Provider>
   )
 }
 
-function BarraSuperior({ menuAbierto, setMenuAbierto }) {
+function BarraSuperior({ menuAbierto, setMenuAbierto, publicacion, ventanaPublicar, alPublicar }) {
   const { estado, idiomas, idioma, setIdioma, yo, nombres, navegar } = usePanel()
-  const sinPublicar = estado?.cambios_sin_publicar
   const persona = yo ? (yo.name || nombres[yo.email] || yo.email) : ''
   const local = yo?.entorno === 'local'
   const lista = idiomas.length ? idiomas : [{ code: 'es', name: 'Español', enabled: true }]
-  // Publicar llega en la fase 4: hasta entonces no se enseña (lo que no existe, no está a la vista).
   return (
     <header className="op-barra">
       <button type="button" className="op-boton op-boton--icono op-barra__menu" aria-expanded={menuAbierto} aria-controls="op-menu"
@@ -211,12 +220,9 @@ function BarraSuperior({ menuAbierto, setMenuAbierto }) {
         <Icono nombre={menuAbierto ? 'cerrar' : 'menu'} tam={22} />
       </button>
       <a href="/admin" className="op-barra__marca" onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); navegar('/admin') }}>Outstand <span>panel</span></a>
-      <div className="op-barra__estado" role="status" aria-live="polite">
-        {estado ? (
-          <span className={`op-estado op-estado--${sinPublicar ? 'pendiente' : 'publicado'}`} title={estado.publicado ? `Última publicación: ${estado.publicado.fecha}` : 'Todavía no se ha publicado nunca'}>
-            {sinPublicar ? <><span className="op-estado__largo">Cambios sin publicar</span><span className="op-estado__corto" aria-hidden="true">Sin publicar</span></> : <><span className="op-estado__largo">Todo publicado</span><span className="op-estado__corto" aria-hidden="true">Publicado</span></>}
-          </span>
-        ) : null}
+      <div className="op-barra__estado">
+        <span className="op-barra__chip" role="status" aria-live="polite"><EstadoPublicacion estado={estado} publicacion={publicacion} /></span>
+        <BotonPublicar estado={estado} publicacion={publicacion} abierta={ventanaPublicar} alAbrir={alPublicar} />
       </div>
       <div className="op-barra__idioma" role="group" aria-labelledby="op-barra-idioma">
         <span id="op-barra-idioma" className="op-barra__etiqueta">Editando en</span>

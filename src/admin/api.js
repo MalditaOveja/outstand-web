@@ -32,7 +32,7 @@ export const TEXTOS = {
  * tipo: 'sin_acceso' | 'sesion' | 'conflicto' | 'validacion' | 'no_encontrado' | 'rechazo' | 'servidor' | 'red'
  */
 export class ErrorPanel extends Error {
-  constructor({ tipo, status = 0, mensaje, errores = [], actual = null, detalle = null }) {
+  constructor({ tipo, status = 0, mensaje, errores = [], actual = null, detalle = null, revision = null, espera = null }) {
     super(mensaje)
     this.name = 'ErrorPanel'
     this.tipo = tipo
@@ -42,6 +42,9 @@ export class ErrorPanel extends Error {
     this.actual = actual
     /** El mensaje original de la API (solo para mostrar si aporta algo). */
     this.detalle = detalle
+    /** Al publicar: la revisión (409, algo rojo o avisos sin confirmar) y los segundos que faltan (429). */
+    this.revision = revision
+    this.espera = espera
   }
 
   /** { 'content.titulo.es': 'Es demasiado largo…', … } */
@@ -66,7 +69,11 @@ const CONFLICTO_API = /Otra persona ha cambiado esto/
 /** Convierte una respuesta de error de la API en un ErrorPanel. */
 export function errorDeRespuesta(status, cuerpo) {
   const mensajeApi = cuerpo && typeof cuerpo.error === 'string' ? cuerpo.error : null
-  const base = { status, detalle: mensajeApi }
+  const base = {
+    status, detalle: mensajeApi,
+    revision: cuerpo && typeof cuerpo.revision === 'object' ? cuerpo.revision : null,
+    espera: Number.isInteger(cuerpo?.espera) ? cuerpo.espera : null,
+  }
   if (status === 401 || status === 403) return new ErrorPanel({ ...base, tipo: 'sin_acceso', mensaje: TEXTOS.sinAcceso })
   if (status === 409) {
     const esVersion = (mensajeApi && CONFLICTO_API.test(mensajeApi)) || (cuerpo && 'updated_at' in cuerpo)

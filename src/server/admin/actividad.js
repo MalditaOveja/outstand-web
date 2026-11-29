@@ -9,6 +9,7 @@
 // Las administradoras se dan de alta y de baja SOLO desde la consola (§13.3,
 // regla 11): aquí no hay ninguna ruta para cambiarlas.
 import { ErrorApi, MENSAJES, ok, enteroDe, leerJson, bool } from './comun.js'
+import { segundosDeEspera } from './publicar.js'
 
 export async function yo({ admin, env }) {
   return ok({ email: admin.email, name: admin.name, entorno: env.ENVIRONMENT ?? null })
@@ -44,6 +45,8 @@ export async function estado({ db }) {
 
   return ok({
     ultimo_cambio: ultimoCambio,
+    // Segundos que faltan para poder publicar otra vez (una cada 2 minutos, §13.2).
+    espera_publicar: await segundosDeEspera(db),
     publicado: publicado ? { id: publicado.id, nota: publicado.note, por: publicado.created_by, fecha: publicado.created_at } : null,
     cambios_sin_publicar: !publicado || (ultimoCambio !== null && ultimoCambio > publicado.created_at),
     cambios: {
@@ -55,7 +58,7 @@ export async function estado({ db }) {
   })
 }
 
-const ENTIDADES = ['pagina', 'seccion', 'bloque', 'ajuste', 'color', 'idioma', 'titular', 'pagina_legal', 'cookie', 'servicio_externo', 'mensaje', 'sesion']
+const ENTIDADES = ['pagina', 'seccion', 'bloque', 'ajuste', 'color', 'idioma', 'titular', 'pagina_legal', 'cookie', 'servicio_externo', 'mensaje', 'sesion', 'publicacion']
 const POR_PAGINA = 50
 
 export async function listarActividad({ db, url }) {

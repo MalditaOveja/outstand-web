@@ -27,6 +27,8 @@ export default defineConfig(async () => {
                   TEST_MIGRATIONS: migrations,
                   ENVIRONMENT: 'local',
                   DEV_ADMIN_EMAIL: 'dev@outstand.local',
+                  // Las pruebas nunca avisan a nadie al publicar, aunque .dev.vars lo tenga.
+                  DEPLOY_HOOK_URL: '',
                 },
               },
             }),
@@ -41,6 +43,9 @@ export default defineConfig(async () => {
           test: {
             name: 'navegador',
             include: ['tests/web/*.test.{js,jsx}'],
+            // En Windows, con todas las pruebas a la vez, las del editor llegan a
+            // tardar más de los 5 s por defecto (sin fallar nada de lo que comprueban).
+            testTimeout: 30_000,
             environment: 'happy-dom',
             // El navegador simulado no descarga nada (imágenes, estilos ni scripts).
             environmentOptions: {

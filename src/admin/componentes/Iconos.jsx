@@ -58,6 +58,10 @@ const UI = {
   lupa: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>,
   reloj: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   manual: <><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 21V5" /><path d="M9 8h6" /></>,
+  // Publicar (fase 4).
+  publicar: <><path d="M12 19V6" /><path d="M6 11l6-6 6 6" /><path d="M5 21h14" /></>,
+  bloqueo: <><circle cx="12" cy="12" r="9" /><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" /></>,
+  flecha: <path d="M5 12h14M13 6l6 6-6 6" />,
 }
 
 /** Icono de un control. */

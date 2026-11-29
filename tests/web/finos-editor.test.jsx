@@ -18,6 +18,14 @@ import EditorPagina from '../../src/admin/pantallas/EditorPagina.jsx'
 import { EditorBloque } from '../../src/admin/pantallas/Bloques.jsx'
 import { construirSitio } from '../../src/shared/sitio.js'
 import { filasSeed } from '../ayuda/sitio-seed.js'
+import { PAUSA_FLECHAS } from '../../src/admin/finos.js'
+
+// La racha de flechas se corta tras 0,7 s sin pulsar (y el historial junta los
+// cambios seguidos mientras no pase la pausa del guardado). En Windows, con todas
+// las pruebas a la vez, entre dos «pulsaciones» de la prueba llegaba a pasar más
+// que eso y las tres flechas quedaban en tres pasos de deshacer. Aquí las pausas
+// son más largas para que la prueba compruebe la regla, no la velocidad del equipo.
+vi.mock('../../src/admin/finos.js', async (original) => ({ ...(await original()), PAUSA_FLECHAS: 4000 }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -149,12 +157,16 @@ afterEach(async () => {
 })
 
 const dormir = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms)) })
-// 300 intentos (unos 3 s): con muchas pruebas a la vez en paralelo, el guardado tarda más en llegar.
-async function esperar(condicion, texto = 'la condición', intentos = 300) {
-  for (let i = 0; i < intentos; i++) {
+// Espera por TIEMPO (no por intentos): en Windows, con todas las pruebas a la vez,
+// cada vuelta tarda mucho más y 300 vueltas no llegaban (fase 4: «que se vea la
+// vista previa» fallaba). Si la condición se cumple antes, no espera nada más.
+async function esperar(condicion, texto = 'la condición', limiteMs = 10_000) {
+  const fin = Date.now() + limiteMs
+  while (Date.now() < fin) {
     if (condicion()) return
     await dormir(10)
   }
+  if (condicion()) return
   throw new Error(`No se cumplió ${texto}`)
 }
 
@@ -266,7 +278,8 @@ describe('Cifras, guardado automático y deshacer', () => {
   })
 
   it('las flechas seguidas son un solo paso de deshacer; Mayús, 10 px; tope en ámbar', async () => {
-    await abrir('/admin/paginas/pag_stands?seccion=pag_stands_s01', { cliente: api })
+    // Pausa de guardado (y de historial) de 3 s, no de 40 ms: ver la nota de PAUSA_FLECHAS arriba.
+    await abrir('/admin/paginas/pag_stands?seccion=pag_stands_s01', { cliente: api, espera: 3000 })
     await encenderYElegir('pag_stands_s01', 'titulo')
     await escribir(cifra('Aire abajo'), '20')
     await dormir(60)
@@ -276,7 +289,7 @@ describe('Cifras, guardado automático y deshacer', () => {
     await pulsar('ArrowDown', { en: marco, shift: true })
     await pulsar('ArrowUp', { en: marco })
     expect(document.querySelector('.op-previa__aviso-finos').textContent).toBe('Título: Aire arriba: 10 px, Aire abajo: 10 px')
-    await dormir(1100) // la racha se corta al parar (0,7 s), con margen si el ordenador va cargado
+    await dormir(PAUSA_FLECHAS + 400) // la racha se corta al parar (en la web, 0,7 s; aquí, 4 s)
     await esperar(() => finosGuardados(api, 'pag_stands_s01')?.escritorio?.titulo?.aire_arriba === 10, 'que se guarden las flechas')
     expect(botonDeshacer().getAttribute('aria-label')).toBe('Deshacer: Mover «Título» · escritorio en «1. Título de página»')
     await clic(botonDeshacer())

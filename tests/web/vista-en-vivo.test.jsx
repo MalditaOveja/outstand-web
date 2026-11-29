@@ -100,11 +100,14 @@ afterEach(async () => {
 })
 
 /** Espera a que las cargas de la API de mentira terminen y React dibuje. */
-async function esperar(condicion, texto = 'la condición') {
-  for (let i = 0; i < 50; i++) {
+// Espera por TIEMPO (no por intentos): en Windows, con todas las pruebas a la vez, cada vuelta tarda más.
+async function esperar(condicion, texto = 'la condición', limiteMs = 10_000) {
+  const fin = Date.now() + limiteMs
+  while (Date.now() < fin) {
     if (condicion()) return
     await act(async () => { await new Promise((r) => setTimeout(r, 5)) })
   }
+  if (condicion()) return
   throw new Error(`No se cumplió ${texto}`)
 }
 

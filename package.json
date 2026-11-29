@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "dev:cf": "vite build && wrangler pages dev --port 8788",
+    "dev:cf": "vite build && npm run build:ssr && node scripts/dev-local.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "db:migrar": "node scripts/migrar-local.mjs",
@@ -18,7 +18,11 @@
     "test": "vitest run",
     "test:vigilar": "vitest",
     "comprobar:dist": "vite build && node scripts/comprobar-dist.mjs",
-    "verificar": "npm test && npm run comprobar:dist"
+    "verificar": "npm test && npm run comprobar:dist",
+    "build:ssr": "vite build --ssr src/entry-server.jsx --outDir dist-ssr",
+    "build:local": "vite build && npm run build:ssr && node scripts/prerender.mjs",
+    "prerender": "node scripts/prerender.mjs",
+    "comprobar:web": "node scripts/comprobar-web.mjs"
   },
   "dependencies": {
     "@fontsource-variable/tiktok-sans": "5.3.0",

@@ -1,0 +1,204 @@
+// API del panel: revisión antes de publicar y publicación (especificación §7.3,
+// §8.3, §8.4, §13.2 y §13.3).
+//
+//   GET  /api/admin/revision    los avisos de §8.4 sobre el borrador (rojo y ámbar)
+//   POST /api/admin/publicar    { nota?, confirmar_avisos?, from? }
+//
+// Publicar:
+//  1. Una publicación cada 2 minutos (deploy_log): si no, 429 con los segundos
+//     que faltan. Lo comprueba también una «guarda» dentro del lote, así dos
+//     pulsaciones a la vez no publican dos veces.
+//  2. Sin «from»: revisa el borrador. Con algo rojo, 409 con la revisión; con
+//     avisos ámbar, hace falta confirmar_avisos: true (si no, 409).
+//  3. Crea la instantánea en UN SOLO LOTE de D1, que es atómico: la marca como
+//     actual, guarda sus partes, actualiza las redirecciones, borra las que
+//     pasen de 30 y deja su línea en deploy_log y en audit_log.
+//     Con «from» («Volver a esta versión»): copia aquella instantánea como
+//     nueva actual; el borrador y las redirecciones no cambian.
+//  4. Avisa a Cloudflare para que genere la web (Deploy Hook). En local lo
+//     recibe scripts/dev-local.mjs, que hace de Cloudflare.
+import { ErrorApi, MENSAJES, ok, soloClaves, ejecutarLote, leerJson, bool } from './comun.js'
+import { leerFilasBorrador } from './vista-previa.js'
+import { construirSitio } from '../../shared/sitio.js'
+import { revisar } from '../../shared/revision.js'
+import { sitioPublicable, partesInstantanea, serializarPartes, sitioDeInstantanea, direcciones, MAX_INSTANTANEAS } from '../../shared/snapshot.js'
+import { calcularRedirecciones, mismasRedirecciones } from '../../shared/redirecciones.js'
+import { idiomasActivos, paginaInicio } from '../../shared/sitio.js'
+
+/** Segundos entre dos publicaciones (§8.3, paso 2). */
+export const ESPERA_SEGUNDOS = 120
+const MAX_NOTA = 200
+const ESPERA_AVISO_MS = 10_000
+
+/** El borrador listo para revisar y publicar (con los servicios externos). */
+async function leerBorrador(db) {
+  const [filas, servicios] = await Promise.all([
+    leerFilasBorrador(db),
+    db.prepare(`SELECT provider, category, config, enabled FROM third_party_scripts ORDER BY sort_order, created_at`).all(),
+  ])
+  return { filas, servicios: servicios.results.map((s) => ({ ...s, config: leerJson(s.config), enabled: bool(s.enabled) })) }
+}
+
+/** La instantánea actual: { id, created_at, note, partes } o null. */
+export async function instantaneaActual(db, id = null) {
+  const fila = id === null
+    ? await db.prepare(`SELECT id, note, created_by, created_at FROM site_snapshots WHERE is_current = 1`).first()
+    : await db.prepare(`SELECT id, note, created_by, created_at FROM site_snapshots WHERE id = ?`).bind(id).first()
+  if (!fila) return null
+  const { results } = await db.prepare(`SELECT part_key, data FROM snapshot_parts WHERE snapshot_id = ? ORDER BY part_key`).bind(fila.id).all()
+  return { ...fila, partes: Object.fromEntries(results.map((r) => [r.part_key, leerJson(r.data, null)])) }
+}
+
+/** Segundos que faltan para poder publicar otra vez (0 = ya se puede). */
+export async function segundosDeEspera(db) {
+  const fila = await db.prepare(`
+    SELECT CAST(max(0, ?1 - (julianday('now') - julianday(max(created_at))) * 86400) AS INTEGER) + 0 AS espera
+      FROM deploy_log`).bind(ESPERA_SEGUNDOS).first()
+  const espera = fila?.espera
+  return espera == null ? 0 : Math.max(0, Math.ceil(Number(espera)))
+}
+
+export async function revision({ db }) {
+  const { filas } = await leerBorrador(db)
+  return ok({ revision: revisar(construirSitio(filas)), espera: await segundosDeEspera(db) })
+}
+
+/** Sentencia que deshace el lote si alguien ha publicado en los últimos 2 minutos. */
+const guardaEspera = (db) => db.prepare(`
+  SELECT CASE WHEN EXISTS (SELECT 1 FROM deploy_log WHERE julianday(created_at) > julianday('now') - ?1 / 86400.0)
+    THEN abs(-9223372036854775807 - 1) ELSE 1 END AS guarda`).bind(ESPERA_SEGUNDOS)
+
+const ID_NUEVA = `(SELECT max(id) FROM site_snapshots)`
+
+export async function publicar({ db, env, cuerpo, admin }) {
+  soloClaves(cuerpo, ['nota', 'confirmar_avisos', 'from'])
+  const nota = cuerpo.nota === undefined ? '' : cuerpo.nota
+  if (typeof nota !== 'string' || nota.length > MAX_NOTA) {
+    throw new ErrorApi(400, MENSAJES.noValido, { errores: [{ campo: 'nota', mensaje: `La nota tiene como mucho ${MAX_NOTA} caracteres.` }] })
+  }
+  if (cuerpo.confirmar_avisos !== undefined && typeof cuerpo.confirmar_avisos !== 'boolean') {
+    throw new ErrorApi(400, MENSAJES.noValido, { errores: [{ campo: 'confirmar_avisos', mensaje: 'Debe ser sí o no (true/false).' }] })
+  }
+  const desde = cuerpo.from
+  if (desde !== undefined && (!Number.isInteger(desde) || desde < 1)) {
+    throw new ErrorApi(400, MENSAJES.noValido, { errores: [{ campo: 'from', mensaje: 'La versión no es válida.' }] })
+  }
+
+  const espera = await segundosDeEspera(db)
+  if (espera > 0) throw esperaError(espera)
+
+  let sentencias
+  let detalle
+  let tipo
+  if (desde !== undefined) {
+    // «Volver a esta versión»: copia aquella instantánea como nueva actual (§8.3).
+    const vieja = await db.prepare(`SELECT id, parts_count FROM site_snapshots WHERE id = ?`).bind(desde).first()
+    if (!vieja) throw new ErrorApi(404, 'Esa versión ya no está en el historial.')
+    tipo = 'republicar'
+    detalle = { desde, nota: nota.trim() }
+    sentencias = [
+      guardaEspera(db),
+      db.prepare(`UPDATE site_snapshots SET is_current = 0 WHERE is_current = 1`),
+      db.prepare(`INSERT INTO site_snapshots (is_current, note, parts_count, created_by) VALUES (1, ?, ?, ?)`)
+        .bind(nota.trim() || `Vuelta a la versión ${desde}`, vieja.parts_count, admin.email),
+      db.prepare(`INSERT INTO snapshot_parts (snapshot_id, part_key, data) SELECT ${ID_NUEVA}, part_key, data FROM snapshot_parts WHERE snapshot_id = ?`).bind(desde),
+    ]
+  } else {
+    const { filas, servicios } = await leerBorrador(db)
+    const borrador = construirSitio(filas)
+    const rev = revisar(borrador)
+    if (rev.rojos.length) throw new ErrorApi(409, 'Antes de publicar hay que arreglar lo que está en rojo.', { revision: rev })
+    if (rev.ambar.length && cuerpo.confirmar_avisos !== true) throw new ErrorApi(409, 'Hay avisos sin confirmar.', { revision: rev })
+
+    const publicado = sitioPublicable(borrador, { servicios })
+    const actual = await instantaneaActual(db)
+    const existentes = (await db.prepare(`SELECT from_path, to_path, status, auto, created_at FROM redirects`).all()).results
+    const madresBorrador = Object.fromEntries(Object.values(borrador.paginas).map((p) => [p.id, p.parent_id]))
+    const redirecciones = calcularRedirecciones({
+      antes: actual ? direcciones(sitioDeInstantanea(actual.partes)) : {},
+      despues: direcciones(publicado),
+      madresBorrador,
+      activos: idiomasActivos(publicado),
+      existentes,
+      inicio: paginaInicio(publicado)?.id,
+    })
+    const partes = serializarPartes(partesInstantanea(publicado, redirecciones))
+    tipo = 'publicar'
+    detalle = { nota: nota.trim(), paginas: Object.keys(publicado.paginas).length, avisos: rev.ambar.reduce((n, g) => n + g.total, 0) }
+
+    sentencias = [guardaEspera(db)]
+    // Las redirecciones van ANTES que la instantánea: así su hora queda
+    // detrás y «cambios sin publicar» no se enciende por ellas.
+    if (!mismasRedirecciones(existentes.map((r) => ({ ...r, auto: bool(r.auto) })), redirecciones)) {
+      sentencias.push(db.prepare(`DELETE FROM redirects`))
+      for (const r of redirecciones) {
+        sentencias.push(r.created_at
+          ? db.prepare(`INSERT INTO redirects (from_path, to_path, status, auto, created_at) VALUES (?, ?, ?, ?, ?)`).bind(r.from_path, r.to_path, r.status, r.auto ? 1 : 0, r.created_at)
+          : db.prepare(`INSERT INTO redirects (from_path, to_path, status, auto) VALUES (?, ?, ?, ?)`).bind(r.from_path, r.to_path, r.status, r.auto ? 1 : 0))
+      }
+    }
+    sentencias.push(
+      db.prepare(`UPDATE site_snapshots SET is_current = 0 WHERE is_current = 1`),
+      db.prepare(`INSERT INTO site_snapshots (is_current, note, parts_count, created_by) VALUES (1, ?, ?, ?)`).bind(nota.trim(), partes.length, admin.email),
+      ...partes.map(([clave, texto]) => db.prepare(`INSERT INTO snapshot_parts (snapshot_id, part_key, data) VALUES (${ID_NUEVA}, ?, ?)`).bind(clave, texto)),
+    )
+  }
+
+  sentencias.push(
+    // Las 30 últimas (al borrar una instantánea se borran sus partes).
+    db.prepare(`DELETE FROM site_snapshots WHERE id NOT IN (SELECT id FROM site_snapshots ORDER BY id DESC LIMIT ?)`).bind(MAX_INSTANTANEAS),
+    db.prepare(`INSERT INTO deploy_log (requested_by, snapshot_id, kind) VALUES (?, ${ID_NUEVA}, ?)`).bind(admin.email, tipo),
+    db.prepare(`INSERT INTO audit_log (actor, action, entity, entity_id, detail) VALUES (?, ?, 'publicacion', CAST(${ID_NUEVA} AS TEXT), ?)`)
+      .bind(admin.email, tipo, JSON.stringify(detalle)),
+  )
+
+  try {
+    await ejecutarLote(db, sentencias)
+  } catch (e) {
+    // La guarda de la espera: otra publicación se ha colado en estos segundos.
+    if (e instanceof ErrorApi && e.status === 409 && e.message === MENSAJES.conflicto) throw esperaError(await segundosDeEspera(db) || ESPERA_SEGUNDOS)
+    throw e
+  }
+
+  const nueva = await db.prepare(`SELECT id, note, created_by, created_at FROM site_snapshots WHERE is_current = 1`).first()
+  const construccion = await avisarConstruccion(env, nueva.id)
+  if (construccion === 'fallo') {
+    await db.prepare(`UPDATE deploy_log SET ok = 0 WHERE snapshot_id = ?`).bind(nueva.id).run()
+  }
+  return ok({
+    publicacion: { id: nueva.id, nota: nueva.note, por: nueva.created_by, fecha: nueva.created_at, tipo },
+    construccion,
+    espera: ESPERA_SEGUNDOS,
+  })
+}
+
+function esperaError(segundos) {
+  return new ErrorApi(429, 'Se acaba de publicar. Espera un poco y vuelve a intentarlo.', { espera: segundos })
+}
+
+/**
+ * Pide a Cloudflare que genere la web (Deploy Hook). La dirección es secreta
+ * (DEPLOY_HOOK_URL): nunca sale de aquí ni llega al navegador.
+ * @returns {Promise<'lanzada' | 'sin_aviso' | 'fallo'>}
+ */
+export async function avisarConstruccion(env, id) {
+  const gancho = String(env.DEPLOY_HOOK_URL ?? '').trim()
+  if (!gancho) return 'sin_aviso'
+  try {
+    const r = await fetch(gancho, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ snapshot: id }),
+      signal: AbortSignal.timeout(ESPERA_AVISO_MS),
+    })
+    if (!r.ok) {
+      console.error('[publicar] el Deploy Hook respondió', r.status)
+      return 'fallo'
+    }
+    await r.body?.cancel?.()
+    return 'lanzada'
+  } catch (e) {
+    console.error('[publicar] no se pudo avisar al Deploy Hook:', String(e?.message ?? e))
+    return 'fallo'
+  }
+}

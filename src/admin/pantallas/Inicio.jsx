@@ -1,7 +1,9 @@
 // Inicio del panel (§3.2): última publicación, cambios sin publicar, revisión
-// (fase 4), últimos mensajes y accesos rápidos.
+// antes de publicar (§8.4, la misma que la ventana Publicar), últimos mensajes
+// y accesos rápidos.
 import { usePanel } from '../contexto.js'
-import { Cabecera, Cargando, ErrorCarga, Enlace, Hueco, Panel, Vacio, Insignia, useCarga } from '../componentes/comun.jsx'
+import { Cabecera, Cargando, ErrorCarga, Enlace, Panel, Vacio, Insignia, useCarga } from '../componentes/comun.jsx'
+import { ListaRevision } from '../componentes/Publicar.jsx'
 import { fechaHora, nombreDe } from '../formato.js'
 import { rutaDe } from '../rutas.js'
 
@@ -13,6 +15,7 @@ const OTROS = {
 export default function Inicio() {
   const { estado, nombres, yo, modulos } = usePanel()
   const mensajes = useCarga('/mensajes?filtro=todos')
+  const revision = useCarga('/revision')
   const cambios = estado?.cambios ?? { paginas: [], bloques: [], ajustes: [], otros: [] }
   const total = cambios.paginas.length + cambios.bloques.length + cambios.ajustes.length + cambios.otros.length
   const saludo = yo?.name ? `Hola, ${yo.name}` : 'Inicio'
@@ -71,9 +74,17 @@ export default function Inicio() {
         )}
       </Panel>
 
-      <Hueco fase={4} titulo="Revisión antes de publicar">
-        <p>Aquí saldrán los avisos de lo que conviene arreglar antes de publicar (textos de relleno, fotos sin descripción, páginas sin título para buscadores, colores con poco contraste…), cada uno con un enlace a su sitio.</p>
-      </Hueco>
+      <Panel titulo="Revisión antes de publicar" id="ini-revision"
+        acciones={<button type="button" className="op-boton" onClick={revision.recargar} disabled={revision.cargando}>Revisar otra vez</button>}>
+        {revision.cargando && !revision.datos ? <Cargando texto="Revisando la web…" /> : revision.error ? <ErrorCarga error={revision.error} alReintentar={revision.recargar} /> : (
+          revision.datos.revision.rojos.length + revision.datos.revision.ambar.length === 0
+            ? <Vacio>Todo en orden: no hay nada que revisar antes de publicar.</Vacio>
+            : <>
+              <p className="op-ayuda">Lo rojo impide publicar; lo ámbar conviene revisarlo, pero se puede publicar igualmente.</p>
+              <ListaRevision revision={revision.datos.revision} plegarAmbar={false} />
+            </>
+        )}
+      </Panel>
 
       <Panel titulo="Últimos mensajes" id="ini-mensajes" acciones={<Enlace a="/admin/mensajes">Ver todos</Enlace>}>
         {mensajes.cargando ? <Cargando /> : mensajes.error ? <ErrorCarga error={mensajes.error} alReintentar={mensajes.recargar} /> : (

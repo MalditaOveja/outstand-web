@@ -61,6 +61,7 @@ const EJEMPLOS = {
   'POST /media': async () => ['/media', undefined, fotoValida()],
   'PUT /media/:id': async () => ['/media/mlibre', { updated_at: await ver('media', 'id', 'mlibre'), alt: { es: 'Una imagen' } }],
   'DELETE /media/:id': async () => ['/media/mlibre', undefined],
+  'POST /publicar': async () => ['/publicar', { confirmar_avisos: true, nota: 'Prueba' }],
 }
 
 const ESCRITURAS = RUTAS.filter(([m]) => m !== 'GET').map(([m, p]) => `${m} ${p}`)

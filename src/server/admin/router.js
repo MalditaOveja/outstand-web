@@ -18,6 +18,7 @@ import * as actividad from './actividad.js'
 import * as blog from './blog.js'
 import * as medios from './medios.js'
 import * as vistaPrevia from './vista-previa.js'
+import * as publicar from './publicar.js'
 
 const PARAMETROS = {
   id: /^[a-z0-9_]{1,64}$/,
@@ -86,6 +87,10 @@ export const RUTAS = [
   ['PUT', '/media/:id', medios.guardar],
   ['DELETE', '/media/:id', medios.borrar],
   ['GET', '/vista-previa', vistaPrevia.leer],
+
+  // Publicar (§8.3 y §8.4).
+  ['GET', '/revision', publicar.revision],
+  ['POST', '/publicar', publicar.publicar],
 
   ['GET', '/mensajes', mensajes.listar],
   ['PUT', '/mensajes/:id', mensajes.marcar],

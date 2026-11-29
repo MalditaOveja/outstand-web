@@ -150,11 +150,16 @@ afterEach(async () => {
 })
 
 const dormir = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms)) })
-async function esperar(condicion, texto = 'la condición', intentos = 100) {
-  for (let i = 0; i < intentos; i++) {
+// Espera por TIEMPO (no por intentos): en Windows, con todas las pruebas a la vez,
+// cada vuelta tarda mucho más y 300 vueltas no llegaban (fase 4: «que se vea la
+// vista previa» fallaba). Si la condición se cumple antes, no espera nada más.
+async function esperar(condicion, texto = 'la condición', limiteMs = 10_000) {
+  const fin = Date.now() + limiteMs
+  while (Date.now() < fin) {
     if (condicion()) return
     await dormir(10)
   }
+  if (condicion()) return
   throw new Error(`No se cumplió ${texto}`)
 }
 
@@ -211,7 +216,7 @@ describe('guardado automático en el editor de página', () => {
     expect(estado()).toContain('Guardando…')
     await dormir(1000)
     expect(api.guardar).not.toHaveBeenCalled()
-    await esperar(() => estado().includes('Guardado'), '«Guardado»', 150)
+    await esperar(() => estado().includes('Guardado'), '«Guardado»')
     expect(api.guardar).toHaveBeenCalledTimes(1)
     const [ruta, cambios, version] = api.guardar.mock.calls[0]
     expect(ruta).toBe('/secciones/pag_stands_s01')

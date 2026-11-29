@@ -21,3 +21,8 @@ DEV_ADMIN_NAME=Desarrollo
 # En pruebas y producción NO se usa la identidad de desarrollo: el panel se
 # protege con Cloudflare Access y hacen falta ACCESS_TEAM_DOMAIN y ACCESS_AUD
 # (se configuran en Cloudflare en la fase 5). Aquí, en local, no se ponen.
+
+# Publicar en local (fase 4): la API avisa aquí, como avisaría al Deploy Hook
+# de Cloudflare, y «npm run dev:cf» genera la web en dist/. En pruebas y
+# producción es la dirección secreta del Deploy Hook (se configura en Cloudflare).
+DEPLOY_HOOK_URL=http://127.0.0.1:8789/publicar
