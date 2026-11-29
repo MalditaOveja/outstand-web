@@ -17,6 +17,7 @@
 // paso: se confirma al parar 0,7 s o al salir del control. «Cancelar» devuelve el campo a como estaba al abrirla; «Usar esta
 // imagen», Esc y ✕ cierran y se quedan con lo que hay.
 import { useEffect, useId, useRef, useState } from 'react'
+import { AYUDA_VENTANA } from '../manual/indice.js'
 import { usePanel } from '../contexto.js'
 import Modal from './Modal.jsx'
 import { urlMiniatura } from '../formato.js'
@@ -223,7 +224,7 @@ export default function CambiarImagen({ campo, valor, alCambiar, alCerrar, donde
   )
 
   return (
-    <Modal titulo={idActual ? 'Cambiar imagen' : 'Elegir imagen'} subtitulo={donde} alCerrar={cerrar} pie={pie} ancho="imagen"
+    <Modal titulo={idActual ? 'Cambiar imagen' : 'Elegir imagen'} subtitulo={donde} alCerrar={cerrar} pie={pie} ancho="imagen" ayuda={AYUDA_VENTANA.cambiar_imagen}
       className={`op-modal op-modal--imagen op-cambiar${soltando ? ' op-cambiar--soltando' : ''}`} {...eventosSoltar}>
       {soltando ? <div className="op-cambiar__soltar" aria-hidden="true">Suelta la foto para subirla</div> : null}
       <div className="op-cambiar__pasos">

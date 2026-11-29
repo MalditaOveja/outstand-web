@@ -23,7 +23,7 @@ export default function Newsletter() {
     <>
       <Cabecera titulo="Newsletter" descripcion="Suscripción con doble confirmación por correo y baja en cada envío." />
       <Hueco fase={9} titulo="Suscriptores">
-        <p>Correo, idioma, estado y fechas de alta y de consentimiento; exportar CSV de los confirmados, dar de baja y borrar (derecho de supresión).</p>
+        <p>Correo, idioma, estado y fechas de alta y de consentimiento; descargar la lista de los confirmados, dar de baja y borrar (derecho de supresión).</p>
       </Hueco>
       <Panel titulo="Textos" id="nl-textos">
         <AjusteForm clave="newsletter" ajustes={carga.datos.ajustes} alRecargar={carga.recargar} alGuardar={(clave, r) => carga.setDatos((d) => conAjuste(d, clave, r))} />

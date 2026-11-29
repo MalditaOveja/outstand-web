@@ -55,8 +55,8 @@ export default function Marca() {
           {colores.map((c) => <Color key={c.key} color={c} alGuardar={actualizar} alRecargar={carga.recargar} />)}
         </ul>
       </Panel>
-      <Hueco fase={6} titulo="Tabla de contraste en vivo, aviso de contraste e importar o exportar el JSON DTCG">
-        <p>Los 6 fondos con el texto, los enlaces grandes y el botón, con la cifra de contraste y un aviso si alguna combinación no llega al mínimo.</p>
+      <Hueco fase={6} titulo="Tabla de contraste, aviso de contraste y colores del sistema de diseño">
+        <p>Los 6 fondos con el texto, los enlaces grandes y el botón, con la cifra de contraste y un aviso si alguna combinación no llega al mínimo. También se podrán traer y llevar los colores de vuestro sistema de diseño.</p>
       </Hueco>
       <Panel titulo="Logos y favicon" id="mc-logos">
         <p className="op-ayuda">El logo claro va sobre fondos oscuros (portada y cabecera oscura) y el oscuro, sobre fondos claros. Pulsa «Cambiar imagen» para elegir otro de Medios o subir uno nuevo (mejor en SVG). Los logos se ven siempre enteros: no tienen encuadre.</p>

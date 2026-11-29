@@ -141,7 +141,7 @@ export function EditorBloque({ params }) {
     <>
       <Cabecera antes={atras} titulo={valor.name?.trim() || bloque.name}
         descripcion={<><Insignia>{esquema?.nombre ?? bloque.type}</Insignia> <UsadoEn usos={bloque.usado_en} /></>}
-        acciones={<BarraEdicion edicion={edicion} />} />
+        acciones={<BarraEdicion edicion={edicion} />} ayuda={bloque.system ? 'menu-y-pie' : 'bloques-globales'} />
       <div className="op-editor op-editor--bloque">
         <section className="op-editor__formulario" aria-label="Formulario del bloque">
           {esquema ? (

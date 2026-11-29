@@ -34,6 +34,10 @@ export const MENU = [
     { clave: 'ajustes', titulo: 'Ajustes', ruta: 'ajustes' },
     { clave: 'seguridad', titulo: 'Seguridad', ruta: 'seguridad' },
   ] },
+  // Manual del panel (decisión 23; fase 3, parte 6).
+  { grupo: 'Ayuda', pantallas: [
+    { clave: 'manual', titulo: 'Manual', ruta: 'manual' },
+  ] },
 ]
 
 const TODAS = MENU.flatMap((g) => g.pantallas)
@@ -49,6 +53,7 @@ export function menuVisible(modulos = {}) {
 
 const RE_ID = /^[a-z0-9_]{1,64}$/
 const PESTANAS_EDITOR = ['secciones', 'ajustes']
+const RE_APARTADO = /^[a-z0-9-]{1,64}$/
 
 /**
  * Qué pantalla corresponde a una dirección.
@@ -80,6 +85,14 @@ export function leerRuta(pathname, search = '') {
     return { pantalla: 'bloque', params: { id: segunda } }
   }
   if (primera === 'vista-previa') return { pantalla: 'vista_previa', params: { ruta: partes.slice(1).join('/') } }
+  // Manual: /admin/manual y /admin/manual/<apartado> (?buscar=… resalta lo encontrado).
+  if (primera === 'manual') {
+    if (partes.length > 2 || (segunda && !RE_APARTADO.test(segunda))) return { pantalla: 'no_encontrada', params: {} }
+    const params = segunda ? { apartado: segunda } : {}
+    const buscar = consulta.get('buscar')
+    if (buscar) params.buscar = buscar.slice(0, 80)
+    return { pantalla: 'manual', params }
+  }
 
   if (partes.length > 1) return { pantalla: 'no_encontrada', params: {} }
   const p = POR_RUTA.get(primera)
@@ -105,6 +118,10 @@ export function rutaDe(pantalla, params = {}) {
   }
   if (pantalla === 'bloque') return `${BASE}/bloques/${encodeURIComponent(params.id)}`
   if (pantalla === 'medios' && params.imagen) return `${BASE}/medios?imagen=${encodeURIComponent(params.imagen)}`
+  if (pantalla === 'manual') {
+    const q = params.buscar ? `?buscar=${encodeURIComponent(params.buscar)}` : ''
+    return `${BASE}/manual${params.apartado ? `/${encodeURIComponent(params.apartado)}` : ''}${q}`
+  }
   const p = PANTALLAS[pantalla]
   if (!p) throw new Error(`Pantalla desconocida: ${pantalla}`)
   return p.ruta ? `${BASE}/${p.ruta}` : BASE

@@ -27,7 +27,7 @@ export default function Cookies() {
 
       <Panel titulo="Estado del banner" id="ck-banner">
         <p>{activo
-          ? <><Insignia tono="ambar">Activo</Insignia> Hay servicios que necesitan consentimiento: la web enseñará el banner (fase 8).</>
+          ? <><Insignia tono="ambar">Activo</Insignia> Hay servicios que necesitan consentimiento: la web enseñará el aviso de cookies.</>
           : <><Insignia tono="verde">Desactivado</Insignia> No hay servicios que necesiten consentimiento: no hay banner.</>}</p>
       </Panel>
 

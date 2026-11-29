@@ -28,6 +28,7 @@ import { useArrastre } from '../componentes/Arrastre.jsx'
 import MenuAcciones from '../componentes/MenuAcciones.jsx'
 import { Icono } from '../componentes/Iconos.jsx'
 import { BotonAyuda } from '../componentes/Ayuda.jsx'
+import { AYUDA_VENTANA } from '../manual/indice.js'
 import { cambiosArriba } from '../guardado.js'
 import { esquemaDe, tiposBiblioteca, GRUPOS_BIBLIOTECA } from '../../shared/schemas/index.js'
 import { camposPagina } from '../../shared/modelos.js'
@@ -155,7 +156,7 @@ export default function EditorPagina({ params }) {
           <a className="op-boton" href={rutaVistaPrevia(rutaWeb)} target="_blank" rel="noopener" title="Vista previa a pantalla completa">
             Vista previa<Icono nombre="fuera" tam={16} /><span className="op-oculto"> a pantalla completa (se abre en otra pestaña)</span>
           </a>
-          <BotonAyuda apartado="editor" nombre="Editor de página" />
+          <BotonAyuda apartado={pestana === 'ajustes' ? 'ajustes-de-la-pagina' : 'editor-de-pagina'} nombre={pestana === 'ajustes' ? 'Ajustes de la página' : 'Editor de página'} />
         </div>
       </header>
       {pestana === 'ajustes'
@@ -489,7 +490,7 @@ function Biblioteca({ modulos, pagina, alElegir, alCerrar, ocupado, error }) {
   const tipos = tiposBiblioteca(modulos).filter((e) => !e.soloEn || e.soloEn.includes(pagina.kind))
   const globales = (bloques.datos?.bloques ?? []).filter((b) => !b.system)
   return (
-    <Modal titulo="Añadir sección" alCerrar={alCerrar} ancho="ancho">
+    <Modal titulo="Añadir sección" alCerrar={alCerrar} ancho="ancho" ayuda={AYUDA_VENTANA.biblioteca}>
       <p className="op-ayuda">La sección nueva entra con textos de ayuda que empiezan por «[PENDIENTE:». La revisión antes de publicar avisará si se quedan sin cambiar.</p>
       <AvisoError error={error} />
       {GRUPOS_BIBLIOTECA.map((g) => {
@@ -587,7 +588,7 @@ function AjustesPagina({ pagina, edicion, referencias, setDatos, recargar, irAju
         <dl className="op-datos">
           {['es', 'en', 'ca'].map((i) => <div key={i}><dt>{i.toUpperCase()}</dt><dd><code>{pagina.path?.[i] ?? '—'}</code>{i !== 'es' ? <span className="op-ayuda"> (se publica solo con el idioma encendido)</span> : null}</dd></div>)}
         </dl>
-        <p className="op-ayuda">Plantilla: {TIPOS[pagina.kind]}. Al cambiar una dirección publicada, la publicación creará sola una redirección 301 (fase 4).</p>
+        <p className="op-ayuda">Plantilla: {TIPOS[pagina.kind]}. Si cambias una dirección que ya está en la web, al publicar la antigua llevará a la nueva.</p>
       </Panel>
       {pagina.kind === 'subservicio' ? (
         <Panel titulo="Página madre" id="aj-madre">

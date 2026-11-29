@@ -16,6 +16,7 @@
 // - Accesible: barra con role="toolbar" y flechas, botones de 44 px con nombre
 //   y aria-pressed, ventana del enlace con las reglas del anexo B.2 y todo con el teclado.
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { AYUDA_VENTANA } from '../manual/indice.js'
 import Modal from './Modal.jsx'
 import CambiarImagen, { altDe } from './CambiarImagen.jsx'
 import { TECLA } from './Edicion.jsx'
@@ -572,7 +573,7 @@ function VentanaEnlace({ inicial, paginas, alCerrar, alGuardar, alQuitar }) {
   const tipoTexto = datos.tipo === 'url' ? 'Dirección' : datos.tipo === 'correo' ? 'Correo' : 'Teléfono'
 
   return (
-    <Modal titulo={inicial.existente ? 'Editar el enlace' : 'Poner un enlace'} alCerrar={alCerrar}
+    <Modal titulo={inicial.existente ? 'Editar el enlace' : 'Poner un enlace'} alCerrar={alCerrar} ayuda={AYUDA_VENTANA.enlace}
       subtitulo={inicial.existente ? `Ahora lleva a: ${describirHref(inicial.existente.href, paginas)}` : undefined}
       pie={(
         <>
@@ -604,7 +605,7 @@ function VentanaEnlace({ inicial, paginas, alCerrar, alGuardar, alQuitar }) {
                 {paginas.map((p) => <option key={p.id} value={p.id}>{p.internal_name}{p.path?.es ? ` (${p.path.es})` : ''}</option>)}
               </select>
               <ErrorCampo campo="page_id" />
-              <p className="op-ayuda">Se guarda la página, no su dirección: si cambia de URL, el enlace sigue funcionando.</p>
+              <p className="op-ayuda">Se guarda la página, no su dirección: si la página cambia de dirección, el enlace sigue funcionando.</p>
             </div>
             <div className="op-campo">
               <label className="op-campo__etiqueta" htmlFor={`${id}-ancla`}>Ancla (opcional)</label>

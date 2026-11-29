@@ -33,11 +33,13 @@ import Ajustes from './pantallas/Ajustes.jsx'
 import Seguridad from './pantallas/Seguridad.jsx'
 import { NoEncontrada, SinAcceso } from './pantallas/Varias.jsx'
 import VistaPrevia from './pantallas/VistaPrevia.jsx'
+import Manual from './pantallas/Manual.jsx'
+import { PanelAyuda } from './componentes/Ayuda.jsx'
 
 const PANTALLA = {
   inicio: Inicio, paginas: Paginas, editor: EditorPagina, bloques: Bloques, bloque: EditorBloque, menu_pie: MenuPie,
   trabajos: Trabajos, blog: Blog, medios: Medios, marca: Marca, legal: Legal, cookies: Cookies, idiomas: Idiomas,
-  newsletter: Newsletter, mensajes: Mensajes, ajustes: Ajustes, seguridad: Seguridad,
+  newsletter: Newsletter, mensajes: Mensajes, ajustes: Ajustes, seguridad: Seguridad, manual: Manual,
   vista_previa: VistaPrevia, no_encontrada: NoEncontrada,
 }
 
@@ -70,6 +72,10 @@ function App() {
   const [idioma, setIdiomaEstado] = useState(idiomaGuardado)
   const [menuAbierto, setMenuAbierto] = useState(false)
   const [desplegado, setDesplegado] = useState(desplegadoGuardado)
+  // Panel lateral del «?» (manual): el apartado abierto, o null.
+  const [ayuda, setAyuda] = useState(null)
+  const abrirAyuda = useCallback((destino) => setAyuda(destino), [])
+  const cerrarAyuda = useCallback(() => setAyuda(null), [])
   const alEscribir = useRef(() => {})
   const salirSinGuardar = useRef(null)
 
@@ -109,6 +115,7 @@ function App() {
     const u = new URL(href, window.location.origin)
     setRuta(leerRuta(u.pathname, u.search))
     setMenuAbierto(false)
+    setAyuda(null)
   }, [])
   useEffect(() => {
     const alVolver = () => setRuta(leerRuta(window.location.pathname, window.location.search))
@@ -140,11 +147,11 @@ function App() {
   }, [])
 
   const contexto = useMemo(() => ({
-    cliente, yo, estado, refrescarEstado, idiomas, recargarIdiomas, modulos, recargarModulos, nombres, idioma, setIdioma, navegar, ruta,
+    cliente, yo, estado, refrescarEstado, idiomas, recargarIdiomas, modulos, recargarModulos, nombres, idioma, setIdioma, navegar, ruta, abrirAyuda,
     // Las pantallas con cambios sin guardar pueden avisar antes de salir
     // (reciben la dirección a la que se va: dentro de la misma pantalla no se pregunta).
     registrarSalida: (fn) => { salirSinGuardar.current = fn },
-  }), [cliente, yo, estado, refrescarEstado, idiomas, recargarIdiomas, modulos, recargarModulos, nombres, idioma, setIdioma, navegar, ruta])
+  }), [cliente, yo, estado, refrescarEstado, idiomas, recargarIdiomas, modulos, recargarModulos, nombres, idioma, setIdioma, navegar, ruta, abrirAyuda])
 
   if (sinAcceso) return <SinAcceso error={sinAcceso} />
   if (arranque.cargando) return <div className="op-panel op-panel--arranque"><Cargando texto="Cargando el panel…" /></div>
@@ -161,6 +168,7 @@ function App() {
     return (
       <ContextoPanel.Provider value={contexto}>
         <VistaPrevia params={ruta.params} />
+        {ayuda ? <div className="op-panel op-panel--capa"><PanelAyuda key={ayuda} destino={ayuda} alCerrar={cerrarAyuda} /></div> : null}
       </ContextoPanel.Provider>
     )
   }
@@ -183,6 +191,7 @@ function App() {
             {oculta ? <NoEncontrada modulo={pantallaMenu.modulo} /> : <Pantalla key={`${ruta.pantalla}:${ruta.params.id ?? ''}`} params={ruta.params} />}
           </main>
         </div>
+        {ayuda ? <PanelAyuda key={ayuda} destino={ayuda} alCerrar={cerrarAyuda} /> : null}
       </div>
     </ContextoPanel.Provider>
   )

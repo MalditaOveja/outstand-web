@@ -25,7 +25,7 @@ export default function Inicio() {
           {estado?.publicado ? (
             <p>{fechaHora(estado.publicado.fecha)} · {nombreDe(estado.publicado.por, nombres)}{estado.publicado.nota ? ` · «${estado.publicado.nota}»` : ''}</p>
           ) : (
-            <p>Todavía no se ha publicado nunca. La publicación llega en la fase 4.</p>
+            <p>Todavía no se ha publicado nunca.</p>
           )}
           <p className="op-ayuda">Último cambio en el borrador: {fechaHora(estado?.ultimo_cambio)}</p>
         </Panel>
@@ -34,7 +34,6 @@ export default function Inicio() {
           <ul className="op-acciones-rapidas">
             <li><Enlace className="op-boton" a="/admin/paginas?nueva=1">Nueva página</Enlace></li>
             {modulos.trabajos ? <li><Enlace className="op-boton" a="/admin/trabajos?nuevo=1">Nuevo trabajo</Enlace></li> : null}
-            {modulos.blog ? <li><span className="op-boton" aria-disabled="true" title="Llega en la fase 7">Nuevo artículo · fase 7</span></li> : null}
           </ul>
         </Panel>
       </div>
@@ -73,12 +72,12 @@ export default function Inicio() {
       </Panel>
 
       <Hueco fase={4} titulo="Revisión antes de publicar">
-        <p>Aquí aparecerán los avisos del §8.4 (textos de relleno, imágenes sin texto alternativo, páginas sin SEO o sin h1, contraste…), cada uno con un enlace a lo que hay que arreglar.</p>
+        <p>Aquí saldrán los avisos de lo que conviene arreglar antes de publicar (textos de relleno, fotos sin descripción, páginas sin título para buscadores, colores con poco contraste…), cada uno con un enlace a su sitio.</p>
       </Hueco>
 
       <Panel titulo="Últimos mensajes" id="ini-mensajes" acciones={<Enlace a="/admin/mensajes">Ver todos</Enlace>}>
         {mensajes.cargando ? <Cargando /> : mensajes.error ? <ErrorCarga error={mensajes.error} alReintentar={mensajes.recargar} /> : (
-          mensajes.datos.mensajes.length === 0 ? <Vacio>No hay mensajes. Llegarán cuando el formulario de contacto esté activo (fase 8).</Vacio> : (
+          mensajes.datos.mensajes.length === 0 ? <Vacio>No hay mensajes. Llegarán aquí cuando el formulario de contacto de la web esté funcionando.</Vacio> : (
             <ul className="op-lista-simple">
               {mensajes.datos.mensajes.slice(0, 5).map((m) => (
                 <li key={m.id}>

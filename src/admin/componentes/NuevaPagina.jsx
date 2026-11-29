@@ -1,6 +1,7 @@
 // Ventana «Nueva página» (§3.3): plantilla (§6.1), página madre si toca,
 // nombre, título, dirección y «Añadir al menú principal».
 import { useMemo, useState } from 'react'
+import { AYUDA_VENTANA } from '../manual/indice.js'
 import { usePanel } from '../contexto.js'
 import Modal from './Modal.jsx'
 import { AvisoError, useAccion } from './comun.jsx'
@@ -41,7 +42,7 @@ export default function NuevaPagina({ paginas, plantillas, plantillaFija, alCerr
 
   const errorDe = (c) => porCampo[c] ? <p className="op-error-campo" role="alert">{porCampo[c]}</p> : null
   return (
-    <Modal titulo={plantillaFija === 'trabajo' ? 'Nuevo trabajo' : 'Nueva página'} alCerrar={alCerrar}
+    <Modal titulo={plantillaFija === 'trabajo' ? 'Nuevo trabajo' : 'Nueva página'} alCerrar={alCerrar} ayuda={plantillaFija === 'trabajo' ? 'trabajos' : AYUDA_VENTANA.nueva_pagina}
       pie={(
         <>
           <button type="button" className="op-boton" onClick={alCerrar}>Cancelar</button>

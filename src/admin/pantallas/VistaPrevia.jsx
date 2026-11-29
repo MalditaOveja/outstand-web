@@ -9,6 +9,7 @@ import '../../site/site.css'
 import Sitio from '../../site/Sitio.jsx'
 import { usePanel } from '../contexto.js'
 import { Cargando, AvisoError } from '../componentes/comun.jsx'
+import { BotonAyuda } from '../componentes/Ayuda.jsx'
 import { leerRutaVistaPrevia, rutaVistaPrevia, rutaDe, BASE_VISTA_PREVIA } from '../rutas.js'
 import { resolverRuta } from '../../shared/sitio.js'
 import { t } from '../../shared/i18n.js'
@@ -91,6 +92,7 @@ export default function VistaPrevia({ params }) {
         onClick={(e) => { if (e.button !== 0 || e.metaKey || e.ctrlKey) return; e.preventDefault(); navegar(volver) }}>
         Volver al panel
       </a>
+      <BotonAyuda apartado="vista-previa" nombre="Vista previa a pantalla completa" />
     </div>
   )
 

@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { usePanel } from '../contexto.js'
 import { textoConflicto } from '../api.js'
 import Modal from './Modal.jsx'
+import { BotonAyuda } from './Ayuda.jsx'
+import { ayudaDe } from '../manual/indice.js'
+import { PANTALLAS } from '../rutas.js'
 
 /**
  * Carga una o varias rutas de la API.
@@ -60,14 +63,24 @@ export function useAccion() {
   return { ocupado, error, hecho, ejecutar, limpiar: () => { setError(null); setHecho(null) } }
 }
 
-/** Título de la pantalla (recibe el foco al cambiar de pantalla, para lectores de pantalla). */
-export function Cabecera({ titulo, descripcion, acciones, antes }) {
+/**
+ * Título de la pantalla (recibe el foco al cambiar de pantalla, para lectores de pantalla).
+ * Lleva el botón «?» con el apartado del manual de la pantalla en la que se está
+ * (manual/indice.js); `ayuda` lo cambia (por ejemplo, el editor del menú o del pie).
+ */
+export function Cabecera({ titulo, descripcion, acciones, antes, ayuda }) {
+  const { ruta } = usePanel()
+  const apartado = ayuda === undefined ? ayudaDe(ruta) : ayuda
+  // Para el lector de pantalla, el nombre de la pantalla del menú («Ayuda: Inicio», no «Ayuda: Hola, Silvana»).
+  const nombre = PANTALLAS[ruta?.pantalla]?.titulo ?? (typeof titulo === 'string' ? titulo : undefined)
   return (
     <header className="op-cabecera">
       {antes ? <div className="op-cabecera__antes">{antes}</div> : null}
       <div className="op-cabecera__fila">
         <h1 className="op-cabecera__titulo" tabIndex={-1} data-titulo-pantalla>{titulo}</h1>
-        {acciones ? <div className="op-cabecera__acciones">{acciones}</div> : null}
+        {acciones || apartado ? (
+          <div className="op-cabecera__acciones">{acciones}{apartado ? <BotonAyuda apartado={apartado} nombre={nombre} /> : null}</div>
+        ) : null}
       </div>
       {descripcion ? <p className="op-cabecera__descripcion">{descripcion}</p> : null}
     </header>
@@ -97,11 +110,15 @@ export function Enlace({ a, children, className, ...resto }) {
   )
 }
 
-/** Hueco de algo que llega en una fase posterior. */
+/**
+ * Hueco de algo que todavía no existe. Dice «Todavía no está disponible», sin hablar
+ * de fases (decisión 25); `fase` queda solo como nota para el código.
+ */
+// eslint-disable-next-line no-unused-vars
 export function Hueco({ fase, titulo, children }) {
   return (
-    <div className="op-hueco">
-      <p className="op-hueco__fase">Llega en la fase {fase}</p>
+    <div className="op-hueco" role="note">
+      <p className="op-hueco__fase">Todavía no está disponible</p>
       {titulo ? <p className="op-hueco__titulo">{titulo}</p> : null}
       {children ? <div className="op-hueco__texto">{children}</div> : null}
     </div>

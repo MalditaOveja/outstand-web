@@ -10,14 +10,13 @@ import { enIdioma } from '../formularios.js'
 export default function Blog() {
   const { idioma } = usePanel()
   const carga = useCarga('/blog')
-  const acciones = <button type="button" className="op-boton op-boton--principal" disabled title="Llega en la fase 7">Nuevo artículo · fase 7</button>
-  if (carga.cargando && !carga.datos) return <><Cabecera titulo="Blog" acciones={acciones} /><Cargando /></>
+  if (carga.cargando && !carga.datos) return <><Cabecera titulo="Blog" /><Cargando /></>
   if (carga.error) return <><Cabecera titulo="Blog" /><ErrorCarga error={carga.error} alReintentar={carga.recargar} /></>
   const articulos = carga.datos.articulos
   const grupos = [['Borradores', articulos.filter((a) => !a.published)], ['Publicados', articulos.filter((a) => a.published)]]
   return (
     <>
-      <Cabecera titulo="Blog" descripcion="Artículos del blog." acciones={acciones} />
+      <Cabecera titulo="Blog" descripcion="Artículos del blog." />
       {articulos.length === 0 ? <Vacio>Todavía no hay artículos.</Vacio> : grupos.map(([titulo, lista]) => (
         <section key={titulo} className="op-tarjeta" aria-label={titulo}>
           <h2 className="op-tarjeta__titulo">{titulo} ({lista.length})</h2>
@@ -35,7 +34,7 @@ export default function Blog() {
           )}
         </section>
       ))}
-      <Hueco fase={7} titulo="Editor de artículos">
+      <Hueco fase={7} titulo="Escribir artículos">
         <p>Título, dirección, descripción, portada, cuerpo con el editor de texto enriquecido, idiomas del artículo y servicios relacionados.</p>
       </Hueco>
     </>

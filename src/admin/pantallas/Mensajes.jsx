@@ -35,7 +35,7 @@ export default function Mensajes() {
       </div>
       <AvisoError error={accion.error} alReintentar={carga.recargar} />
       {carga.cargando && !datos ? <Cargando /> : carga.error ? <ErrorCarga error={carga.error} alReintentar={carga.recargar} /> : datos.mensajes.length === 0 ? (
-        <Vacio>{datos.total === 0 ? 'No hay mensajes. Llegarán cuando el formulario de contacto esté activo (fase 8).' : 'No hay mensajes con este filtro.'}</Vacio>
+        <Vacio>{datos.total === 0 ? 'No hay mensajes. Llegarán aquí cuando el formulario de contacto de la web esté funcionando.' : 'No hay mensajes con este filtro.'}</Vacio>
       ) : (
         <ul className="op-tarjetas">
           {datos.mensajes.map((m) => (

@@ -14,7 +14,7 @@ export default function Seguridad() {
   const local = yo?.entorno === 'local'
   return (
     <>
-      <Cabecera titulo="Seguridad" descripcion="La entrada al panel es con un código de un solo uso que llega por correo (Cloudflare Access): no hay contraseñas." />
+      <Cabecera titulo="Seguridad" descripcion="Para entrar al panel llega un código de un solo uso al correo: no hay contraseñas." />
       <Panel titulo="Administradoras" id="sg-admins">
         {adm.cargando && !adm.datos ? <Cargando /> : adm.error ? <ErrorCarga error={adm.error} alReintentar={adm.recargar} /> : (
           <ul className="op-lista-simple">
@@ -26,7 +26,7 @@ export default function Seguridad() {
             ))}
           </ul>
         )}
-        <p className="op-ayuda">Para dar de alta o de baja a una administradora hay que cambiar la política de Cloudflare Access y la tabla «admins» desde la consola (lo hace Adrián). El panel no puede hacerlo, a propósito.</p>
+        <p className="op-ayuda">Para dar de alta o de baja a una administradora, pídeselo a Adrián. El panel no puede hacerlo, a propósito.</p>
       </Panel>
 
       <Panel titulo="Sesión" id="sg-sesion">

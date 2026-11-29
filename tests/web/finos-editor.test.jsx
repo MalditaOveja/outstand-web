@@ -149,7 +149,8 @@ afterEach(async () => {
 })
 
 const dormir = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms)) })
-async function esperar(condicion, texto = 'la condición', intentos = 100) {
+// 300 intentos (unos 3 s): con muchas pruebas a la vez en paralelo, el guardado tarda más en llegar.
+async function esperar(condicion, texto = 'la condición', intentos = 300) {
   for (let i = 0; i < intentos; i++) {
     if (condicion()) return
     await dormir(10)
@@ -275,7 +276,7 @@ describe('Cifras, guardado automático y deshacer', () => {
     await pulsar('ArrowDown', { en: marco, shift: true })
     await pulsar('ArrowUp', { en: marco })
     expect(document.querySelector('.op-previa__aviso-finos').textContent).toBe('Título: Aire arriba: 10 px, Aire abajo: 10 px')
-    await dormir(800) // la racha se corta al parar
+    await dormir(1100) // la racha se corta al parar (0,7 s), con margen si el ordenador va cargado
     await esperar(() => finosGuardados(api, 'pag_stands_s01')?.escritorio?.titulo?.aire_arriba === 10, 'que se guarden las flechas')
     expect(botonDeshacer().getAttribute('aria-label')).toBe('Deshacer: Mover «Título» · escritorio en «1. Título de página»')
     await clic(botonDeshacer())

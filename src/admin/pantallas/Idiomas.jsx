@@ -48,7 +48,7 @@ export default function Idiomas() {
           ocupado={accion.ocupado} error={accion.error} alCerrar={() => setCambio(null)} alConfirmar={confirmar}>
           {cambio.enabled
             ? <p>Al publicar, sus direcciones (/{cambio.code}/…) dejarán de existir y se redirigirán a la versión en español. Sus textos no se borran.</p>
-            : <p>Al publicar, la web tendrá también la versión en {cambio.name.toLowerCase()} en /{cambio.code}. Lo que no esté traducido se verá en español. (La lista de lo que falta llega en la fase 9.)</p>}
+            : <p>Al publicar, la web tendrá también la versión en {cambio.name.toLowerCase()} en /{cambio.code}. Lo que no esté traducido se verá en español.</p>}
         </Confirmar>
       ) : null}
     </>

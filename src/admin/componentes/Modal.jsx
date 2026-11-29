@@ -5,10 +5,15 @@
 //   la abrió al cerrarla.
 import { useEffect, useId, useRef } from 'react'
 import { vigilanteFondo, cierraConTecla, siguienteFoco } from '../modal.js'
+import { BotonAyuda } from './Ayuda.jsx'
 
 const ENFOCABLES = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-export default function Modal({ titulo, subtitulo, alCerrar, children, pie, ancho = 'normal', ...resto }) {
+/**
+ * `ayuda`: apartado del manual de la ventana (las ventanas grandes, manual/indice.js AYUDA_VENTANA).
+ * Su «?» abre el manual en otra pestaña, para no cerrar la ventana.
+ */
+export default function Modal({ titulo, subtitulo, alCerrar, children, pie, ancho = 'normal', ayuda, ...resto }) {
   const id = useId()
   const caja = useRef(null)
   const vigilante = useRef(vigilanteFondo())
@@ -53,6 +58,7 @@ export default function Modal({ titulo, subtitulo, alCerrar, children, pie, anch
             <h2 id={`${id}-t`} className="op-modal__titulo">{titulo}</h2>
             {subtitulo ? <p id={`${id}-s`} className="op-modal__subtitulo">{subtitulo}</p> : null}
           </div>
+          {ayuda ? <BotonAyuda apartado={ayuda} nombre={typeof titulo === 'string' ? titulo : undefined} enPestana /> : null}
           <button type="button" className="op-boton op-boton--icono" onClick={alCerrar} aria-label="Cerrar">✕</button>
         </div>
         <div className="op-modal__cuerpo">{children}</div>

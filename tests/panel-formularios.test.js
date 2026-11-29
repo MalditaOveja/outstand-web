@@ -241,10 +241,10 @@ describe('Direcciones del panel', () => {
     expect(rutaDe('inicio')).toBe('/admin')
     expect(leerRuta('/admin/').pantalla).toBe('inicio')
   })
-  it('están todas las pantallas del §3', () => {
+  it('están todas las pantallas del §3 (y el manual, al final)', () => {
     expect(MENU.flatMap((g) => g.pantallas.map((p) => p.titulo))).toEqual([
       'Inicio', 'Páginas', 'Bloques globales', 'Menú y pie', 'Trabajos', 'Blog', 'Medios', 'Marca', 'Legal', 'Cookies',
-      'Idiomas', 'Newsletter', 'Mensajes', 'Ajustes', 'Seguridad',
+      'Idiomas', 'Newsletter', 'Mensajes', 'Ajustes', 'Seguridad', 'Manual',
     ])
   })
   it('editor de página (con pestaña y sección) y bloque', () => {

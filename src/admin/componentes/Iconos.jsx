@@ -16,6 +16,7 @@ const TRAZOS = {
   mensajes: <><path d="M4 5h16v11H8l-4 4z" /></>,
   ajustes: <><circle cx="12" cy="12" r="3" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" /></>,
   seguridad: <><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z" /></>,
+  manual: <><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 21V5" /><path d="M9 8h6" /></>,
 }
 
 /** Icono de una pantalla del menú (decorativo: el nombre va en el enlace). */
@@ -53,6 +54,10 @@ const UI = {
   cerrar: <path d="M6 6l12 12M18 6L6 18" />,
   aviso: <><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18v.5" /></>,
   ok: <path d="M5 12l5 5 9-10" />,
+  // Manual (fase 3, parte 6).
+  lupa: <><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></>,
+  reloj: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  manual: <><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z" /><path d="M4 21V5" /><path d="M9 8h6" /></>,
 }
 
 /** Icono de un control. */
