@@ -29,10 +29,10 @@ export const TEXTOS = {
 
 /**
  * Error de la API ya preparado para el panel.
- * tipo: 'sin_acceso' | 'sesion' | 'conflicto' | 'validacion' | 'no_encontrado' | 'rechazo' | 'servidor' | 'red'
+ * tipo: 'sin_acceso' | 'sesion' | 'conflicto' | 'sin_turno' | 'validacion' | 'no_encontrado' | 'rechazo' | 'servidor' | 'red'
  */
 export class ErrorPanel extends Error {
-  constructor({ tipo, status = 0, mensaje, errores = [], actual = null, detalle = null, revision = null, espera = null }) {
+  constructor({ tipo, status = 0, mensaje, errores = [], actual = null, detalle = null, revision = null, espera = null, turno = null }) {
     super(mensaje)
     this.name = 'ErrorPanel'
     this.tipo = tipo
@@ -45,6 +45,8 @@ export class ErrorPanel extends Error {
     /** Al publicar: la revisión (409, algo rojo o avisos sin confirmar) y los segundos que faltan (429). */
     this.revision = revision
     this.espera = espera
+    /** En un 409 por el turno de edición: { recurso, de: { email, nombre }, desde, misma_persona }. */
+    this.turno = turno
   }
 
   /** { 'content.titulo.es': 'Es demasiado largo…', … } */
@@ -76,6 +78,11 @@ export function errorDeRespuesta(status, cuerpo) {
   }
   if (status === 401 || status === 403) return new ErrorPanel({ ...base, tipo: 'sin_acceso', mensaje: TEXTOS.sinAcceso })
   if (status === 409) {
+    // Turno de edición: otra pestaña está editando esta página o este bloque.
+    if (cuerpo?.codigo === 'sin_turno') {
+      const turno = { recurso: cuerpo.recurso ?? null, de: cuerpo.de ?? null, desde: cuerpo.desde ?? null, misma_persona: cuerpo.misma_persona === true }
+      return new ErrorPanel({ ...base, tipo: 'sin_turno', mensaje: mensajeApi ?? TEXTOS.conflictoAnonimo, turno })
+    }
     const esVersion = (mensajeApi && CONFLICTO_API.test(mensajeApi)) || (cuerpo && 'updated_at' in cuerpo)
     if (esVersion) {
       const actual = cuerpo && 'updated_at' in cuerpo ? { updated_at: cuerpo.updated_at ?? null, updated_by: cuerpo.updated_by ?? null } : null
@@ -123,9 +130,11 @@ function comprobarRuta(ruta) {
  * @param {string} [o.base]          prefijo de la API (por defecto /api/admin)
  * @param {(e: ErrorPanel) => void} [o.alSinAcceso]   se llama ante un 401/403 o sesión caducada
  * @param {(metodo: string, ruta: string) => void} [o.alEscribir]  tras cada escritura correcta
+ * @param {string} [o.turno]  número de esta pestaña para el turno de edición: va en la
+ *   cabecera X-Outstand-Turno de cada escritura (src/admin/turno.js)
  */
-export function crearCliente({ fetch: f = (...a) => globalThis.fetch(...a), base = BASE_API, alSinAcceso, alEscribir } = {}) {
-  async function pedir(metodo, ruta, cuerpo, { formulario = false } = {}) {
+export function crearCliente({ fetch: f = (...a) => globalThis.fetch(...a), base = BASE_API, alSinAcceso, alEscribir, turno } = {}) {
+  async function pedir(metodo, ruta, cuerpo, { formulario = false, keepalive = false } = {}) {
     comprobarRuta(ruta)
     const escritura = METODOS_ESCRITURA.includes(metodo)
     const opciones = {
@@ -138,8 +147,11 @@ export function crearCliente({ fetch: f = (...a) => globalThis.fetch(...a), base
       // redirección a su página de entrada: no se sigue, se avisa.
       redirect: 'manual',
     }
+    // Al cerrar la pestaña (soltar el turno): la petición sigue aunque la página se cierre.
+    if (keepalive) opciones.keepalive = true
     if (escritura) {
       opciones.headers['X-Outstand-Panel'] = '1'
+      if (turno) opciones.headers['X-Outstand-Turno'] = turno
       if (formulario) {
         // Subida de imágenes: el navegador pone multipart/form-data con su «boundary».
         opciones.body = cuerpo
@@ -193,6 +205,8 @@ export function crearCliente({ fetch: f = (...a) => globalThis.fetch(...a), base
     put: (ruta, cuerpo) => pedir('PUT', ruta, cuerpo),
     /** Borrar (el cuerpo es opcional: { redirigir_a }). */
     del: (ruta, cuerpo) => pedir('DELETE', ruta, cuerpo),
+    /** Escritura que sigue aunque se cierre la pestaña (soltar el turno al salir). */
+    alSalir: (metodo, ruta, cuerpo) => pedir(metodo, ruta, cuerpo, { keepalive: true }),
     /** Subir archivos (solo POST /media): un FormData, no JSON. */
     subir(ruta, formulario) {
       if (typeof FormData === 'undefined' || !(formulario instanceof FormData)) return Promise.reject(new TypeError('subir() necesita un FormData'))

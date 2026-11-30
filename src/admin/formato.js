@@ -74,10 +74,17 @@ export const ENTIDADES = {
   publicacion: 'la web', redireccion: 'una redirección',
 }
 
-/** «Silvana cambió una sección» (y «Silvana descartó los cambios de una página»). */
+/** «Silvana cambió una sección» (y «Silvana descartó los cambios de una página», «Silvana empezó a editar una página»). */
 export function frase(linea, nombres = {}) {
   const quien = nombreDe(linea.actor, nombres)
   if (linea.action === 'editar' && linea.entity === 'pagina' && linea.detail?.descartar === true) return `${quien} descartó los cambios de una página`
+  // Turno de edición (decisión 30): «Silvana empezó a editar una página» y
+  // «Silvana pasó a editar una página que editaba Mireia» («Editar yo»).
+  if (linea.entity === 'turno') {
+    const cosa = String(linea.entity_id ?? '').startsWith('bloque:') ? 'un bloque global' : 'una página'
+    const otra = linea.detail?.quitado_a
+    return otra ? `${quien} pasó a editar ${cosa} que editaba ${nombreDe(otra, nombres)}` : `${quien} empezó a editar ${cosa}`
+  }
   const accion = ACCIONES[linea.action] ?? linea.action
   const que = ENTIDADES[linea.entity] ?? linea.entity
   return `${quien} ${accion}${que ? ` ${que}` : ''}`

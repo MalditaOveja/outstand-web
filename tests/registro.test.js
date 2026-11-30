@@ -74,6 +74,19 @@ const EJEMPLOS = {
     await env.DB.prepare(`INSERT INTO redirects (id, from_path, to_path, auto) VALUES ('red_a_mano', '/vieja', '/stands', 0)`).run()
     return ['/redirecciones/red_a_mano', {}]
   },
+  // Turno de edición: se apunta quién COGE el turno (al abrir el editor y con
+  // «Editar yo»). Las señales que solo renuevan el turno y soltarlo sin que
+  // nadie lo pida no cambian el borrador y no se apuntan (decisión 6 del turno;
+  // tests/api-turnos.test.js). Aquí, el caso de cada ruta que sí se apunta.
+  'PUT /turnos/:tipo/:id': async () => ['/turnos/pagina/pag_nosotros', { token: 'a'.repeat(32) }],
+  'POST /turnos/:tipo/:id/pedir': async () => ['/turnos/pagina/pag_nosotros/pedir', { token: 'a'.repeat(32) }],
+  'DELETE /turnos/:tipo/:id': async () => {
+    // Lo soltó quien lo tenía y alguien lo había pedido: pasa a esa persona.
+    const ahora = new Date().toISOString()
+    await env.DB.prepare(`INSERT INTO edit_turns (resource, token, holder, since, last_beat, requested_by, requested_token, requested_at)
+      VALUES ('pagina:pag_nosotros', ?1, 'dev@outstand.local', ?2, ?2, 'dev@outstand.local', ?3, ?2)`).bind('a'.repeat(32), ahora, 'b'.repeat(32)).run()
+    return ['/turnos/pagina/pag_nosotros', { token: 'a'.repeat(32) }]
+  },
 }
 
 const ESCRITURAS = RUTAS.filter(([m]) => m !== 'GET').map(([m, p]) => `${m} ${p}`)

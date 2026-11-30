@@ -39,6 +39,7 @@ import { disenoPorDefecto } from '../../shared/schemas/index.js'
 import { leerRuta, rutaDe, rutaVistaPrevia } from '../rutas.js'
 import { sitioConPagina, conMedios } from '../vista-en-vivo.js'
 import { useDescartable, BotonDescartar, VentanaDescartar, AvisoDescartado } from '../componentes/Descartar.jsx'
+import { useTurno } from '../componentes/Turno.jsx'
 
 const TIPOS = { inicio: 'Inicio', servicio: 'Servicio', subservicio: 'Subservicio', pagina: 'Página libre', trabajo: 'Trabajo' }
 const CLAVES_AJUSTES = ['internal_name', 'title', 'slug', 'header_style', 'visible', 'show_in_lists', 'seo', 'meta']
@@ -79,6 +80,8 @@ const claveAjustes = (id) => `pagina:${id}`
 
 export default function EditorPagina({ params }) {
   const { navegar, idioma, cliente, refrescarEstado } = usePanel()
+  // Turno de edición (decisión 30): esta pestaña lo coge al abrir la página y lo suelta al salir.
+  useTurno('pagina', params.id)
   const carga = useCarga(`/paginas/${params.id}`)
   // El resto de la web (menú, pie, bloques, otras páginas) para la vista previa.
   const previa = useCarga('/vista-previa')

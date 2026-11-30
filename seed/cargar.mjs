@@ -34,6 +34,7 @@ try {
   // Base de datos: todo en un solo lote (o entra todo o no entra nada)
   const sentencias = construirSentencias({
     devAdmin: env.DEV_ADMIN_EMAIL ? { email: env.DEV_ADMIN_EMAIL, name: env.DEV_ADMIN_NAME ?? '' } : undefined,
+    devAdmin2: env.DEV_ADMIN_2_EMAIL ? { email: env.DEV_ADMIN_2_EMAIL, name: env.DEV_ADMIN_2_NAME ?? '' } : undefined,
   })
   await env.DB.batch(sentencias.map(({ sql, params }) => env.DB.prepare(sql).bind(...params)))
 
@@ -53,7 +54,7 @@ try {
   console.log(`  Secciones:                     ${await cuenta('page_sections')}`)
   console.log(`  Bloques globales:              ${await cuenta('global_blocks')}`)
   console.log(`  Imágenes:                      ${await cuenta('media')} (${subidas} archivos subidos ahora al R2 local)`)
-  console.log(`  Administradoras:               ${await cuenta('admins')}${env.DEV_ADMIN_EMAIL ? ` (incluida ${env.DEV_ADMIN_EMAIL})` : ''}\n`)
+  console.log(`  Administradoras:               ${await cuenta('admins')}${env.DEV_ADMIN_EMAIL ? ` (incluida ${env.DEV_ADMIN_EMAIL}${env.DEV_ADMIN_2_EMAIL ? ` y ${env.DEV_ADMIN_2_EMAIL}` : ''})` : ''}\n`)
 } catch (error) {
   console.error('\n✖ No se pudieron cargar los datos iniciales:\n ', error.message, '\n')
   process.exitCode = 1

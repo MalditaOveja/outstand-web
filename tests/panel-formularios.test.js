@@ -315,6 +315,11 @@ describe('Formatos', () => {
   it('frases del registro de actividad', () => {
     expect(frase({ actor: 'mireia@x.com', action: 'editar', entity: 'seccion' }, { 'mireia@x.com': 'Mireia' })).toBe('Mireia cambió una sección')
     expect(frase({ actor: 'a@x.com', action: 'acceso', entity: 'sesion' })).toBe('a@x.com entró en el panel')
+    // Turno de edición
+    const n = { 'mireia@x.com': 'Mireia', 'silvana@x.com': 'Silvana' }
+    expect(frase({ actor: 'mireia@x.com', action: 'editar', entity: 'turno', entity_id: 'pagina:pag_stands', detail: { tomado: true } }, n)).toBe('Mireia empezó a editar una página')
+    expect(frase({ actor: 'mireia@x.com', action: 'editar', entity: 'turno', entity_id: 'bloque:blq_cifras', detail: { tomado: true } }, n)).toBe('Mireia empezó a editar un bloque global')
+    expect(frase({ actor: 'silvana@x.com', action: 'editar', entity: 'turno', entity_id: 'pagina:pag_stands', detail: { tomado: true, quitado_a: 'mireia@x.com', cedido: true } }, n)).toBe('Silvana pasó a editar una página que editaba Mireia')
   })
   it('miniaturas: solo claves media/…, la variante más cercana', () => {
     const m = { variants: [{ w: 960, key: 'media/abc/960.webp' }, { w: 480, key: 'media/abc/480.webp' }] }

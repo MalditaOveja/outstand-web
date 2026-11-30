@@ -19,10 +19,10 @@ export function archivosMedios() {
 }
 
 /**
- * @param {{ devAdmin?: { email: string, name?: string } }} opciones
+ * @param {{ devAdmin?: { email: string, name?: string }, devAdmin2?: { email: string, name?: string } }} opciones
  * @returns {Array<{ sql: string, params: unknown[] }>}
  */
-export function construirSentencias({ devAdmin } = {}) {
+export function construirSentencias({ devAdmin, devAdmin2 } = {}) {
   const s = []
   const add = (sql, ...params) => s.push({ sql, params })
 
@@ -93,6 +93,10 @@ export function construirSentencias({ devAdmin } = {}) {
   // 6. Identidad de desarrollo (solo en local; la pasa seed/cargar.mjs desde .dev.vars)
   if (devAdmin?.email) {
     add(`INSERT OR IGNORE INTO admins (email, name) VALUES (?, ?)`, devAdmin.email.toLowerCase(), devAdmin.name ?? '')
+  }
+  // Segunda identidad de desarrollo, para probar el turno de edición con dos navegadores.
+  if (devAdmin2?.email) {
+    add(`INSERT OR IGNORE INTO admins (email, name) VALUES (?, ?)`, devAdmin2.email.toLowerCase(), devAdmin2.name ?? '')
   }
 
   return s

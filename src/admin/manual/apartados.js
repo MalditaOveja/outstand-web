@@ -92,7 +92,7 @@ const PRIMEROS_PASOS = [
       },
       {
         id: 'si-no-se-actualiza', titulo: 'Si la web no se actualiza',
-        para: 'Si a los 6 minutos la web sigue sin cambiar, debajo de la barra sale «La web aún no se ha actualizado. Sigue en línea la versión anterior; avisa a Adrián.». La web no se rompe: sigue la de antes. **Comprobar otra vez** vuelve a mirar.',
+        para: 'Si a los 6 minutos la web sigue sin cambiar, debajo de la barra sale «La web aún no se ha actualizado. Sigue en línea la versión anterior; avisa a Adrián.». La web no se rompe: sigue la de antes. **Comprobar otra vez** vuelve a mirar. Si sale «Está publicado, pero no se ha podido avisar para generar la web», lo publicado está guardado, pero la web no va a cambiar sola: avisa a Adrián.',
       },
       {
         id: 'historial', titulo: 'Historial y volver a una versión',

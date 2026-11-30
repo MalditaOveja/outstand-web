@@ -20,6 +20,7 @@ import EditorPagina from '../../src/admin/pantallas/EditorPagina.jsx'
 import { EditorBloque } from '../../src/admin/pantallas/Bloques.jsx'
 import { construirSitio } from '../../src/shared/sitio.js'
 import { filasSeed, ID_BLOQUE_SISTEMA } from '../ayuda/sitio-seed.js'
+import { conTurnoTuyo } from '../ayuda/turno-de-prueba.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -71,7 +72,7 @@ function Arnes({ inicial, cliente, idioma = 'es', alNavegar }) {
     setRuta(leerRuta(u.pathname, u.search))
   }, [alNavegar])
   const contexto = useMemo(() => ({
-    cliente, idioma, navegar, ruta, registrarSalida: () => {}, modulos: { blog: true, trabajos: true, newsletter: false },
+    cliente: conTurnoTuyo(cliente), idioma, navegar, ruta, registrarSalida: () => {}, modulos: { blog: true, trabajos: true, newsletter: false },
     nombres: {}, yo: { email: 'dev@outstand.local', entorno: 'local' }, idiomas: [], setIdioma: () => {},
   }), [cliente, idioma, navegar, ruta])
   return (

@@ -17,6 +17,7 @@ import { construirSitio } from '../../src/shared/sitio.js'
 import { proporcionesDe } from '../../src/shared/encuadre.js'
 import { filasSeed } from '../ayuda/sitio-seed.js'
 import { readFileSync } from 'node:fs'
+import { conTurnoTuyo } from '../ayuda/turno-de-prueba.js'
 
 vi.mock('../../src/admin/medios/preparar.js', () => ({
   prepararArchivo: vi.fn(async (file, { alPaso }) => {
@@ -425,7 +426,7 @@ function Editor({ api }) {
   const salida = useRef(null)
   const registrarSalida = useCallback((fn) => { salida.current = fn }, [])
   const contexto = useMemo(() => ({
-    cliente: api, idioma: 'es', navegar: () => {}, ruta, registrarSalida, modulos: { blog: true, trabajos: true, newsletter: false },
+    cliente: conTurnoTuyo(api), idioma: 'es', navegar: () => {}, ruta, registrarSalida, modulos: { blog: true, trabajos: true, newsletter: false },
     nombres: {}, yo: { email: 'dev@outstand.local' }, idiomas: [], setIdioma: () => {}, esperaGuardado: 30,
   }), [api, ruta, registrarSalida])
   return <ContextoPanel.Provider value={contexto}><div className="op-panel"><EditorPagina params={ruta.params} /></div></ContextoPanel.Provider>

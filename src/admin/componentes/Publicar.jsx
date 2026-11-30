@@ -33,10 +33,19 @@ export async function leerVersionWeb() {
 }
 
 /**
- * Estado de la publicación en curso.
- * fase: 'reposo' | 'publicando' | 'publicado' | 'sin_actualizar'
+ * Cuánto tarda la web en cambiar: en local la genera scripts/dev-local.mjs en
+ * unos segundos; en Cloudflare, el build tarda 1–3 minutos.
  */
-export function usePublicacion({ estado, refrescarEstado, leerVersion = leerVersionWeb, intervalo = INTERVALO_VERSION_MS, limite = LIMITE_VERSION_MS, duracion = DURACION_PUBLICADO_MS }) {
+export const tiempoDeLaWeb = (local) => (local ? 'en unos segundos' : 'en 1–3 minutos')
+
+/**
+ * Estado de la publicación en curso.
+ * fase: 'reposo' | 'publicando' | 'publicado' | 'sin_actualizar' | 'sin_aviso'
+ *  - sin_aviso: se ha publicado, pero no hay a quién avisar para generar la
+ *    web (falta DEPLOY_HOOK_URL): se dice al momento, sin esperar 6 minutos.
+ * local: el panel está en local (la web cambia en unos segundos).
+ */
+export function usePublicacion({ estado, refrescarEstado, local = false, leerVersion = leerVersionWeb, intervalo = INTERVALO_VERSION_MS, limite = LIMITE_VERSION_MS, duracion = DURACION_PUBLICADO_MS }) {
   const [fase, setFase] = useState('reposo')
   const [version, setVersion] = useState(null)
   const [vuelta, setVuelta] = useState(null) // «Volver a esta versión»: la versión que vuelve a la web
@@ -83,6 +92,8 @@ export function usePublicacion({ estado, refrescarEstado, leerVersion = leerVers
     refrescarEstado?.()
     // Si Cloudflare no ha aceptado el aviso, la web no va a cambiar: se dice ya.
     if (construccion === 'fallo') { limpiar(); setFase('sin_actualizar'); return }
+    // Si no hay a quién avisar (sin DEPLOY_HOOK_URL), la web no se va a generar: también se dice ya.
+    if (construccion === 'sin_aviso') { limpiar(); setFase('sin_aviso'); return }
     setFase('publicando')
     vigilar(publicacion.id)
   }, [vigilar, refrescarEstado])
@@ -96,19 +107,19 @@ export function usePublicacion({ estado, refrescarEstado, leerVersion = leerVers
   const cerrarAviso = useCallback(() => { limpiar(); setFase('reposo') }, [])
   const esperar = useCallback((segundos) => setHasta(Date.now() + segundos * 1000), [])
 
-  return { fase, version, vuelta, espera, empezar, comprobarOtraVez, cerrarAviso, esperar }
+  return { fase, version, vuelta, espera, local, empezar, comprobarOtraVez, cerrarAviso, esperar }
 }
 
 /** El chip de estado de la barra superior (tablero J, tiras 1 a 4). */
 export function EstadoPublicacion({ estado, publicacion }) {
   if (publicacion.fase === 'publicando') {
     const que = publicacion.vuelta ? `Publicando la versión ${publicacion.vuelta}…` : 'Publicando…'
-    return <span className="op-estado op-estado--neutro"><span className="op-giro" aria-hidden="true" /><span className="op-estado__largo">{que} la web cambia en 1–3 minutos</span><span className="op-estado__corto" aria-hidden="true">{que}</span></span>
+    return <span className="op-estado op-estado--neutro"><span className="op-giro" aria-hidden="true" /><span className="op-estado__largo">{que} la web cambia {tiempoDeLaWeb(publicacion.local)}</span><span className="op-estado__corto" aria-hidden="true">{que}</span></span>
   }
   if (publicacion.fase === 'publicado') {
     return <span className="op-estado op-estado--publicado"><span>Publicado ✓<span className="op-estado__largo"> · versión {publicacion.version}</span></span></span>
   }
-  if (publicacion.fase === 'sin_actualizar') {
+  if (publicacion.fase === 'sin_actualizar' || publicacion.fase === 'sin_aviso') {
     return <span className="op-estado op-estado--pendiente"><span className="op-estado__largo">La web no está al día</span><span className="op-estado__corto" aria-hidden="true">Sin actualizar</span></span>
   }
   if (!estado) return null
@@ -164,6 +175,15 @@ export function BotonPublicar({ estado, publicacion, abierta, alAbrir }) {
 
 /** El aviso de debajo de la barra cuando la web no se actualiza (tablero J, tira 6). */
 export function AvisoPublicacion({ publicacion }) {
+  if (publicacion.fase === 'sin_aviso') {
+    return (
+      <div className="op-aviso-barra" role="alert">
+        <Icono nombre="aviso" />
+        <p>Está publicado (versión {publicacion.version}), pero no se ha podido avisar para generar la web. Avisa a Adrián.</p>
+        <button type="button" className="op-boton op-boton--icono op-aviso-barra__cerrar" aria-label="Cerrar el aviso" onClick={publicacion.cerrarAviso}><Icono nombre="cerrar" /></button>
+      </div>
+    )
+  }
   if (publicacion.fase !== 'sin_actualizar') return null
   return (
     <div className="op-aviso-barra" role="alert">
@@ -326,7 +346,7 @@ export function VentanaPublicar({ cliente, estado, publicacion, alCerrar, alPubl
     <Modal titulo="Publicar en la web" subtitulo={resumenCambios(estado)} alCerrar={alCerrar} ancho="publicar" ayuda="borrador-y-publicar"
       pie={(
         <>
-          <p className={`op-publicar__motivo${hayRojo ? ' op-publicar__motivo--rojo' : ''}`} id={idMotivo}>{motivo ?? 'La web cambia en 1–3 minutos.'}</p>
+          <p className={`op-publicar__motivo${hayRojo ? ' op-publicar__motivo--rojo' : ''}`} id={idMotivo}>{motivo ?? `La web cambia ${tiempoDeLaWeb(publicacion.local)}.`}</p>
           <button type="button" className="op-boton" onClick={alCerrar}>Cancelar</button>
           <button type="button" className="op-boton op-boton--lima op-publicar__confirmar" disabled={!sePuede} aria-describedby={idMotivo} onClick={publicar}>
             <Icono nombre="publicar" tam={18} />{ocupado ? 'Publicando…' : 'Publicar'}

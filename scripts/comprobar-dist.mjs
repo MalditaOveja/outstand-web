@@ -148,7 +148,7 @@ if (fallos.length === antesVars) ok(existsSync(rutaVars) ? `Ningún valor de .de
 // b) Nombres de secretos y claves con formato conocido.
 const antes = fallos.length
 const PATRONES = [
-  ['nombre de un secreto', /\b(TURNSTILE_SECRET_KEY|RESEND_API_KEY|DEPLOY_HOOK_URL|IP_HASH_SALT|ACCESS_AUD|ACCESS_TEAM_DOMAIN|DEV_ADMIN_EMAIL|CONTACT_TO_EMAIL|CONTACT_FROM_EMAIL)\b/],
+  ['nombre de un secreto', /\b(TURNSTILE_SECRET_KEY|RESEND_API_KEY|DEPLOY_HOOK_URL|IP_HASH_SALT|ACCESS_AUD|ACCESS_TEAM_DOMAIN|DEV_ADMIN_EMAIL|DEV_ADMIN_2_EMAIL|CONTACT_TO_EMAIL|CONTACT_FROM_EMAIL)\b/],
   ['URL de un Deploy Hook de Cloudflare', /api\.cloudflare\.com\/client\/v4\/pages\/webhooks\/deploy_hooks/],
   ['clave de Resend', /\bre_[A-Za-z0-9]{8,}_[A-Za-z0-9]{8,}/],
   ['clave privada', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],

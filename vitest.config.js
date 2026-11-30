@@ -27,6 +27,8 @@ export default defineConfig(async () => {
                   TEST_MIGRATIONS: migrations,
                   ENVIRONMENT: 'local',
                   DEV_ADMIN_EMAIL: 'dev@outstand.local',
+                  // La segunda identidad de desarrollo solo existe en las pruebas que la ponen.
+                  DEV_ADMIN_2_EMAIL: '',
                   // Las pruebas nunca avisan a nadie al publicar, aunque .dev.vars lo tenga.
                   DEPLOY_HOOK_URL: '',
                 },

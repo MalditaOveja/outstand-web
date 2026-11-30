@@ -18,6 +18,12 @@ ENVIRONMENT=local
 DEV_ADMIN_EMAIL=dev@outstand.local
 DEV_ADMIN_NAME=Desarrollo
 
+# Segunda identidad, para probar «dos personas a la vez» (turno de edición)
+# con dos navegadores: el segundo abre http://localhost:8788/admin/?identidad=2
+# y entra como esta persona. Solo en local; npm run db:reset la añade a «admins».
+DEV_ADMIN_2_EMAIL=otra@outstand.local
+DEV_ADMIN_2_NAME=Segunda persona
+
 # En pruebas y producción NO se usa la identidad de desarrollo: el panel se
 # protege con Cloudflare Access y hacen falta ACCESS_TEAM_DOMAIN y ACCESS_AUD
 # (se configuran en Cloudflare en la fase 5). Aquí, en local, no se ponen.

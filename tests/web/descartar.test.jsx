@@ -24,6 +24,7 @@ import { frase } from '../../src/admin/formato.js'
 import { contraste } from '../../src/shared/theme.js'
 import { esquemaDe } from '../../src/shared/schemas/index.js'
 import { filasSeed } from '../ayuda/sitio-seed.js'
+import { conTurnoTuyo } from '../ayuda/turno-de-prueba.js'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const cssPanel = readFileSync('src/admin/admin.css', 'utf8')
@@ -132,7 +133,7 @@ function Arnes({ inicial, cliente, espera, refrescarEstado }) {
   }, [])
   const registrarSalida = useCallback((fn) => { salida.current = fn }, [])
   const contexto = useMemo(() => ({
-    cliente, idioma: 'es', navegar, ruta, registrarSalida, modulos: { blog: true, trabajos: true, newsletter: false },
+    cliente: conTurnoTuyo(cliente), idioma: 'es', navegar, ruta, registrarSalida, modulos: { blog: true, trabajos: true, newsletter: false },
     nombres: { [MIREIA]: 'Mireia' }, yo: { email: YO, entorno: 'local' }, idiomas: [], setIdioma: () => {},
     esperaGuardado: espera, refrescarEstado, estado: { publicado: { id: 13 } },
   }), [cliente, navegar, ruta, espera, registrarSalida, refrescarEstado])

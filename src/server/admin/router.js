@@ -22,11 +22,19 @@ import * as publicar from './publicar.js'
 import * as historial from './historial.js'
 import * as redirecciones from './redirecciones.js'
 import * as descartar from './descartar.js'
+import * as turnos from './turnos.js'
+
+// Turno de edición (decisión 30): las rutas con { turno } solo cambian algo si
+// ninguna OTRA pestaña tiene el turno de esa página o bloque (src/server/admin/turnos.js).
+const T_PAGINA = { turno: turnos.turnoDe.pagina }
+const T_SECCION = { turno: turnos.turnoDe.seccion }
+const T_BLOQUE = { turno: turnos.turnoDe.bloque }
 
 const PARAMETROS = {
   id: /^[a-z0-9_]{1,64}$/,
   clave: /^[a-z0-9_]{1,40}$/,
   codigo: /^(es|en|ca)$/,
+  tipo: /^(pagina|bloque)$/,
 }
 
 // Las rutas con texto fijo van antes que las que tienen parámetros
@@ -41,27 +49,33 @@ export const RUTAS = [
   ['POST', '/paginas', paginas.crear],
   ['PUT', '/paginas/orden', paginas.ordenar],
   ['GET', '/paginas/:id', paginas.leer],
-  ['PUT', '/paginas/:id', paginas.guardar],
-  ['DELETE', '/paginas/:id', paginas.borrar],
+  ['PUT', '/paginas/:id', paginas.guardar, T_PAGINA],
+  ['DELETE', '/paginas/:id', paginas.borrar, T_PAGINA],
   ['POST', '/paginas/:id/duplicar', paginas.duplicar],
   // «Descartar cambios de esta página» (§7.3): qué se perdería y descartar.
   ['GET', '/paginas/:id/descartar', descartar.leer],
-  ['POST', '/paginas/:id/descartar', descartar.descartar],
-  ['POST', '/paginas/:id/secciones', secciones.crear],
-  ['PUT', '/paginas/:id/secciones/orden', secciones.ordenar],
+  ['POST', '/paginas/:id/descartar', descartar.descartar, T_PAGINA],
+  ['POST', '/paginas/:id/secciones', secciones.crear, T_PAGINA],
+  ['PUT', '/paginas/:id/secciones/orden', secciones.ordenar, T_PAGINA],
 
-  ['PUT', '/secciones/:id', secciones.guardar],
-  ['DELETE', '/secciones/:id', secciones.borrar],
-  ['POST', '/secciones/:id/duplicar', secciones.duplicar],
-  ['POST', '/secciones/:id/copiar', secciones.copiar],
-  ['POST', '/secciones/:id/convertir-en-bloque', secciones.convertirEnBloque],
-  ['POST', '/secciones/:id/desvincular', secciones.desvincular],
+  ['PUT', '/secciones/:id', secciones.guardar, T_SECCION],
+  ['DELETE', '/secciones/:id', secciones.borrar, T_SECCION],
+  ['POST', '/secciones/:id/duplicar', secciones.duplicar, T_SECCION],
+  // Copiar cambia la página de destino; la de origen no se toca.
+  ['POST', '/secciones/:id/copiar', secciones.copiar, { turno: turnos.turnoDe.copiar }],
+  ['POST', '/secciones/:id/convertir-en-bloque', secciones.convertirEnBloque, T_SECCION],
+  ['POST', '/secciones/:id/desvincular', secciones.desvincular, T_SECCION],
 
   ['GET', '/bloques', bloques.listar],
   ['POST', '/bloques', bloques.crear],
   ['GET', '/bloques/:id', bloques.leer],
-  ['PUT', '/bloques/:id', bloques.guardar],
-  ['DELETE', '/bloques/:id', bloques.borrar],
+  ['PUT', '/bloques/:id', bloques.guardar, T_BLOQUE],
+  ['DELETE', '/bloques/:id', bloques.borrar, T_BLOQUE],
+
+  // Turno de edición: señal (y coger si está suelto), «Editar yo» y soltar.
+  ['PUT', '/turnos/:tipo/:id', turnos.senal],
+  ['POST', '/turnos/:tipo/:id/pedir', turnos.pedir],
+  ['DELETE', '/turnos/:tipo/:id', turnos.soltar],
 
   ['GET', '/ajustes', ajustes.listarAjustes],
   ['PUT', '/ajustes/:clave', ajustes.guardarAjuste],
@@ -149,8 +163,17 @@ export async function atender(context) {
   try {
     // La subida de imágenes lee su propio formulario (src/server/admin/medios.js).
     const cuerpo = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(metodo) && !encontrada.ruta.opciones.formulario ? await leerCuerpo(request) : {}
+    const admin = context.data.admin
+    let db = env.DB
+    if (encontrada.ruta.opciones.turno) {
+      // Turno de edición: antes del lote, mensaje claro; dentro del lote, guarda.
+      const token = turnos.tokenDe(request)
+      const recursos = await encontrada.ruta.opciones.turno({ db, params: encontrada.params, cuerpo })
+      await turnos.exigirTurno(db, recursos, token, admin)
+      if (recursos.length) db = turnos.dbConTurno(db, recursos, token, admin)
+    }
     return await encontrada.ruta.funcion({
-      request, env, url, db: env.DB, params: encontrada.params, cuerpo, admin: context.data.admin,
+      request, env, url, db, params: encontrada.params, cuerpo, admin,
     })
   } catch (e) {
     if (e instanceof ErrorApi) return new Response(JSON.stringify({ ok: false, error: e.message, ...e.extra }), {

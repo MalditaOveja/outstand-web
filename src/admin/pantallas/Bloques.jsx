@@ -17,6 +17,7 @@ import { cambiosArriba } from '../guardado.js'
 import { sitioConBloque, conPaginaDeEjemplo, paginasParaBloque, marcasDeBloque, conMedios } from '../vista-en-vivo.js'
 import { esquemaDe } from '../../shared/schemas/index.js'
 import { leerRuta, rutaDe } from '../rutas.js'
+import { useTurno } from '../componentes/Turno.jsx'
 
 function UsadoEn({ usos }) {
   if (!usos?.length) return <span className="op-ayuda">No se usa en ninguna página.</span>
@@ -81,6 +82,8 @@ export const valorBloque = (b) => ({ design: b.design ?? {}, content: b.content 
 
 export function EditorBloque({ params }) {
   const { cliente } = usePanel()
+  // Turno de edición (decisión 30): esta pestaña lo coge al abrir el bloque y lo suelta al salir.
+  useTurno('bloque', params.id)
   const carga = useCarga(`/bloques/${params.id}`)
   const previa = useCarga('/vista-previa')
   const refs = useReferencias()

@@ -89,6 +89,21 @@ describe('estado de la barra', () => {
     const { caja } = dibujar(<EstadoPublicacion estado={estado} publicacion={publicacion} />)
     expect(caja.textContent.replace(/ /g, ' ')).toContain(texto)
   })
+  it('en local, el chip dice «en unos segundos», no «1–3 minutos»', () => {
+    const { caja } = dibujar(<EstadoPublicacion estado={ESTADO} publicacion={{ ...REPOSO, fase: 'publicando', local: true }} />)
+    expect(caja.textContent).toContain('Publicando… la web cambia en unos segundos')
+    expect(caja.textContent).not.toContain('1–3')
+  })
+  it('sin aviso a Cloudflare: el chip «La web no está al día» y el aviso, al momento, sin «Comprobar otra vez»', () => {
+    const p = { ...REPOSO, fase: 'sin_aviso', version: 14, comprobarOtraVez: vi.fn(), cerrarAviso: vi.fn() }
+    expect(dibujar(<EstadoPublicacion estado={ESTADO} publicacion={p} />).caja.textContent).toContain('La web no está al día')
+    const { caja } = dibujar(<AvisoPublicacion publicacion={p} />)
+    const aviso = caja.querySelector('[role="alert"]')
+    expect(aviso.textContent).toContain('Está publicado (versión 14), pero no se ha podido avisar para generar la web. Avisa a Adrián.')
+    expect([...caja.querySelectorAll('button')].some((b) => b.textContent.includes('Comprobar otra vez'))).toBe(false)
+    pulsar(caja.querySelector('button[aria-label="Cerrar el aviso"]'))
+    expect(p.cerrarAviso).toHaveBeenCalled()
+  })
   it('aviso si la web no se actualiza: role=alert, «Comprobar otra vez» y cerrar', () => {
     const p = { ...REPOSO, fase: 'sin_actualizar', comprobarOtraVez: vi.fn(), cerrarAviso: vi.fn() }
     const { caja } = dibujar(<AvisoPublicacion publicacion={p} />)
@@ -256,6 +271,16 @@ describe('«Publicando…» → «Publicado ✓»', () => {
     const { caja, p } = montar(async () => 3)
     act(() => p().empezar({ publicacion: { id: 4 }, construccion: 'fallo', espera: 120 }))
     expect(caja.textContent).toBe('sin_actualizar')
+  })
+  it('si no hay a quién avisar (sin_aviso), se dice al momento y no se espera a la web', async () => {
+    vi.useFakeTimers()
+    const leer = vi.fn(async () => 3)
+    const { caja, p } = montar(leer)
+    act(() => p().empezar({ publicacion: { id: 4 }, construccion: 'sin_aviso', espera: 120 }))
+    expect(caja.textContent).toBe('sin_aviso')
+    await pasar(10_000)
+    expect(leer).not.toHaveBeenCalled()
+    expect(caja.textContent).toBe('sin_aviso')
   })
 })
 

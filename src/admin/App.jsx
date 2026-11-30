@@ -12,6 +12,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/tiktok-sans/standard.css'
 import './admin.css'
 import { crearCliente } from './api.js'
+import { TOKEN_PESTANA } from './turno.js'
 import { ContextoPanel, ContextoPublicacion, usePanel } from './contexto.js'
 import { leerRuta, menuVisible, rutaDe, pantallaDelMenu, PANTALLAS } from './rutas.js'
 import { IconoPantalla, Icono } from './componentes/Iconos.jsx'
@@ -58,7 +59,23 @@ function idiomaGuardado() {
 export const URL_SALIR = '/cdn-cgi/access/logout'
 
 export function montar(raiz) {
+  elegirIdentidadLocal()
   createRoot(raiz).render(<StrictMode><App /></StrictMode>)
+}
+
+/**
+ * Solo para probar en local «dos personas a la vez»: /admin/?identidad=2 hace
+ * que este navegador entre como la segunda identidad de desarrollo
+ * (DEV_ADMIN_2_EMAIL); ?identidad=1 vuelve a la primera. La API solo hace caso
+ * de esta cookie en local y en localhost (functions/api/admin/_middleware.js).
+ */
+function elegirIdentidadLocal() {
+  const u = new URL(window.location.href)
+  const n = u.searchParams.get('identidad')
+  if (n !== '1' && n !== '2') return
+  document.cookie = n === '2' ? 'os_identidad_local=2; path=/; SameSite=Strict' : 'os_identidad_local=; path=/; max-age=0; SameSite=Strict'
+  u.searchParams.delete('identidad')
+  window.history.replaceState(window.history.state, '', `${u.pathname}${u.search}${u.hash}`)
 }
 
 function App() {
@@ -81,6 +98,8 @@ function App() {
   const salirSinGuardar = useRef(null)
 
   const cliente = useMemo(() => crearCliente({
+    // Turno de edición: cada escritura dice de qué pestaña viene.
+    turno: TOKEN_PESTANA,
     alSinAcceso: (e) => setSinAcceso(e),
     alEscribir: (...a) => alEscribir.current(...a),
   }), [])
@@ -91,7 +110,8 @@ function App() {
   alEscribir.current = refrescarEstado
 
   // Publicar (§8.3): la ventana con la revisión y el estado «Publicando… / Publicado ✓».
-  const publicacion = usePublicacion({ estado, refrescarEstado })
+  // En local la web se genera en unos segundos (el chip no dice «1–3 minutos»).
+  const publicacion = usePublicacion({ estado, refrescarEstado, local: yo?.entorno === 'local' })
   const [ventanaPublicar, setVentanaPublicar] = useState(false)
   const abrirPublicar = useCallback(() => setVentanaPublicar(true), [])
 

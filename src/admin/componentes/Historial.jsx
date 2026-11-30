@@ -17,7 +17,7 @@ import Modal from './Modal.jsx'
 import { Icono } from './Iconos.jsx'
 import { fechaCorta, nombreDe } from '../formato.js'
 import { rutaVistaPreviaVersion } from '../rutas.js'
-import { minutosSegundos } from './Publicar.jsx'
+import { minutosSegundos, tiempoDeLaWeb } from './Publicar.jsx'
 
 const quien = (v, nombres) => v.nombre || nombreDe(v.por, nombres)
 
@@ -129,7 +129,7 @@ export function VolverAVersion({ version, actual, siguiente, alCerrar, alVolver 
       )}
     >
       <ul className="op-volver__lista">
-        <li>La web enseñará otra vez esa versión, en 1–3 minutos.</li>
+        <li>La web enseñará otra vez esa versión, {tiempoDeLaWeb(publicacion.local)}.</li>
         <li>Se guarda como versión {siguiente}: el historial no se borra y puedes volver a la {actual.id}.</li>
         <li><strong>El borrador no cambia.</strong> Lo que estés preparando sigue ahí, pero no está en la web.</li>
       </ul>

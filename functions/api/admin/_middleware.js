@@ -14,6 +14,10 @@
 // 10. Modo local: con ENVIRONMENT=local y SOLO en localhost o 127.0.0.1, se usa
 //     la identidad de desarrollo DEV_ADMIN_EMAIL (que también tiene que estar en
 //     «admins»). Fuera de local, sin ACCESS_TEAM_DOMAIN o ACCESS_AUD: 503.
+//     Para probar «dos personas a la vez» en local hay una segunda identidad,
+//     DEV_ADMIN_2_EMAIL: la usa el navegador que tenga la cookie
+//     os_identidad_local=2 (la pone el panel al abrir /admin/?identidad=2).
+//     Igual que la primera, solo con ENVIRONMENT=local y en localhost.
 // 11. La API no ofrece gestionar administradoras, leer secretos ni SQL libre.
 import { error } from '../../../src/server/http.js'
 import { verificarTokenAccess, normalizarEquipo } from '../../../src/server/access.js'
@@ -27,6 +31,18 @@ const NO_CONFIGURADO = 'El panel no está disponible en este momento.'
 const SIN_SESION = 'Tienes que entrar para usar el panel.'
 const NO_AUTORIZADO = 'Acceso no autorizado.'
 const PETICION_RECHAZADA = 'Petición rechazada.'
+
+/** Cookie que elige la segunda identidad de desarrollo (solo en local). */
+const COOKIE_IDENTIDAD = 'os_identidad_local'
+
+/** Valor de una cookie de la petición (o null). */
+function cookieDe(request, nombre) {
+  for (const parte of (request.headers.get('Cookie') ?? '').split(';')) {
+    const [k, ...v] = parte.trim().split('=')
+    if (k === nombre) return v.join('=')
+  }
+  return null
+}
 
 /** La única ruta que recibe archivos (subir una imagen) en lugar de JSON. */
 const RUTA_SUBIDA = '/api/admin/media'
@@ -44,6 +60,8 @@ function escrituraDelPanel(request, url) {
 /** Identidad de la persona (reglas 1, 3 y 10). Devuelve { email } o una respuesta de error. */
 async function identidad(request, env, url) {
   if (env.ENVIRONMENT === 'local' && HOSTS_LOCALES.includes(url.hostname)) {
+    const segunda = String(env.DEV_ADMIN_2_EMAIL ?? '').trim().toLowerCase()
+    if (segunda && cookieDe(request, COOKIE_IDENTIDAD) === '2') return { email: segunda }
     const email = String(env.DEV_ADMIN_EMAIL ?? '').trim().toLowerCase()
     if (!email) {
       console.error('[api admin] ENVIRONMENT=local sin DEV_ADMIN_EMAIL (revisa .dev.vars)')

@@ -19,6 +19,7 @@ import { EditorBloque } from '../../src/admin/pantallas/Bloques.jsx'
 import { construirSitio } from '../../src/shared/sitio.js'
 import { filasSeed } from '../ayuda/sitio-seed.js'
 import { PAUSA_FLECHAS } from '../../src/admin/finos.js'
+import { conTurnoTuyo } from '../ayuda/turno-de-prueba.js'
 
 // La racha de flechas se corta tras 0,7 s sin pulsar (y el historial junta los
 // cambios seguidos mientras no pase la pausa del guardado). En Windows, con todas
@@ -127,7 +128,7 @@ function Arnes({ inicial, cliente, espera }) {
   }, [])
   const registrarSalida = useCallback((fn) => { salida.current = fn }, [])
   const contexto = useMemo(() => ({
-    cliente, idioma: 'es', navegar, ruta, registrarSalida, modulos: { blog: true, trabajos: true, newsletter: false },
+    cliente: conTurnoTuyo(cliente), idioma: 'es', navegar, ruta, registrarSalida, modulos: { blog: true, trabajos: true, newsletter: false },
     nombres: { [MIREIA]: 'Mireia' }, yo: { email: YO, entorno: 'local' }, idiomas: [], setIdioma: () => {},
     esperaGuardado: espera,
   }), [cliente, navegar, ruta, espera, registrarSalida])
