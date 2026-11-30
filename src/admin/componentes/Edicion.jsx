@@ -33,6 +33,10 @@ export function useEdicion({ mismaPantalla } = {}) {
   const refrescar = useCallback(() => setVuelta((v) => v + 1), [])
   const mismaRef = useRef(mismaPantalla)
   mismaRef.current = mismaPantalla
+  // Solo lectura (turno de edición): mientras otra pestaña tiene el turno, no
+  // se cambia ni se deshace nada; cada intento llama a esta función (el aviso).
+  const bloqueo = useRef(null)
+  const bloquear = useCallback((avisar) => { bloqueo.current = avisar ?? null }, [])
 
   useEffect(() => historial.suscribir(refrescar), [historial, refrescar])
 
@@ -60,6 +64,7 @@ export function useEdicion({ mismaPantalla } = {}) {
    *        alAplicar: al deshacer o rehacer (p. ej. volver a elegir esa sección)
    */
   const cambiar = useCallback((clave, nuevo, { etiqueta, inmediato = false, agrupar = !inmediato, alAplicar } = {}) => {
+    if (bloqueo.current) { bloqueo.current(); return }
     const g = registro.current.get(clave)
     if (!g) return
     const antes = g.valor
@@ -100,6 +105,7 @@ export function useEdicion({ mismaPantalla } = {}) {
 
   const anunciar = (texto, tono = 'ok') => setAviso({ texto, tono, t: Date.now() })
   const mover = useCallback(async (sentido) => {
+    if (bloqueo.current) { bloqueo.current(); return }
     const puede = sentido === 'deshacer' ? historial.puedeDeshacer : historial.puedeRehacer
     if (!puede) return
     try {
@@ -126,6 +132,7 @@ export function useEdicion({ mismaPantalla } = {}) {
       const k = e.key.toLowerCase()
       const sentido = k === 'z' ? (e.shiftKey ? 'rehacer' : 'deshacer') : k === 'y' && !e.shiftKey ? 'rehacer' : null
       if (!sentido) return
+      if (bloqueo.current) { e.preventDefault(); bloqueo.current(); return }
       const puede = sentido === 'deshacer' ? historial.puedeDeshacer : historial.puedeRehacer
       // Si no hay nada en el historial, el navegador hace lo suyo (p. ej. dentro de un campo).
       if (!puede) return
@@ -163,9 +170,13 @@ export function useEdicion({ mismaPantalla } = {}) {
     for (const g of registro.current.values()) g.ya().finally(() => g.parar())
   }, [])
 
+  /** ¿Está todo guardado? (nada pendiente ni con error: lo pregunta el turno al cederlo). */
+  const todoGuardado = useCallback(() => lista().every((g) => !g.pendiente && !['error', 'conflicto', 'invalido', 'recargando'].includes(g.estado.fase)), [])
+
   const estado = estadoConjunto(lista())
   return {
     vuelta, estado, aviso, historial, guardador, existente, cambiar, olvidar, recargar, reiniciar, deshacer, rehacer, ya,
+    bloquear, todoGuardado,
     reintentar: () => Promise.all(lista().filter((g) => g.estado.fase === 'error').map((g) => g.reintentar())),
     anunciar,
   }

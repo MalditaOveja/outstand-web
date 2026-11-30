@@ -25,6 +25,7 @@ import { rutaVistaPrevia } from '../rutas.js'
 import { ANCHOS, ANCHO_POR_DEFECTO, pxDe, escalaPara, rutaParaIdioma, idiomaValido, seccionDelClic } from '../vista-en-vivo.js'
 import { CapaFinos } from './AjustesFinos.jsx'
 import { Icono } from './Iconos.jsx'
+import { useSoloLectura } from './SoloLectura.jsx'
 
 const CLAVE_ANCHO = 'os_panel_ancho_previa'
 const NOMBRES = { es: 'Español', en: 'English', ca: 'Català' }
@@ -193,8 +194,10 @@ export default function VistaEnVivo({
   const lienzo = useRef(null)
   const [medida, setMedida] = useState({ ancho: 0, altoMarco: 0, alto: 0, marcas: [], imagenes: [], sel: null })
   const claveMarcas = JSON.stringify(marcas)
-  const finosActivo = Boolean(finos?.activo)
-  const conImagenes = Boolean(alCambiarImagen && imagenesDe && RE_ID.test(imagenesDe)) && !finosActivo
+  // Solo lectura (turno de edición): sin «Ajustes finos» ni «Cambiar imagen»; se puede mirar y elegir sección.
+  const sl = useSoloLectura()
+  const finosActivo = Boolean(finos?.activo) && !sl
+  const conImagenes = !sl && Boolean(alCambiarImagen && imagenesDe && RE_ID.test(imagenesDe)) && !finosActivo
   const elementoFino = finosActivo && finos.disponible && finos.elegido && RE_FINO.test(finos.elegido.clave) ? finos.elegido : null
   const uFinos = finos?.u ?? 1
   const setMedidasFinos = finos?.setMedidas
@@ -390,7 +393,7 @@ export default function VistaEnVivo({
             <Icono nombre="refrescar" tam={18} />
           </button>
         ) : null}
-        {finos ? (
+        {finos && !sl ? (
           <button type="button" role="switch" aria-checked={finosActivo} className="op-previa__finos" disabled={!finos.disponible && !finosActivo}
             title={finos.disponible ? 'Apagado: un clic elige la sección. Encendido: el elemento, con asas.' : 'Esta sección no tiene ajustes finos'}
             onClick={() => finos.setActivo(!finosActivo)}>

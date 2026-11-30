@@ -39,7 +39,8 @@ import { disenoPorDefecto } from '../../shared/schemas/index.js'
 import { leerRuta, rutaDe, rutaVistaPrevia } from '../rutas.js'
 import { sitioConPagina, conMedios } from '../vista-en-vivo.js'
 import { useDescartable, BotonDescartar, VentanaDescartar, AvisoDescartado } from '../componentes/Descartar.jsx'
-import { useTurno } from '../componentes/Turno.jsx'
+import { useTurnoEditor, BandaTurno, InsigniaSoloLectura, NotaSoloLectura } from '../componentes/Turno.jsx'
+import { SoloLectura, useSoloLectura } from '../componentes/SoloLectura.jsx'
 
 const TIPOS = { inicio: 'Inicio', servicio: 'Servicio', subservicio: 'Subservicio', pagina: 'Página libre', trabajo: 'Trabajo' }
 const CLAVES_AJUSTES = ['internal_name', 'title', 'slug', 'header_style', 'visible', 'show_in_lists', 'seo', 'meta']
@@ -80,8 +81,6 @@ const claveAjustes = (id) => `pagina:${id}`
 
 export default function EditorPagina({ params }) {
   const { navegar, idioma, cliente, refrescarEstado } = usePanel()
-  // Turno de edición (decisión 30): esta pestaña lo coge al abrir la página y lo suelta al salir.
-  useTurno('pagina', params.id)
   const carga = useCarga(`/paginas/${params.id}`)
   // El resto de la web (menú, pie, bloques, otras páginas) para la vista previa.
   const previa = useCarga('/vista-previa')
@@ -96,6 +95,15 @@ export default function EditorPagina({ params }) {
   })
   const { guardador, existente } = edicion
   const pagina = carga.datos?.pagina ?? null
+  // Turno de edición (decisión 30): esta pestaña lo coge al abrir la página y lo suelta al salir.
+  // Sin el turno, la página se mira en solo lectura (banda «Mireia está editando…» con «Editar yo»).
+  const { setDatos: ponerDatos } = carga
+  const actualizar = useCallback(async () => {
+    const d = await cliente.get(`/paginas/${params.id}`)
+    ponerDatos(d)
+  }, [cliente, params.id, ponerDatos])
+  const turno = useTurnoEditor({ tipo: 'pagina', id: params.id, titulo: pagina?.internal_name ?? '', edicion, actualizar })
+  const sl = turno.soloLectura
   // «Descartar cambios» (tablero L): se pregunta cuando cambia lo guardado y no queda nada por guardar.
   const guardando = edicion.estado.fase === 'guardando'
   const descartable = useDescartable(params.id, pagina, !guardando)
@@ -136,6 +144,9 @@ export default function EditorPagina({ params }) {
     }
   }, [pagina, existente, edicion.vuelta]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // En solo lectura no queda abierta la confirmación de «Descartar».
+  useEffect(() => { if (sl) setVentanaDescartar(false) }, [sl])
+
   if (carga.cargando && !carga.datos) return <><Cabecera titulo="Página" /><Cargando /></>
   if (carga.error) return <><Cabecera titulo="Página" antes={<Enlace a="/admin/paginas">← Páginas</Enlace>} /><ErrorCarga error={carga.error} alReintentar={carga.recargar} /></>
   const pestana = params.pestana ?? 'secciones'
@@ -162,7 +173,7 @@ export default function EditorPagina({ params }) {
   }
 
   return (
-    <>
+    <SoloLectura activo={sl} frase={turno.textos.frase} intento={turno.textos.intento} alAbrir={turno.textos.alAbrir} foco={turno.foco} edicion={edicion}>
       <header className="op-cabecera op-cabecera--editor">
         <div className="op-cabecera__bloque">
           {/* La dirección va en la línea de las migas: así la cabecera cabe en una fila a 1440 px con «Descartar cambios». */}
@@ -175,6 +186,7 @@ export default function EditorPagina({ params }) {
                 <span className="op-oculto">Cambios </span>Sin publicar
               </Insignia>
             ) : null}
+            {sl ? <InsigniaSoloLectura /> : null}
           </div>
         </div>
         <div className="op-pestanas op-pestanas--pagina" role="tablist" aria-label="Partes de la página">
@@ -184,26 +196,29 @@ export default function EditorPagina({ params }) {
           ))}
         </div>
         <div className="op-cabecera__acciones">
-          <BarraEdicion edicion={edicion} />
-          {conCambios ? <BotonDescartar guardando={guardando} alPulsar={abrirDescartar} /> : null}
+          {sl ? null : <BarraEdicion edicion={edicion} />}
+          {conCambios && !sl ? <BotonDescartar guardando={guardando} alPulsar={abrirDescartar} /> : null}
           <a className="op-boton" href={rutaVistaPrevia(rutaWeb)} target="_blank" rel="noopener" title="Vista previa a pantalla completa">
             Vista previa<Icono nombre="fuera" tam={16} /><span className="op-oculto"> a pantalla completa (se abre en otra pestaña)</span>
           </a>
           <BotonAyuda apartado={pestana === 'ajustes' ? 'ajustes-de-la-pagina' : 'editor-de-pagina'} nombre={pestana === 'ajustes' ? 'Ajustes de la página' : 'Editor de página'} />
         </div>
       </header>
+      <BandaTurno turno={turno} />
       {pestana === 'ajustes'
-        ? <AjustesPagina pagina={pagina} edicion={edicion} referencias={refs.referencias} setDatos={setDatos} recargar={carga.recargar} irAjustes={() => ir({ pestana: 'ajustes' })} />
+        ? <AjustesPagina pagina={pagina} edicion={edicion} referencias={refs.referencias} setDatos={setDatos} recargar={carga.recargar} irAjustes={() => ir({ pestana: 'ajustes' })} nota={turno.textos.nota} />
         : <Secciones pagina={enPantalla} seleccion={params.seccion} ir={ir} recargar={carga.recargar} setDatos={setDatos} referencias={refs.referencias}
-            previa={previa} edicion={edicion} gSeccion={gSeccion} />}
+            previa={previa} edicion={edicion} gSeccion={gSeccion} nota={turno.textos.nota} />}
       {ventanaDescartar ? <VentanaDescartar pagina={enPantalla} alCerrar={() => setVentanaDescartar(false)} alDescartar={alDescartar} /> : null}
       {descartado ? <AvisoDescartado nombre={enPantalla.internal_name} alCerrar={() => setDescartado(false)} /> : null}
-    </>
+    </SoloLectura>
   )
 }
 
-function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, previa, edicion, gSeccion }) {
+function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, previa, edicion, gSeccion, nota }) {
   const { cliente, idioma, modulos } = usePanel()
+  // Solo lectura (turno de edición): la lista sin asas, ojos, «⋯» ni «Añadir sección».
+  const sl = useSoloLectura()
   const accion = useAccion()
   const [biblioteca, setBiblioteca] = useState(null) // { despues_de }
   const [borrar, setBorrar] = useState(null)
@@ -257,7 +272,7 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
   const mover = (s, delta) => ordenar(moverId(ids, s.id, delta), s)
   const arrastre = useArrastre({
     ids,
-    desactivado: accion.ocupado,
+    desactivado: accion.ocupado || Boolean(sl),
     alSoltar: (nuevos, id) => ordenar(nuevos, secciones.find((x) => x.id === id)),
   })
 
@@ -296,6 +311,13 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
     setAncho,
     idioma,
   })
+  // Al pasar a solo lectura: fuera las ventanas de cambiar y el interruptor de los ajustes finos.
+  useEffect(() => {
+    if (!sl) return
+    setBiblioteca(null); setBorrar(null); setCopiar(null); setImagenVista(null)
+    if (finos.activo) finos.setActivo(false)
+  }, [sl]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // Mientras se arrastra un asa, la vista previa enseña el diseño sin guardarlo todavía.
   const paginaVista = finos.temporal && actual
     ? { ...pagina, secciones: pagina.secciones.map((x) => (x.id === actual.id ? { ...x, design: finos.temporal } : x)) }
@@ -310,8 +332,8 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
         </div>
         <AvisoError error={accion.error} alRecargar={recargar} alReintentar={recargar} />
         <Hecho texto={accion.hecho} />
-        {secciones.length ? <HuecoAnadir alAnadir={() => setBiblioteca({ despues_de: null })} desactivado={bloqueado} primero /> : null}
-        <ol className="op-secciones" ref={arrastre.contenedor}>
+        {secciones.length && !sl ? <HuecoAnadir alAnadir={() => setBiblioteca({ despues_de: null })} desactivado={bloqueado} primero /> : null}
+        <ol className={`op-secciones${sl ? ' op-secciones--lectura' : ''}`} ref={arrastre.contenedor}>
           {secciones.map((s, i) => {
             const d = describirSeccion(s, idioma)
             const elegida = actual?.id === s.id
@@ -332,7 +354,7 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
               <li key={s.id} {...arrastre.elemento(s.id)}
                 className={`op-secciones__item${elegida ? ' op-secciones__item--elegida' : ''}${s.hidden ? ' op-secciones__item--oculta' : ''}${arrastre.clase(s.id)}`}>
                 <div className="op-secciones__fila">
-                  <button type="button" {...asa} aria-hidden={undefined} className={`${asa.className} op-secciones__asa`} title={undefined}
+                  {sl ? null : (<button type="button" {...asa} aria-hidden={undefined} className={`${asa.className} op-secciones__asa`} title={undefined}
                     aria-label={`Mover «${titulo}»: arrastra, o usa ↑ ↓`} aria-keyshortcuts="ArrowUp ArrowDown" disabled={bloqueado}
                     onKeyDown={(e) => {
                       if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
@@ -344,7 +366,7 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
                     <svg viewBox="0 0 12 18" width="12" height="18" focusable="false" aria-hidden="true">
                       {[3, 9].map((x) => [3, 9, 15].map((y) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.6" />))}
                     </svg>
-                  </button>
+                  </button>)}
                   <button type="button" className="op-secciones__boton" aria-current={elegida ? 'true' : undefined} onClick={() => elegir(s.id)}>
                     <span className="op-secciones__tipo">
                       <span className="op-secciones__num">{i + 1}<span className="op-oculto">. </span></span>
@@ -355,30 +377,32 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
                     </span>
                     <span className="op-secciones__texto">{s.hidden ? 'Oculta · no sale en la web' : (d.texto || 'Sin texto')}</span>
                   </button>
-                  <span className="op-secciones__acciones">
+                  {sl ? null : (<span className="op-secciones__acciones">
                     <button type="button" className="op-secciones__icono op-secciones__ojo" disabled={bloqueado} aria-pressed={Boolean(s.hidden)}
                       aria-label={`${s.hidden ? 'Mostrar' : 'Ocultar'} «${titulo}»`} title={s.hidden ? 'Mostrar en la web' : 'Ocultar en la web'} onClick={() => alternar(s)}>
                       <Icono nombre={s.hidden ? 'ojo_no' : 'ojo'} tam={18} />
                     </button>
                     <MenuAcciones className="op-secciones__icono op-secciones__mas" etiqueta={`Más acciones de «${titulo}»`} titulo="Más acciones"
                       desactivado={bloqueado} contenido={<Icono nombre="mas3" tam={18} />} opciones={opciones} />
-                  </span>
+                  </span>)}
                 </div>
-                {i < secciones.length - 1 ? <HuecoAnadir alAnadir={() => setBiblioteca({ despues_de: s.id })} desactivado={bloqueado} /> : null}
+                {i < secciones.length - 1 && !sl ? <HuecoAnadir alAnadir={() => setBiblioteca({ despues_de: s.id })} desactivado={bloqueado} /> : null}
               </li>
             )
           })}
         </ol>
-        <button type="button" className="op-boton op-boton--bloque op-secciones__anadir-fin" disabled={bloqueado}
-          onClick={() => setBiblioteca({ despues_de: secciones.at(-1)?.id ?? null })}>
-          <Icono nombre="mas" tam={18} />Añadir sección{secciones.length ? <span className="op-oculto"> al final</span> : null}
-        </button>
+        {sl ? null : (
+          <button type="button" className="op-boton op-boton--bloque op-secciones__anadir-fin" disabled={bloqueado}
+            onClick={() => setBiblioteca({ despues_de: secciones.at(-1)?.id ?? null })}>
+            <Icono nombre="mas" tam={18} />Añadir sección{secciones.length ? <span className="op-oculto"> al final</span> : null}
+          </button>
+        )}
       </section>
 
       <section className="op-editor__formulario" aria-labelledby="ed-formulario">
         {actual ? (
           <>
-            <h2 id="ed-formulario" ref={tituloFormulario} tabIndex={-1} className="op-tarjeta__titulo op-editor__titulo-seccion" data-num={ids.indexOf(actual.id) + 1}>{describirSeccion(actual, idioma).nombre}</h2>
+            <h2 id="ed-formulario" ref={tituloFormulario} tabIndex={-1} className="op-tarjeta__titulo op-editor__titulo-seccion" data-num={ids.indexOf(actual.id) + 1}>{describirSeccion(actual, idioma).nombre}{sl ? <> <InsigniaSoloLectura /></> : null}</h2>
             {actual.type === 'bloque_global' ? (
               <div className="op-tarjeta">
                 <p>Esta sección muestra el bloque global <strong>«{actual.bloque?.name}»</strong>, que se comparte con otras páginas. Se edita en Bloques globales: el cambio se verá en todas.</p>
@@ -404,20 +428,21 @@ function Secciones({ pagina, seleccion, ir, recargar, setDatos, referencias, pre
               />
             )}
           </>
-        ) : <p className="op-vacio">Esta página no tiene secciones. Añade la primera.</p>}
+        ) : <p className="op-vacio">{sl ? 'Esta página no tiene secciones.' : 'Esta página no tiene secciones. Añade la primera.'}</p>}
+        {sl ? <NotaSoloLectura texto={nota} /> : null}
         <BotonVerVista vista={vista} controla="op-vista-pagina" />
       </section>
 
       <VistaDeLaPagina pagina={paginaVista} actual={actual} previa={previa} idioma={idioma} vista={vista} referencias={referencias}
         finos={finos} ancho={ancho} setAncho={setAncho}
-        alCambiarImagen={g ? (ruta) => setImagenVista({ ruta, seccion: actual.id }) : undefined}
+        alCambiarImagen={g && !sl ? (ruta) => setImagenVista({ ruta, seccion: actual.id }) : undefined}
         alElegir={(id) => {
           elegir(id)
           // En el móvil, después de elegir, se vuelve al formulario de esa sección.
           if (vista.abierta) { vista.cerrar({ devolverFoco: false }); setTimeout(() => tituloFormulario.current?.focus(), 0) }
         }} />
 
-      {imagenVista && g && imagenVista.seccion === actual?.id ? (
+      {imagenVista && g && !sl && imagenVista.seccion === actual?.id ? (
         <ImagenDesdeVista seccion={actual} ruta={imagenVista.ruta} g={g} referencias={referencias} idioma={idioma}
           donde={`${pagina.internal_name} › ${ids.indexOf(actual.id) + 1}. ${describirSeccion(actual, idioma).nombre}`}
           alCambiar={(content, o) => edicion.cambiar(claveSeccion(actual.id), { ...gSeccion(actual).valor, content }, {
@@ -583,8 +608,9 @@ function CopiarSeccion({ seccion, pagina, paginas, alCerrar, antes }) {
   )
 }
 
-function AjustesPagina({ pagina, edicion, referencias, setDatos, recargar, irAjustes }) {
+function AjustesPagina({ pagina, edicion, referencias, setDatos, recargar, irAjustes, nota }) {
   const { cliente } = usePanel()
+  const sl = useSoloLectura()
   const campos = useMemo(() => camposPagina(pagina.kind), [pagina.kind])
   const omitir = useMemo(() => [
     ...(pagina.kind === 'inicio' ? ['slug'] : []),
@@ -629,17 +655,20 @@ function AjustesPagina({ pagina, edicion, referencias, setDatos, recargar, irAju
         <Panel titulo="Página madre" id="aj-madre">
           <div className="op-campo">
             <label className="op-campo__etiqueta" htmlFor="aj-madre-sel">Servicio del que cuelga</label>
-            <select id="aj-madre-sel" className="op-entrada" value={madre} onChange={(e) => setMadre(e.target.value)}>
+            <select id="aj-madre-sel" className="op-entrada" value={madre} aria-readonly={sl ? true : undefined} aria-describedby={sl ? sl.idFrase : undefined}
+              onChange={(e) => (sl ? sl.avisar() : setMadre(e.target.value))}>
               {servicios.map((s) => <option key={s.id} value={s.id}>{s.internal_name}</option>)}
             </select>
           </div>
           <AvisoError error={accion.error} alRecargar={recargar} />
-          <div className="op-barra-guardar">
-            <button type="button" className="op-boton op-boton--principal" disabled={accion.ocupado || madre === pagina.parent_id} onClick={cambiarMadre}>
-              Cambiar de servicio
-            </button>
-            <Hecho texto={accion.hecho} />
-          </div>
+          {sl ? null : (
+            <div className="op-barra-guardar">
+              <button type="button" className="op-boton op-boton--principal" disabled={accion.ocupado || madre === pagina.parent_id} onClick={cambiarMadre}>
+                Cambiar de servicio
+              </button>
+              <Hecho texto={accion.hecho} />
+            </div>
+          )}
         </Panel>
       ) : null}
       <Panel titulo="Ajustes" id="aj-form">
@@ -652,7 +681,7 @@ function AjustesPagina({ pagina, edicion, referencias, setDatos, recargar, irAju
             ...(o?.paso ? { agrupar: false } : {}),
             alAplicar: irAjustes,
           })} />
-        <p className="op-ayuda">Se guarda solo mientras escribes. Nada llega a la web hasta pulsar Publicar.</p>
+        {sl ? <NotaSoloLectura texto={nota} /> : <p className="op-ayuda">Se guarda solo mientras escribes. Nada llega a la web hasta pulsar Publicar.</p>}
       </Panel>
     </div>
   )

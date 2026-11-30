@@ -89,7 +89,7 @@ function botonesDe(perfil, marcadores) {
  */
 export default function EditorTexto({
   id, idEtiqueta, nombre, valor, alCambiar, perfil = 'rico', marcadores = false, historialPropio = false,
-  referencias = {}, idioma = 'es', donde, describe, invalido, marcador,
+  referencias = {}, idioma = 'es', donde, describe, invalido, marcador, soloLectura = null,
 }) {
   const caja = useRef(null)
   const envoltorio = useRef(null)
@@ -387,18 +387,23 @@ export default function EditorTexto({
   const idCaja = id
   return (
     <div className={`op-et${invalido ? ' op-et--invalido' : ''}`} ref={envoltorio} onBlur={alSalir}>
-      <BarraHerramientas botones={botones} estado={estado} controla={idCaja} nombre={nombre}
-        alPulsar={(clave) => ordenes[clave]?.()} alMarcador={insertarMarcador} />
+      {/* Solo lectura (turno de edición): sin botones; la caja se lee y se recorre, pero no cambia. */}
+      {soloLectura ? null : (
+        <BarraHerramientas botones={botones} estado={estado} controla={idCaja} nombre={nombre}
+          alPulsar={(clave) => ordenes[clave]?.()} alMarcador={insertarMarcador} />
+      )}
       <div
         ref={caja}
         id={idCaja}
         className={`op-et__caja op-et__caja--${perfil === 'rico_largo' ? 'largo' : 'corto'}${vacio ? ' op-et__caja--vacia' : ''}`}
-        contentEditable
+        contentEditable={!soloLectura}
         suppressContentEditableWarning
+        tabIndex={soloLectura ? 0 : undefined}
         role="textbox"
         aria-multiline="true"
+        aria-readonly={soloLectura ? true : undefined}
         aria-labelledby={idEtiqueta}
-        aria-describedby={[describe, aviso ? idAviso : null].filter(Boolean).join(' ') || undefined}
+        aria-describedby={[describe, aviso ? idAviso : null, soloLectura?.idFrase].filter(Boolean).join(' ') || undefined}
         aria-invalid={invalido || undefined}
         data-placeholder={marcador || 'Escribe aquí…'}
         spellCheck

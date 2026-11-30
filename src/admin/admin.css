@@ -1387,8 +1387,83 @@ body.op-con-ayuda { overflow: hidden; }
 .op-descartado__ok { flex: none; display: inline-flex; color: var(--op-lima); }
 .op-panel .op-descartado__cerrar { background: transparent; color: var(--op-fondo); border-color: #5A5F4F; flex: none; }
 
+/* Turno de edición (parte B, tableros T1 a T4): banda, solo lectura y avisos. */
+.op-solo-lectura { display: contents; }
+.op-contenido > .op-solo-lectura > * + *:where(:not(.os-site, .os-site *)) { margin-top: 20px; }
+.op-contenido > .op-solo-lectura > .op-cabecera--editor + *:where(:not(.os-site, .os-site *)),
+.op-contenido > .op-solo-lectura > .op-cabecera + .op-turno,
+.op-contenido > .op-solo-lectura > .op-turno + *:where(:not(.os-site, .os-site *)) { margin-top: 12px; }
+.op-turno {
+  display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 14px; border-radius: 12px;
+  background: var(--op-ambar-fondo); border: 1px solid #E8C77A; color: var(--op-ambar-texto); outline: none;
+}
+.op-turno:focus-visible { box-shadow: 0 0 0 3px var(--op-texto); }
+.op-turno__inicial {
+  flex: none; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: #2F6FDB; color: #FFFFFF; font-weight: 700; font-size: 15px;
+}
+.op-panel .op-turno__texto { margin: 0; flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; }
+.op-turno__texto strong:where(:not(.os-site, .os-site *)) { color: #3D2800; font-size: 15px; }
+.op-turno__corto { display: none; }
+.op-turno__boton { flex: none; gap: 8px; min-height: 44px; }
+.op-turno__boton svg:where(:not(.os-site, .os-site *)) { flex: none; }
+.op-turno__boton--espera { background: #E6E9E2; border-color: #C9CDC4; color: #3B3B3B; cursor: progress; }
+/* Sin la transparencia de los botones apagados: su gris ya dice que espera, y así el texto llega a 4,5:1. */
+.op-turno .op-turno__boton--espera[aria-disabled='true'] { opacity: 1; }
+.op-turno__giro {
+  flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #5A5F4F; border-top-color: var(--op-texto);
+  animation: op-girar 0.9s linear infinite;
+}
+@keyframes op-girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .op-turno__giro { animation: none; } }
+.op-turno--ok { background: var(--op-verde-fondo); border-color: #A8D98F; color: var(--op-verde-texto); padding: 12px 14px; }
+.op-turno--ok .op-turno__texto strong:where(:not(.os-site, .os-site *)) { color: #143D09; }
+.op-turno__ok { flex: none; display: inline-flex; color: var(--op-verde-texto); }
+.op-panel .op-turno__puntos { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; font-size: 15px; line-height: 1.45; }
+.op-turno__puntos li:where(:not(.os-site, .os-site *)) { display: flex; gap: 10px; }
+.op-turno__puntos li:where(:not(.os-site, .os-site *))::before { content: ''; flex: none; width: 6px; height: 6px; margin-top: 9px; border-radius: 50%; background: var(--op-texto); }
+.op-turno-aviso {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 40;
+  display: flex; align-items: center; gap: 12px; max-width: min(640px, calc(100vw - 32px));
+  padding: 6px 6px 6px 16px; border-radius: 12px; background: var(--op-oscuro); color: var(--op-fondo);
+  font-size: 15px; font-weight: 600; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+.op-turno-aviso[role="status"] { padding: 12px 16px; }
+/* El de quien pierde el turno va en su sitio, encima de la banda (T3.3 y T4), no flotando. */
+.op-turno-aviso--fijo { position: static; transform: none; width: fit-content; max-width: 100%; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); }
+/* Campos de solo lectura: se ven quietos (gris claro, sin contador ni tirador ni la ayuda de cómo escribir). */
+[data-solo-lectura] .op-entrada[readonly], [data-solo-lectura] .op-entrada[aria-readonly="true"],
+[data-solo-lectura] .op-et__caja[aria-readonly="true"] { background: #F4F6F1; border-color: #C9CDC4; resize: none; }
+[data-solo-lectura] .op-et:has(.op-et__caja[aria-readonly="true"]) { background: #F4F6F1; }
+[data-solo-lectura] .op-contador, [data-solo-lectura] .op-campo > .op-ayuda { display: none; }
+.op-modal--turno .op-modal__cuerpo { align-content: start; }
+.op-panel .op-turno-aviso > p:where(:not(.os-site, .os-site *)) { margin: 0; flex: 1 1 auto; }
+.op-turno-aviso__ok { flex: none; display: inline-flex; color: var(--op-lima); }
+.op-panel .op-turno-aviso__boton { background: transparent; color: var(--op-fondo); border-color: #5A5F4F; flex: none; }
+.op-insignia__icono { display: inline-flex; margin-right: 6px; vertical-align: -2px; }
+.op-insignia--gris .op-insignia__icono svg:where(:not(.os-site, .os-site *)) { display: block; }
+.op-editor__titulo-seccion .op-insignia { margin-left: 8px; font-size: 12px; vertical-align: 2px; }
+.op-panel .op-solo-lectura__nota {
+  display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; padding: 10px 12px; border-radius: 10px;
+  background: #F4F6F1; color: #3B3B3B; font-size: 13px; line-height: 1.45;
+}
+.op-solo-lectura__candado { flex: none; display: inline-flex; margin-top: 1px; }
+.op-secciones--lectura .op-secciones__boton { padding-left: 12px; }
+.op-finos__stepper--lectura .op-finos__numero { border-radius: 8px; }
+.op-et__caja[aria-readonly="true"] { cursor: default; }
+
 /* Móvil: al final, para no quedar debajo de las reglas generales (ver «Aprendido»). */
 @media (max-width: 900px) {
+  /* Turno de edición en el móvil (T4): «Editar yo» a lo ancho, la frase corta y la confirmación a pantalla entera. */
+  .op-turno { flex-wrap: wrap; padding: 10px 12px; }
+  .op-turno__texto { flex: 1 1 calc(100% - 50px); }
+  .op-turno__largo { display: none; }
+  .op-turno__corto { display: inline; }
+  .op-turno__boton { flex: 1 0 100%; justify-content: center; }
+  .op-turno-aviso { left: 16px; right: 16px; transform: none; max-width: none; bottom: 76px; }
+  .op-turno-aviso--fijo { width: auto; flex-wrap: wrap; padding: 12px 14px; }
+  .op-panel .op-turno-aviso--fijo > p:where(:not(.os-site, .os-site *)) { flex: 1 1 calc(100% - 44px); min-width: 0; }
+  .op-turno-aviso--fijo .op-turno-aviso__boton { margin-left: 0; }
   .op-barra .op-barra__estado { gap: 8px; }
   .op-barra .op-publicar { padding: 8px 12px; }
   .op-modal--publicar .op-modal__pie { flex-wrap: wrap; }
@@ -1419,6 +1494,12 @@ body.op-con-ayuda { overflow: hidden; }
   .op-modal-fondo:has(.op-modal--publicar) { padding: 0; }
   .op-modal--publicar { max-width: none; min-height: 100%; border-radius: 0; align-content: start; grid-template-rows: auto 1fr auto; }
   .op-modal--publicar .op-modal__pie { position: sticky; bottom: 0; background: var(--op-blanco); }
+  /* «¿Editar «Stands» tú?» a pantalla entera (T4), con los botones abajo y a lo ancho. */
+  .op-modal-fondo:has(.op-modal--turno) { padding: 0; }
+  .op-modal--turno { max-width: none; min-height: 100%; border-radius: 0; align-content: start; grid-template-rows: auto 1fr auto; }
+  .op-modal--turno .op-modal__pie { position: sticky; bottom: 0; background: var(--op-blanco); }
+  .op-modal--turno .op-modal__pie { flex-direction: column-reverse; flex-wrap: nowrap; align-items: stretch; }
+  .op-modal--turno .op-modal__pie .op-boton { flex: none; justify-content: center; }
 }
 @media (max-width: 520px) {
   /* Barra: ☰ · estado · Publicar en la primera línea; los idiomas y la persona, debajo. */

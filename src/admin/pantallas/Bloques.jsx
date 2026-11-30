@@ -17,7 +17,8 @@ import { cambiosArriba } from '../guardado.js'
 import { sitioConBloque, conPaginaDeEjemplo, paginasParaBloque, marcasDeBloque, conMedios } from '../vista-en-vivo.js'
 import { esquemaDe } from '../../shared/schemas/index.js'
 import { leerRuta, rutaDe } from '../rutas.js'
-import { useTurno } from '../componentes/Turno.jsx'
+import { useTurnoEditor, BandaTurno, InsigniaSoloLectura, NotaSoloLectura } from '../componentes/Turno.jsx'
+import { SoloLectura, useSoloLectura, camposSoloLectura } from '../componentes/SoloLectura.jsx'
 
 function UsadoEn({ usos }) {
   if (!usos?.length) return <span className="op-ayuda">No se usa en ninguna página.</span>
@@ -82,8 +83,6 @@ export const valorBloque = (b) => ({ design: b.design ?? {}, content: b.content 
 
 export function EditorBloque({ params }) {
   const { cliente } = usePanel()
-  // Turno de edición (decisión 30): esta pestaña lo coge al abrir el bloque y lo suelta al salir.
-  useTurno('bloque', params.id)
   const carga = useCarga(`/bloques/${params.id}`)
   const previa = useCarga('/vista-previa')
   const refs = useReferencias()
@@ -97,6 +96,14 @@ export function EditorBloque({ params }) {
   })
   const bloque = carga.datos?.bloque
   const { setDatos } = carga
+  // Turno de edición (decisión 30): esta pestaña lo coge al abrir el bloque y lo suelta al salir.
+  // Sin el turno, el bloque se mira en solo lectura (banda «Mireia está editando el bloque…»).
+  const actualizar = useCallback(async () => {
+    const d = await cliente.get(`/bloques/${params.id}`)
+    setDatos(d)
+  }, [cliente, params.id, setDatos])
+  const turno = useTurnoEditor({ tipo: 'bloque', id: params.id, titulo: bloque?.name ?? '', edicion, actualizar })
+  const sl = turno.soloLectura
   const clave = `bloque:${params.id}`
   const crear = useCallback(() => ({
     valor: valorBloque(bloque),
@@ -126,6 +133,9 @@ export function EditorBloque({ params }) {
     setAncho,
   })
 
+  // En solo lectura, sin el interruptor de los ajustes finos.
+  useEffect(() => { if (sl && finos.activo) finos.setActivo(false) }, [sl]) // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (bloque) edicion.existente(clave)?.sincronizar({ valor: valorBloque(bloque), version: bloque.updated_at })
   }, [bloque, clave, edicion.existente]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -141,10 +151,11 @@ export function EditorBloque({ params }) {
   const recargar = () => { edicion.recargar(clave); carga.recargar() }
 
   return (
-    <>
+    <SoloLectura activo={sl} frase={turno.textos.frase} intento={turno.textos.intento} alAbrir={turno.textos.alAbrir} foco={turno.foco} edicion={edicion}>
       <Cabecera antes={atras} titulo={valor.name?.trim() || bloque.name}
-        descripcion={<><Insignia>{esquema?.nombre ?? bloque.type}</Insignia> <UsadoEn usos={bloque.usado_en} /></>}
-        acciones={<BarraEdicion edicion={edicion} />} ayuda={bloque.system ? 'menu-y-pie' : 'bloques-globales'} />
+        descripcion={<><Insignia>{esquema?.nombre ?? bloque.type}</Insignia>{sl ? <> <InsigniaSoloLectura /></> : null} <UsadoEn usos={bloque.usado_en} /></>}
+        acciones={sl ? null : <BarraEdicion edicion={edicion} />} ayuda={bloque.system ? 'menu-y-pie' : 'bloques-globales'} />
+      <BandaTurno turno={turno} />
       <div className="op-editor op-editor--bloque">
         <section className="op-editor__formulario" aria-label="Formulario del bloque">
           {esquema ? (
@@ -161,13 +172,7 @@ export function EditorBloque({ params }) {
               antes={(
                 <>
                   {!bloque.system ? (
-                    <div className="op-campo">
-                      <label className="op-campo__etiqueta" htmlFor="bl-nombre">Nombre del bloque (solo se ve en el panel)</label>
-                      <input id="bl-nombre" className="op-entrada" type="text" maxLength={80} value={valor.name ?? ''}
-                        aria-invalid={porCampo.name ? 'true' : undefined} aria-describedby={porCampo.name ? 'bl-nombre-error' : undefined}
-                        onChange={(e) => cambiar({ ...valor, name: e.target.value }, 'Nombre del bloque')} />
-                      {porCampo.name ? <p className="op-error-campo" id="bl-nombre-error" role="alert">{porCampo.name}</p> : null}
-                    </div>
+                    <NombreBloque valor={valor.name ?? ''} error={porCampo.name} alCambiar={(name) => cambiar({ ...valor, name }, 'Nombre del bloque')} />
                   ) : null}
                   {bloque.type === 'pie' ? <p className="op-ayuda">Los enlaces legales y «Configurar cookies» (cuando el banner esté activo) se añaden solos al pie.</p> : null}
                   {bloque.type === 'menu' ? <p className="op-ayuda">Si la etiqueta de un elemento está vacía, se usa el título de la página.</p> : null}
@@ -175,6 +180,7 @@ export function EditorBloque({ params }) {
               )}
             />
           ) : <AvisoError error={{ tipo: 'servidor', message: `Tipo de bloque desconocido: ${bloque.type}` }} />}
+          {sl ? <NotaSoloLectura texto={turno.textos.nota} /> : null}
           <BotonVerVista vista={vista} controla="op-vista-bloque" />
         </section>
         <ColumnaVista vista={vista} id="op-vista-bloque">
@@ -182,7 +188,21 @@ export function EditorBloque({ params }) {
             finos={finos} ancho={ancho} setAncho={setAncho} />
         </ColumnaVista>
       </div>
-    </>
+    </SoloLectura>
+  )
+}
+
+/** El nombre de un bloque que no es del sistema (de solo lectura sin el turno). */
+function NombreBloque({ valor, error, alCambiar }) {
+  const sl = useSoloLectura()
+  return (
+    <div className="op-campo">
+      <label className="op-campo__etiqueta" htmlFor="bl-nombre">Nombre del bloque (solo se ve en el panel)</label>
+      <input id="bl-nombre" className="op-entrada" type="text" maxLength={80} value={valor}
+        aria-invalid={error ? 'true' : undefined} {...camposSoloLectura(sl, error ? 'bl-nombre-error' : undefined)}
+        onChange={(e) => alCambiar(e.target.value)} />
+      {error ? <p className="op-error-campo" id="bl-nombre-error" role="alert">{error}</p> : null}
+    </div>
   )
 }
 

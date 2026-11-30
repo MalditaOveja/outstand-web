@@ -7,6 +7,8 @@
 // - Las imágenes se cambian y se encuadran en la ventana «Cambiar imagen»
 //   (CambiarImagen.jsx). Cada cambio de esa ventana llega con
 //   alCambiar(valor, { etiqueta, paso: true }): es un paso de deshacer.
+// - En solo lectura (turno de edición, SoloLectura.jsx) los campos se ven y se
+//   recorren con Tab, pero no cambian: sin botones de listas ni de imágenes.
 import { useId, useMemo, useState } from 'react'
 import { usePanel } from '../contexto.js'
 import {
@@ -19,6 +21,7 @@ import EditorTexto from './EditorTexto.jsx'
 import { sanearHtml } from '../../shared/sanitize.js'
 import { estiloEncuadre } from '../../shared/images.js'
 import { proporcionesDe } from '../../shared/encuadre.js'
+import { useSoloLectura, camposSoloLectura } from './SoloLectura.jsx'
 
 /**
  * @param {object} p
@@ -38,8 +41,9 @@ export default function Formulario({ campos, valor, alCambiar, prefijo = '', por
   const nodos = useMemo(() => describir(campos, valor, { prefijo, idioma, omitir }), [campos, valor, prefijo, idioma, omitir])
   const sinSitio = erroresSinSitio(porCampo, nodos)
   const quitarPrefijo = (partes) => (prefijo ? partes.slice(1) : partes)
+  const sl = useSoloLectura()
   const ctx = {
-    valor, alCambiar, porCampo, idioma, quitarPrefijo, referencias, contexto, historialPropio,
+    valor, alCambiar: sl ? () => sl.avisar() : alCambiar, sl, porCampo, idioma, quitarPrefijo, referencias, contexto, historialPropio,
     medios: new Map((referencias.medios ?? []).map((m) => [m.id, m])),
   }
   return (
@@ -86,19 +90,21 @@ function Lista({ nodo, ctx }) {
             <div className="op-lista__cabecera">
               <span className="op-lista__numero">{i + 1}.</span>
               <span className="op-lista__resumen">{el.resumen || 'Sin texto'}</span>
-              <span className="op-lista__acciones">
+              {ctx.sl ? null : (<span className="op-lista__acciones">
                 <button type="button" className="op-boton op-boton--icono" disabled={i === 0} onClick={() => ctx.alCambiar(moverElemento(ctx.valor, partes, i, -1))} aria-label={`Subir el elemento ${i + 1}`}>↑</button>
                 <button type="button" className="op-boton op-boton--icono" disabled={i === nodo.elementos.length - 1} onClick={() => ctx.alCambiar(moverElemento(ctx.valor, partes, i, 1))} aria-label={`Bajar el elemento ${i + 1}`}>↓</button>
                 <button type="button" className="op-boton op-boton--icono" disabled={!nodo.puedeQuitar} onClick={() => ctx.alCambiar(quitarElemento(ctx.valor, partes, i))} aria-label={`Quitar el elemento ${i + 1}`}>✕</button>
-              </span>
+              </span>)}
             </div>
             {el.hijos.map((h) => <Nodo key={h.ruta} nodo={h} ctx={ctx} />)}
           </li>
         ))}
       </ol>
-      <button type="button" className="op-boton" disabled={!nodo.puedeAnadir} onClick={() => ctx.alCambiar(anadirElemento(ctx.valor, partes, nodo.campo))}>
-        + Añadir {nodo.etiqueta.toLowerCase().startsWith('elementos') ? 'elemento' : 'a la lista'}
-      </button>
+      {ctx.sl ? null : (
+        <button type="button" className="op-boton" disabled={!nodo.puedeAnadir} onClick={() => ctx.alCambiar(anadirElemento(ctx.valor, partes, nodo.campo))}>
+          + Añadir {nodo.etiqueta.toLowerCase().startsWith('elementos') ? 'elemento' : 'a la lista'}
+        </button>
+      )}
     </fieldset>
   )
 }
@@ -126,7 +132,9 @@ function Campo({ nodo, ctx }) {
   const idError = errores.length ? `${id}-error` : undefined
   const idAyuda = nodo.ayuda ? `${id}-ayuda` : undefined
   const describe = [idAyuda, idError].filter(Boolean).join(' ') || undefined
-  const comun = { id, 'aria-invalid': errores.length ? true : undefined, 'aria-describedby': describe }
+  const comun = { id, 'aria-invalid': errores.length ? true : undefined, ...camposSoloLectura(ctx.sl, describe) }
+  // select y casillas no tienen readOnly: se marcan para el lector de pantalla y no cambian.
+  const comunSinNativo = { id, 'aria-invalid': errores.length ? true : undefined, ...camposSoloLectura(ctx.sl, describe, { nativo: false }) }
   const fijarValor = (v) => ctx.alCambiar(fijar(ctx.valor, partes, v))
 
   let control
@@ -143,7 +151,7 @@ function Campo({ nodo, ctx }) {
             <span className="op-idioma">{ctx.idioma.toUpperCase()}</span>
           </p>
           {/* key: al cambiar de idioma, la caja empieza de nuevo con el texto de ese idioma. */}
-          <EditorTexto key={ctx.idioma} id={id} idEtiqueta={idEtiqueta} nombre={nodo.etiqueta} valor={nodo.texto} perfil={perfil}
+          <EditorTexto key={ctx.idioma} id={id} soloLectura={ctx.sl} idEtiqueta={idEtiqueta} nombre={nodo.etiqueta} valor={nodo.texto} perfil={perfil}
             marcadores={Boolean(nodo.marcadores)} historialPropio={ctx.historialPropio}
             referencias={ctx.referencias} idioma={ctx.idioma} donde={ctx.contexto.donde} describe={describe} invalido={errores.length > 0}
             marcador={nodo.referencia ? 'Escribe aquí la traducción…' : undefined}
@@ -203,7 +211,7 @@ function Campo({ nodo, ctx }) {
       control = (
         <>
           <Etiqueta id={id} nodo={nodo} />
-          <select {...comun} className="op-entrada" value={nodo.efectivo ?? ''} onChange={(e) => fijarValor(e.target.value === '' ? undefined : e.target.value)}>
+          <select {...comunSinNativo} className="op-entrada" value={nodo.efectivo ?? ''} onChange={(e) => fijarValor(e.target.value === '' ? undefined : e.target.value)}>
             {nodo.efectivo === undefined || !nodo.obligatorio ? <option value="">— Sin elegir —</option> : null}
             {nodo.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
           </select>
@@ -213,7 +221,7 @@ function Campo({ nodo, ctx }) {
     case 'casilla':
       control = (
         <label className="op-casilla" htmlFor={id}>
-          <input {...comun} type="checkbox" checked={nodo.efectivo === true} onChange={(e) => fijarValor(e.target.checked)} />
+          <input {...comunSinNativo} type="checkbox" checked={nodo.efectivo === true} onChange={(e) => fijarValor(e.target.checked)} />
           <span>{nodo.etiqueta}</span>
         </label>
       )
@@ -249,7 +257,7 @@ function Campo({ nodo, ctx }) {
       control = (
         <>
           <Etiqueta id={id} nodo={nodo} />
-          <SelectorPagina {...comun} valor={nodo.valor} paginas={ctx.referencias.paginas} alCambiar={(v) => fijarValor(v || undefined)} />
+          <SelectorPagina {...comunSinNativo} valor={nodo.valor} paginas={ctx.referencias.paginas} alCambiar={(v) => fijarValor(v || undefined)} />
         </>
       )
       break
@@ -301,7 +309,7 @@ function SelectorPaginas({ nodo, ctx, alCambiar, idError }) {
         const marcada = elegidas.includes(p.id)
         return (
           <label key={p.id} className="op-casilla">
-            <input type="checkbox" checked={marcada} disabled={!marcada && elegidas.length >= nodo.max}
+            <input type="checkbox" checked={marcada} disabled={!ctx.sl && !marcada && elegidas.length >= nodo.max} {...camposSoloLectura(ctx.sl, undefined, { nativo: false })}
               onChange={(e) => {
                 const nuevas = e.target.checked ? [...elegidas, p.id] : elegidas.filter((x) => x !== p.id)
                 alCambiar(nuevas.length ? nuevas : undefined)
@@ -321,36 +329,38 @@ function Enlace({ nodo, ctx, partes, idBase }) {
   const fijarParte = (clave, v) => fijarEnlace({ ...enlace, [clave]: v === '' ? undefined : v })
   const etiqueta = enlace?.etiqueta && typeof enlace.etiqueta === 'object' ? enlace.etiqueta : {}
   const textoEtiqueta = etiqueta[ctx.idioma] ?? ''
+  const sl = camposSoloLectura(ctx.sl)
+  const slSelect = camposSoloLectura(ctx.sl, undefined, { nativo: false })
   return (
     <fieldset className="op-grupo op-grupo--compacto">
       <legend className="op-campo__etiqueta">{nodo.etiqueta}{nodo.obligatorio ? <span className="op-obligatorio"> *</span> : null}</legend>
       <label className="op-campo__etiqueta" htmlFor={`${idBase}-tipo`}>Tipo de enlace</label>
-      <select id={`${idBase}-tipo`} className="op-entrada" value={tipo} onChange={(e) => fijarEnlace(cambiarTipoEnlace(enlace, e.target.value))}>
+      <select id={`${idBase}-tipo`} {...slSelect} className="op-entrada" value={tipo} onChange={(e) => fijarEnlace(cambiarTipoEnlace(enlace, e.target.value))}>
         <option value="">{nodo.obligatorio ? '— Elige —' : 'Sin enlace'}</option>
         {nodo.tiposEnlace.map((t) => <option key={t.valor} value={t.valor}>{t.etiqueta}</option>)}
       </select>
       {tipo === 'pagina' ? (
         <>
           <label className="op-campo__etiqueta" htmlFor={`${idBase}-pag`}>Página</label>
-          <SelectorPagina id={`${idBase}-pag`} valor={enlace.page_id} paginas={ctx.referencias.paginas} alCambiar={(v) => fijarParte('page_id', v)} />
+          <SelectorPagina id={`${idBase}-pag`} {...slSelect} valor={enlace.page_id} paginas={ctx.referencias.paginas} alCambiar={(v) => fijarParte('page_id', v)} />
         </>
       ) : null}
       {['url', 'correo', 'telefono'].includes(tipo) ? (
         <>
           <label className="op-campo__etiqueta" htmlFor={`${idBase}-url`}>{tipo === 'url' ? 'Dirección (https://… o /ruta)' : tipo === 'correo' ? 'Correo' : 'Teléfono'}</label>
-          <input id={`${idBase}-url`} className="op-entrada" type={tipo === 'correo' ? 'email' : tipo === 'telefono' ? 'tel' : 'text'} value={enlace.url ?? ''} onChange={(e) => fijarParte('url', e.target.value)} />
+          <input id={`${idBase}-url`} {...sl} className="op-entrada" type={tipo === 'correo' ? 'email' : tipo === 'telefono' ? 'tel' : 'text'} value={enlace.url ?? ''} onChange={(e) => fijarParte('url', e.target.value)} />
         </>
       ) : null}
       {tipo && CAMPOS_ENLACE[tipo].includes('ancla') ? (
         <>
           <label className="op-campo__etiqueta" htmlFor={`${idBase}-ancla`}>Ancla {tipo === 'pagina' ? '(opcional)' : ''}</label>
-          <input id={`${idBase}-ancla`} className="op-entrada" type="text" value={enlace.ancla ?? ''} onChange={(e) => fijarParte('ancla', e.target.value.toLowerCase())} placeholder="precios" />
+          <input id={`${idBase}-ancla`} {...sl} className="op-entrada" type="text" value={enlace.ancla ?? ''} onChange={(e) => fijarParte('ancla', e.target.value.toLowerCase())} placeholder="precios" />
         </>
       ) : null}
       {tipo ? (
         <>
           <label className="op-campo__etiqueta" htmlFor={`${idBase}-etq`}>Texto del enlace <span className="op-idioma">{ctx.idioma.toUpperCase()}</span></label>
-          <input id={`${idBase}-etq`} className="op-entrada" type="text" maxLength={80} value={textoEtiqueta}
+          <input id={`${idBase}-etq`} {...sl} className="op-entrada" type="text" maxLength={80} value={textoEtiqueta}
             placeholder={ctx.idioma !== 'es' ? etiqueta.es : tipo === 'pagina' ? 'Si se deja vacío, el título de la página' : undefined}
             onChange={(e) => {
               const nueva = { ...etiqueta }
@@ -412,7 +422,7 @@ function Imagen({ nodo, ctx, partes, idBase }) {
           <p className="op-imagen__nombre">{medio ? medio.title || 'Imagen sin nombre' : id ? `Imagen ${id}` : 'Sin imagen'}</p>
           {estado}
           {conEncuadre && medio && nodo.valor ? <p className="op-ayuda">Encuadre: {Math.round(nodo.valor.x ?? 50)} % · {Math.round(nodo.valor.y ?? 50)} % · zoom {Math.round((nodo.valor.zoom ?? 1) * 100)} %</p> : null}
-          <div className="op-imagen__acciones">
+          {ctx.sl ? null : (<div className="op-imagen__acciones">
             <button type="button" className="op-boton" onClick={() => setAbierta(true)} aria-describedby={`${idBase}-etq`}>
               {id ? (conEncuadre ? 'Cambiar imagen y encuadre' : 'Cambiar imagen') : 'Elegir imagen'}
             </button>
@@ -420,10 +430,10 @@ function Imagen({ nodo, ctx, partes, idBase }) {
               <button type="button" className="op-boton op-boton--peligro-suave" aria-describedby={`${idBase}-etq`}
                 onClick={() => cambiar(undefined, { etiqueta: 'Quitar imagen', paso: true })}>Quitar</button>
             ) : null}
-          </div>
+          </div>)}
         </div>
       </div>
-      {abierta ? (
+      {abierta && !ctx.sl ? (
         <CambiarImagen campo={campo} valor={nodo.valor} alCambiar={cambiar} alCerrar={() => setAbierta(false)}
           donde={donde} proporciones={proporciones} referencias={ctx.referencias} idioma={ctx.idioma} />
       ) : null}

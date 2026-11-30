@@ -126,21 +126,39 @@ const PRIMEROS_PASOS = [
   },
   {
     clave: 'dos-personas-a-la-vez', titulo: 'Dos personas a la vez', grupo: 'Primeros pasos',
-    palabras: 'conflicto recargar ha cambiado otra persona silvana mireia',
-    para: 'Podéis trabajar a la vez en el panel, cada una desde su ordenador. Si las dos tocáis la misma cosa, el panel se para antes de pisar el cambio de la otra y os avisa.',
+    palabras: 'conflicto recargar ha cambiado otra persona silvana mireia turno editar yo editar aqui solo lectura esta editando banda pestana a la vez',
+    para: 'Podéis trabajar a la vez en el panel, cada una desde su ordenador. Una página o un bloque global lo edita una sola persona cada vez: quien lo abre después lo puede mirar, pero no cambiar, hasta que le toque.',
     pasos: [
-      'Si ves «… ha cambiado esta sección» (con el nombre de la otra persona), es que la ha cambiado mientras la tenías abierta.',
-      'Pulsa **Recargar**: verás su versión.',
-      'Vuelve a hacer tu cambio sobre lo último. Lo que escribiste después del aviso no se había guardado.',
+      'Si abres una página que otra persona está editando, arriba sale una banda ámbar: «Mireia está editando «Stands» desde las 10:42». Junto al nombre pone **Solo lectura**.',
+      'Puedes mirarla entera: elegir secciones, cambiar de pestaña, de idioma y de tamaño en la vista previa. Lo que ella guarda te va llegando solo.',
+      'Si necesitas editarla tú, pulsa **Editar yo** en la banda y confirma. Primero se guarda lo que ella tenía a medias («Guardando lo que Mireia tenía a medias…») y, en unos segundos, sale «Ahora editas tú «Stands»».',
+      'A ella le sale «Silvana ha tomado el turno. Lo tuyo ya está guardado.» y su pantalla pasa a solo lectura. Si lo necesita, puede pedirlo otra vez con **Editar yo**.',
+      'Si la otra persona cierra la página, la coges tú sola: sale en verde «Mireia ha cerrado «Stands». Ahora editas tú.».',
     ],
-    opciones: [{ items: [
-      ['Recargar', 'Trae la versión más reciente de esa sección, página o ajuste.'],
-      ['Mismo sitio, distinta sección', 'Si cada una edita una sección distinta de la misma página, no hay aviso: cada cambio se guarda en su sección.'],
-      ['Al descartar cambios', 'Si la otra persona cambia la página mientras tienes abierta la ventana de **Descartar cambios**, no se descarta nada y la ventana lo dice: pulsa **Recargar** para ver lo que hay ahora.'],
-    ] }],
-    notas: [{ titulo: 'Un consejo', texto: 'Para cambios grandes en una misma página, decid antes quién la toca.' }],
-    publicar: { llega: ['La última versión guardada de cada cosa.'], noLlega: ['Lo que no se guardó por el aviso.'] },
-    relacionado: ['guardado-y-deshacer'],
+    opciones: [
+      { titulo: 'Cuando no te toca', items: [
+        ['Banda ámbar', 'Quién está editando y desde qué hora. Con **Editar yo** (en negro) pides editar tú.'],
+        ['Solo lectura', 'Los campos se ven y se recorren con el teclado, pero no cambian. No salen las asas, los ojos, el menú ⋯, **Añadir sección**, deshacer, **Descartar cambios**, el interruptor de los ajustes finos ni **Cambiar imagen**.'],
+        ['Si intentas cambiar algo', 'No pasa nada: ni escribir, ni pegar, ni arrastrar, ni {Ctrl+Z}. No se guarda nada.'],
+      ] },
+      { titulo: 'Pasar el turno', items: [
+        ['Editar yo', 'Abre una ventana que explica qué pasará; empieza en **Cancelar**, así que pulsar {Intro} sin querer no hace nada. No se pierde nada: por eso es negra y no roja.'],
+        ['Editar aquí', 'Si tienes la misma página abierta en dos pestañas, solo una edita. La otra lo dice («Ya estás editando «Stands» en otra pestaña») y **Editar aquí** la pasa a esa pestaña, sin preguntar.'],
+        ['Si su ordenador no contesta', 'El turno pasa igual en unos 15 segundos. Si un ordenador se apaga o se queda sin conexión, la página queda libre al cabo de un minuto.'],
+        ['Si no se ha podido guardar', 'Si al pasar el turno no se pudo guardar lo último de alguien (por ejemplo, sin conexión), su aviso lo dice: «Lo último que cambiaste no se ha podido guardar.»'],
+        ['Deshacer', 'A quien deja de editar se le vacía ↶: deshacer podría pisar lo que haga la otra persona.'],
+      ] },
+      { titulo: 'En las demás pantallas', items: [
+        ['Recargar', 'En Ajustes, Legal, Medios y las demás pantallas podéis estar las dos. Si tocáis lo mismo, el guardado se para antes de pisar el cambio de la otra y sale «… ha cambiado esto»: **Recargar** trae la versión más reciente y vuelves a hacer tu cambio sobre ella.'],
+        ['Al descartar cambios', 'Si la otra persona cambia la página mientras tienes abierta la ventana de **Descartar cambios**, no se descarta nada y la ventana lo dice: pulsa **Recargar** para ver lo que hay ahora.'],
+      ] },
+    ],
+    notas: [
+      { titulo: 'Con el lector de pantalla', texto: 'Al abrir una página en solo lectura se oye «Solo lectura. Mireia está editando «Stands» desde las 10:42.». Cada campo dice que es de solo lectura y por qué, y si intentas cambiar algo se oye una vez: «Solo lectura: Mireia está editando «Stands».».' },
+      { titulo: 'Un consejo', texto: 'Antes de pulsar **Editar yo**, si podéis, avisad a la otra persona: lo suyo se guarda, pero deja de poder editar.' },
+    ],
+    publicar: { llega: ['Lo que haya guardado cada una.'], noLlega: ['Nada de quien solo miraba: en solo lectura no se cambia nada.'] },
+    relacionado: ['guardado-y-deshacer', 'editor-de-pagina', 'bloques-globales'],
   },
   {
     clave: 'idiomas-al-escribir', titulo: 'Escribir en varios idiomas', grupo: 'Primeros pasos',
@@ -250,7 +268,7 @@ const CONTENIDO = [
   },
   {
     clave: 'editor-de-pagina', titulo: 'Editor de página', grupo: 'Contenido',
-    palabras: 'secciones lista formulario editar pagina contenido diseno ojo asa duplicar copiar descartar cambios sin publicar como en la web',
+    palabras: 'secciones lista formulario editar pagina contenido diseno ojo asa duplicar copiar descartar cambios sin publicar como en la web solo lectura editar yo esta editando',
     para: 'Aquí montas una página de la web con secciones: eliges una, cambias sus textos, imágenes y diseño, y ves el resultado al momento en la vista previa. Todo se guarda solo en el borrador; la web no cambia hasta que se publica.',
     pasos: [
       'En **Páginas**, pulsa el nombre de la página. El editor tiene tres zonas: la lista de secciones a la izquierda, el formulario en el centro y la vista previa a la derecha.',
@@ -267,6 +285,7 @@ const CONTENIDO = [
         ['Nombre y dirección', 'Cómo se llama la página y, junto al tipo de página, dónde está en la web (por ejemplo, /stands). **Visible** u **Oculta** dice si sale en la web.'],
         ['Secciones · Ajustes de la página', 'El contenido de la página, o sus datos: título, dirección, cómo sale en los buscadores… Ver [[ajustes-de-la-pagina]].'],
         ['Sin publicar', 'En ámbar, junto al nombre: esta página tiene cambios que todavía no están en la web.'],
+        ['Solo lectura', 'En gris, junto al nombre: otra persona está editando la página y tú solo puedes mirarla. Ver [[editor-de-pagina#solo-lectura|Si otra persona la está editando]].'],
         ['Guardado', '«Guardando…», «Guardado» o un aviso si algo no se ha podido guardar.'],
         ['↶ ↷', 'Deshacer y rehacer el último cambio. Al pasar el ratón dicen qué van a deshacer.'],
         ['Descartar cambios', 'Deja la página como está en la web. Solo sale si la página ya se ha publicado y tiene cambios desde entonces. Ver [[editor-de-pagina#descartar|Descartar cambios]].'],
@@ -306,8 +325,21 @@ const CONTENIDO = [
     },
     notas: [
       { titulo: 'Para que llegue a la web', texto: 'Lo que cambias aquí se guarda solo en el borrador. Para que se vea en la web, pulsa **Publicar** en la barra de arriba. Ver [[borrador-y-publicar]].' },
-      { titulo: 'Si aparece «… ha cambiado esta sección»', texto: 'Otra persona ha cambiado la misma sección mientras la tenías abierta. El guardado se para para no pisar su cambio: pulsa **Recargar** y sigue desde lo último. Ver [[dos-personas-a-la-vez]].' }],
+      { titulo: 'Si aparece «… ha cambiado esta sección»', texto: 'Casi nunca pasa, porque una página la edita una sola persona cada vez. Si aparece, el guardado se para para no pisar el cambio de la otra: pulsa **Recargar** y sigue desde lo último. Ver [[dos-personas-a-la-vez]].' }],
     partes: [{
+      id: 'solo-lectura', titulo: 'Si otra persona la está editando',
+      para: 'Una página la edita una sola persona cada vez. Si la abres mientras otra la edita, la ves entera pero en solo lectura, con una banda ámbar arriba que dice quién la edita y desde qué hora.',
+      pasos: [
+        'Mira lo que necesites: elige secciones en la lista o en la vista previa, cambia entre Contenido, Diseño y Ajustes finos, de idioma y de tamaño. La página se pone al día sola con lo que ella guarda.',
+        'Para editar tú, pulsa **Editar yo** en la banda y confirma. Lo suyo se guarda antes y, en unos segundos, editas tú.',
+        'Si ella cierra la página, la coges tú sola y sale en verde «Mireia ha cerrado «Stands». Ahora editas tú.».',
+      ],
+      opciones: [{ items: [
+        ['Qué no sale', 'Las asas, los ojos, el menú ⋯, **Añadir sección**, deshacer, **Descartar cambios**, el interruptor de los ajustes finos, **Cambiar imagen** y los botones del editor de texto.'],
+        ['Qué sí se puede', 'Elegir sección, cambiar de pestaña, de idioma (en «Editando en») y de tamaño en la vista previa. Los campos se recorren con el teclado.'],
+        ['Si te quitan el turno', 'Sale «Silvana ha tomado el turno. Lo tuyo ya está guardado.» con **Entendido**, y tu pantalla pasa a solo lectura.'],
+      ] }],
+    }, {
       id: 'descartar', titulo: 'Descartar cambios',
       para: 'Deja la página exactamente como está en la web y quita del borrador todo lo que has cambiado en ella desde la última publicación. No se puede deshacer, así que antes de descartar el panel te enseña lo que se pierde.',
       pasos: [
@@ -514,7 +546,7 @@ const CONTENIDO = [
   },
   {
     clave: 'bloques-globales', titulo: 'Bloques globales', grupo: 'Contenido',
-    palabras: 'bloque compartido cta cifras logos presupuesto usado en todas las paginas',
+    palabras: 'bloque compartido cta cifras logos presupuesto usado en todas las paginas solo lectura editar yo esta editando',
     para: 'Los bloques globales son secciones que se editan una vez y se repiten en varias páginas, como la llamada a contacto, las cifras o los logos de clientes. Un cambio aquí se ve en todas las páginas que los usan.',
     pasos: [
       'Pulsa **Editar** en el bloque que quieras.',
@@ -526,6 +558,7 @@ const CONTENIDO = [
       ['Del sistema', 'El menú y el pie: no se pueden borrar. Se editan en [[menu-y-pie]].'],
       ['Borrar', 'Solo si no se usa en ninguna página. No se puede deshacer.'],
       ['Ajustes finos', 'Los de un bloque global valen en todas las páginas.'],
+      ['Solo lectura', 'Un bloque lo edita una sola persona cada vez (también el menú y el pie). Si otra lo está editando, sale la banda «Mireia está editando el bloque «Presupuesto» desde las 10:42» y lo puedes mirar, pero no cambiar. **Editar yo** te pasa el turno. Ver [[dos-personas-a-la-vez]].'],
     ] }],
     atajos: [['{Ctrl+Z}', 'Deshacer.'], ['{Ctrl+Mayús+Z}', 'Rehacer.']],
     noDisponible: [{ titulo: 'Crear bloques', texto: 'Se podrá convertir una sección en bloque global, y una página podrá separar un bloque para tener una copia propia.' }],
@@ -547,6 +580,7 @@ const CONTENIDO = [
       ['Orden', 'Arrastrando por el asa o con Subir y Bajar.'],
       ['Pie', 'Logo, frase, correo, redes sociales y enlaces.'],
       ['Enlaces legales', 'Se añaden solos al pie: no hace falta ponerlos.'],
+      ['Solo lectura', 'El menú y el pie los edita una sola persona cada vez. Si otra los está editando, sale la banda ámbar y **Editar yo**. Ver [[dos-personas-a-la-vez]].'],
     ] }],
     atajos: [['{Ctrl+Z}', 'Deshacer.']],
     notas: [{ titulo: 'Ajustes finos', texto: 'El menú no tiene ajustes finos. El pie sí, el aire de la sección.' }],

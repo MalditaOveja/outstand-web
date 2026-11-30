@@ -62,6 +62,8 @@ const UI = {
   publicar: <><path d="M12 19V6" /><path d="M6 11l6-6 6 6" /><path d="M5 21h14" /></>,
   bloqueo: <><circle cx="12" cy="12" r="9" /><path d="M8.5 8.5l7 7M15.5 8.5l-7 7" /></>,
   flecha: <path d="M5 12h14M13 6l6 6-6 6" />,
+  candado: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>,
+  lapiz: <><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M14 6l4 4" /></>,
 }
 
 /** Icono de un control. */

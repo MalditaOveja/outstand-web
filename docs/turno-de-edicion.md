@@ -1,10 +1,10 @@
-# Turno de edición · Parte A: la API, la migración y el turno invisible (en local)
+# Turno de edición (en local): parte A (la API y el turno invisible) y parte B (lo que se ve)
 
 Fecha: 30/11/2026. Solo en local. Decisión 30 del documento de requisitos. Boceto aprobado: página «Turno de edición · boceto» del lienzo (tableros T1 a T4). Partes anteriores: `docs/fase4-parte2b.md` y `docs/fase3-parte1.md` (dos personas a la vez).
 
 El turno de edición va en **dos partes**, porque no cabía con garantías en una sola conversación:
 - **Parte A (esta):** la tabla, la API del turno y la exigencia en todas las rutas. También la parte del panel que no se ve (coger el turno, dar señal y soltarlo), las dos identidades en local y los dos arreglos de publicar.
-- **Parte B (siguiente):** lo que se ve. Incluye la banda «Mireia está editando…», el solo lectura en los editores de página y de bloques, «Editar yo» con su confirmación y el aviso a quien pierde el turno. También el manual (Dos personas a la vez, Editor de página y Bloques globales), el recorrido con dos navegadores y las capturas junto al boceto.
+- **Parte B (entregada, ver «Parte B» al final):** lo que se ve. Incluye la banda «Mireia está editando…», el solo lectura en los editores de página y de bloques, «Editar yo» con su confirmación y el aviso a quien pierde el turno. También el manual (Dos personas a la vez, Editor de página y Bloques globales), el recorrido con dos navegadores y las capturas junto al boceto.
 
 Después de la parte A, el panel funciona igual que antes para una persona. Con dos personas en la misma página, la segunda no puede guardar nada. En lugar de «No se ha guardado», la API le responde: «Mireia está editando «Stands». Para cambiarla, ábrela y pulsa «Editar yo».». La banda y el solo lectura llegan en la parte B.
 
@@ -157,3 +157,107 @@ Cambiados:
    curl.exe -s -X PUT http://localhost:8788/api/admin/secciones/pag_stands_s03 -H "Origin: http://localhost:8788" -H "X-Outstand-Panel: 1" -H "Content-Type: application/json" -H "Cookie: os_identidad_local=2" -d "{}"
    ```
    Responde 409 con «Desarrollo está editando «Stands». Para cambiarla, ábrela y pulsa «Editar yo».».
+
+---
+
+# Parte B: lo que se ve
+
+Fecha: 30/11/2026. Solo en local. Boceto aprobado: página «Turno de edición · boceto» (tableros T1 a T4), construido tal cual, con las 5 decisiones del paso 0 (abajo). **Sin migraciones, dependencias ni variables nuevas.**
+
+## Qué ve cada persona
+
+**Quien abre una página o un bloque que otra pestaña está editando** (T1, T2 y T4):
+- **la banda ámbar** debajo de la cabecera: «Mireia está editando «Stands» desde las 10:42. Puedes mirarla, pero no cambiar nada mientras tanto.», con el círculo de su inicial y **«Editar yo»** en negro. En el móvil, la frase corta («…pero no cambiar nada.») y el botón a lo ancho. Con un bloque: «Mireia está editando el bloque «Presupuesto»… Puedes mirarlo…»;
+- la insignia gris **«Solo lectura»** (con candado) junto al nombre y en el título del formulario;
+- **solo lectura**:
+  - la lista sin asas, ojos, «⋯» ni «Añadir sección»;
+  - sin deshacer ni rehacer, «Descartar cambios», el interruptor «Ajustes finos» ni «Cambiar imagen» (ni el clic en las fotos de la vista previa);
+  - los campos se ven en gris claro, siguen en el orden del Tab y son de solo lectura (`readOnly` y `aria-readonly`), con la frase de la banda en su `aria-describedby`. Los desplegables y las casillas no se apagan: no cambian y lo dicen;
+  - el editor de texto, sin botones (`contenteditable="false"`, `aria-readonly`, enfocable);
+  - la pestaña «Ajustes finos» enseña las cifras, sin − ni + ni ✕ ni «Restablecer»;
+  - en Ajustes de la página, sin «Cambiar de servicio»;
+  - la nota «Puedes cambiar de pestaña, de sección y de idioma para mirar. Para editar, «Editar yo» arriba.» al pie del formulario;
+- **se puede mirar**: elegir sección (lista o vista previa), las pestañas, el idioma de «Editando en» y el dispositivo de la vista previa;
+- **se pone al día sola cada 10 s** con lo que guarda la otra persona (una lectura de la página o del bloque, sin «Cargando» y sin mover la sección, la pestaña ni el foco).
+
+**«Editar yo»** (T3.1 y T3.2):
+- la confirmación «¿Editar «Stands» tú?» (`Modal`, reglas B.2): subtítulo «Mireia la está editando desde las 10:42.», los tres puntos del boceto, **foco en Cancelar**, Tab dentro, Escape y el fondo la cierran y el foco vuelve a «Editar yo»; el botón de confirmar es negro (no se pierde nada). En el móvil, a pantalla entera, con «Editar yo» y Cancelar a lo ancho abajo;
+- después, la banda dice «Guardando lo que Mireia tenía a medias… Enseguida podrás editar.» (`role="status"`), con el botón en gris y un círculo que gira (`aria-disabled`, descrito por la frase);
+- cuando el turno llega: la página se vuelve a leer y abajo sale «Ahora editas tú «Stands».» (`role="status"`, se va a los 10 s).
+
+**Quien pierde el turno** (T3.3 y T4): ve `pedido` en su señal, **guarda lo pendiente** (`edicion.ya()`, como mucho 10 s), **suelta el turno** (`turno.soltar()`: `DELETE`, que lo pasa a quien lo pidió) y su historial de deshacer se vacía. Encima de la banda le sale «Silvana ha tomado el turno. Lo tuyo ya está guardado.» (`role="alert"`, con «Entendido», que lleva el foco a la banda). Si algo no se pudo guardar: «… Lo último que cambiaste no se ha podido guardar.». Su pantalla pasa a solo lectura; si el foco estaba en un campo, no se mueve; si estaba en algo que desaparece, va a la banda. Desde que ve la petición, ya no deja cambiar nada.
+
+**Otros casos** (T3.4):
+- **otra pestaña de la misma persona**: «Ya estás editando «Stands» en otra pestaña, desde las 10:42. Aquí solo puedes mirarla.» con **«Editar aquí»**, sin confirmación. A la otra pestaña: «Has pasado a editar «Stands» en otra pestaña. Lo de aquí ya está guardado.»;
+- **el turno queda libre** (la otra cierra el editor o la pestaña): lo coge sola quien mira, en su siguiente señal, con la banda verde «Mireia ha cerrado «Stands». Ahora editas tú.» (`role="status"`, 10 s). Con la misma persona: «Has cerrado «Stands» en la otra pestaña. Ahora editas aquí.»;
+- **si su ordenador no contesta**, quien ha pedido el turno vuelve a pedirlo cada segundo y la API lo pasa a los 15 s;
+- **bloques globales, Menú y pie**: lo mismo en el editor de bloques.
+
+**Lector de pantalla**: al pasar a solo lectura se oye «Solo lectura. Mireia está editando «Stands» desde las 10:42.». Escribir, borrar, pegar, cortar, soltar, arrastrar, Ctrl+Z/Mayús+Z/Y y los atajos de formato no hacen nada y se oye **una sola vez** «Solo lectura: Mireia está editando «Stands».» (otra vez solo tras 10 s sin intentos). Copiar, seleccionar todo, Tab y las flechas siguen.
+
+**En solo lectura no se intenta guardar nada**: `useEdicion` queda bloqueado (`edicion.bloquear`), así que no hay ningún 409 en la consola. Si aun así llega un 409 `sin_turno` (escribir en el primer instante, antes de la primera señal), el editor pregunta enseguida quién tiene el turno y pasa a solo lectura.
+
+## Cómo está hecho
+| Archivo | Qué |
+|---|---|
+| `src/admin/componentes/SoloLectura.jsx` (nuevo) | `<SoloLectura>`: el contexto (`useSoloLectura`, `camposSoloLectura`), para los intentos en la fase de captura (`esIntento`), el aviso único, el anuncio al abrir y el foco. Bloquea `useEdicion`. |
+| `src/admin/componentes/Turno.jsx` | `useTurnoEditor` (estados, ceder, pedir, ponerse al día y los avisos), `BandaTurno`, la confirmación, `InsigniaSoloLectura` y `NotaSoloLectura`. `useTurno` se queda (sin nada visible). |
+| `src/admin/turno.js` | `soltar()` (ceder sin cerrar el editor), el intervalo configurable y los textos en un solo sitio: `textosTurno`, `textoLibre`, `textoPerdido`, `horaDe`. |
+| `src/admin/componentes/Edicion.jsx` | `bloquear(avisar)` y `todoGuardado()`. |
+| `Formulario.jsx`, `EditorTexto.jsx`, `AjustesFinos.jsx`, `VistaEnVivo.jsx` | leen `useSoloLectura()`. |
+| `src/admin/pantallas/EditorPagina.jsx` y `Bloques.jsx` | la banda, la insignia, la lista y la nota; `actualizar()` lee la página o el bloque sin «Cargando». |
+| `src/admin/componentes/Iconos.jsx` | `candado` y `lapiz`. |
+| `src/admin/admin.css` | la banda, los avisos, los campos de solo lectura y la confirmación; lo del móvil, repetido en su `@media` al final. |
+| `src/admin/manual/apartados.js` | Dos personas a la vez (reescrito), Editor de página (insignia y la parte `#solo-lectura`), Bloques globales y Menú y pie. |
+
+Los tiempos (señal 5 s, ponerse al día 10 s, volver a pedir 1 s, guardar antes de soltar 10 s) se pueden acortar en las pruebas con `tiemposTurno` en el contexto del panel.
+
+**Cabecera del editor** (medida antes de poner la insignia): con «Solo lectura» no salen deshacer ni «Descartar cambios», así que es más corta que con el turno. Medida con Chrome: **en una fila a 1440, 1300, 1280 y 1100 px** (814 px de contenido en solo lectura; 944 px con el turno) y sin desbordar a 2560 ni a 390.
+
+## Pruebas
+- **`tests/web/turno-visible.test.jsx`** (33): dos «pestañas» (dos raíces de React) contra un servidor de mentira que lleva el turno como la API:
+  - los textos (página, bloque, misma persona) y qué pulsaciones son un intento;
+  - dos personas: la banda, la insignia, lo que se quita, los campos de solo lectura con la frase como descripción, el editor de texto sin botones;
+  - **nada cambia**: escribir, Backspace, Ctrl+Z, Ctrl+Mayús+Z, Ctrl+Y, ⌘V, pegar, cortar, soltar y arrastrar quedan parados; copiar y Tab no; **un solo aviso**; **ninguna escritura** y la sección igual;
+  - se puede mirar (sección, pestañas, Ajustes de la página, Móvil) y se pone al día sola;
+  - «Editar yo»: **B.2** (foco en Cancelar, 6 Tab dentro, Mayús+Tab, Escape devuelve el foco), «Guardando…», **se guarda lo pendiente de Mireia**, el turno cambia, a ella le sale el aviso (y «Entendido» lleva el foco a la banda), su pantalla pasa a solo lectura y no vuelve a intentar guardar; Silvana ve lo de Mireia y guarda;
+  - lo pendiente que no se puede guardar; un ordenador que no contesta (pasa a los 15 s);
+  - otra pestaña («Editar aquí»), el turno libre (verde) y un bloque global;
+  - el contraste (≥ 4,5:1, sin transparencias) y los 44 px de lo nuevo, y las reglas del móvil al final de `admin.css`;
+  - el manual: los tres apartados lo cubren y sin tecnicismos.
+- Las esperas van por tiempo (`Date.now`).
+
+## Recorrido con Chrome sin pantalla, dos navegadores (no se entrega)
+Con `npm run db:reset` y `npm run dev:cf`, dos contextos de Chrome: «Desarrollo» y `?identidad=2` («Segunda persona»):
+1. Las dos identidades. Desarrollo abre Stands; Segunda persona la abre y ve la banda, las dos insignias, 0 asas, ojos y «⋯», sin deshacer ni «Ajustes finos», la nota y el título de solo lectura.
+2. Escribe «xyz», Backspace, Ctrl+Z y Ctrl+V: el valor no cambia, **0 escrituras** y el anuncio «Solo lectura: Desarrollo está editando «Stands».». Elige la sección 3 y Diseño: sí.
+3. Sin desbordar a 2560, 1300, 1280, 1100 y 390 px; la cabecera en una fila hasta 1100.
+4. **Contraste real**: negrita de la banda 12,8:1, su texto 9,0:1, «Editar yo» 15,5:1, «Solo lectura» 8,7:1, la nota 10,3:1, la inicial 4,75:1, el verde 10,9:1, «Editar yo» mientras espera 9,1:1 y el aviso oscuro 17,5:1. «Editar yo» mide 44 px.
+5. **«Editar yo»** con lo de Desarrollo a medias: foco en Cancelar, 10 Tab dentro, Escape devuelve el foco; al confirmar, «Guardando lo que Desarrollo tenía a medias…», «Ahora editas tú «Stands».», a Desarrollo «Segunda persona ha tomado el turno. Lo tuyo ya está guardado.» con su banda; en la base de datos, «Stands a medias»; Segunda persona guarda.
+6. **Otra pestaña de Segunda persona**: «Ya estás editando… en otra pestaña», «Editar aquí» sin ventana, «Has pasado a editar…» en la primera; al cerrar la segunda, «Has cerrado «Stands» en la otra pestaña. Ahora editas aquí.».
+7. **Cerrar la pestaña**: Desarrollo ve en verde «Segunda persona ha cerrado «Stands». Ahora editas tú.».
+8. **Bloques**: Presupuesto y Menú principal, con su banda, la confirmación «¿Editar el bloque «…» tú?» y el aviso.
+9. **Sin errores en la consola** ni respuestas ≥ 400 en ningún momento.
+
+Salió y se corrigió con el recorrido y las capturas junto al boceto:
+- la banda se quedaba con el foco (y su anillo) al abrir la página ya en solo lectura: ahora el foco solo va a la banda cuando se deja de editar;
+- los campos de solo lectura parecían editables: ahora en gris claro, sin tirador, contador ni la ayuda de cómo escribir (como en T1);
+- en el móvil, la confirmación separaba los puntos y estiraba «Editar yo»; y el aviso de quien pierde el turno va encima de la banda (T4), no flotando;
+- «Editar yo» mientras se espera tenía la transparencia de los botones apagados (bajaba el contraste): ahora gris sin transparencia.
+
+## Decisiones de esta parte (aprobadas por Adrián el 30/11, «todo aprobado»)
+1. La pestaña «Ajustes finos» se queda para mirar las cifras (sin − ni + ni «Restablecer»); fuera el interruptor de la vista previa.
+2. Quien pierde el turno se queda con el deshacer vacío.
+3. Al coger el turno se vuelve a leer la página; mientras se mira, se pone al día sola cada 10 s.
+4. Si lo pendiente no se pudo guardar: «… Lo último que cambiaste no se ha podido guardar.».
+5. Desplegables y casillas enfocables, con `aria-readonly` y la frase como descripción; cualquier cambio se ignora.
+
+Además, textos que el boceto no tenía (otra pestaña de la misma persona): «Ahora editas «Stands» en esta pestaña.», «Has pasado a editar «Stands» en otra pestaña. Lo de aquí ya está guardado.», «Has cerrado «Stands» en la otra pestaña. Ahora editas aquí.» y «Guardando lo que tenías a medias en la otra pestaña…».
+
+## Cómo se prueba a mano
+1. `npm run db:reset` y `npm run dev:cf`.
+2. **Navegador 1** (Chrome): `http://localhost:8788/admin/`, Páginas › Stands. **Navegador 2** (ventana de incógnito, otro perfil o Edge): `http://localhost:8788/admin/?identidad=2`, Stands. Sale la banda: intenta escribir, pegar, arrastrar o Ctrl+Z (no cambia nada) y mira secciones, pestañas, idioma y Móvil.
+3. Escribe en el navegador 1 y, enseguida, pulsa «Editar yo» en el 2 y confirma: «Guardando…», «Ahora editas tú»; en el 1, el aviso y la banda.
+4. Abre Stands en otra pestaña del navegador 2: «Editar aquí».
+5. Cierra la pestaña que edita: en unos 5 s, la otra lo dice en verde y ya edita.
+6. Lo mismo en Bloques globales › Presupuesto y en Menú y pie.

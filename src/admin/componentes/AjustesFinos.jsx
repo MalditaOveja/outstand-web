@@ -22,6 +22,7 @@ import { tieneFinos, validarFinos, conFinos } from '../../shared/finos.js'
 import { pxDe } from '../vista-en-vivo.js'
 import { Icono } from './Iconos.jsx'
 import MenuAcciones from './MenuAcciones.jsx'
+import { useSoloLectura, camposSoloLectura } from './SoloLectura.jsx'
 
 const cx = (...c) => c.filter(Boolean).join(' ')
 const DISPOSITIVO_TITULO = { escritorio: 'Escritorio', movil: 'Móvil' }
@@ -170,6 +171,8 @@ const MAS = { aire_arriba: 'Más aire arriba', aire_abajo: 'Más aire abajo', an
  */
 function Cifra({ id, prop, finos, actual, error, tope }) {
   const { dispositivo, elegido } = finos
+  // Solo lectura (turno de edición): la cifra se ve, sin − ni + ni ✕.
+  const sl = useSoloLectura()
   const propio = actual?.origen === 'propio'
   const heredado = actual?.origen === 'heredado'
   const [texto, setTexto] = useState(propio ? String(actual.valor) : '')
@@ -186,7 +189,7 @@ function Cifra({ id, prop, finos, actual, error, tope }) {
         <label className="op-finos__etiqueta" htmlFor={id}>{NOMBRES[prop]}</label>
         {heredado ? <span className="op-finos__estado">· hereda</span> : null}
         {tope ? <span className="op-finos__estado op-finos__estado--tope"><Icono nombre="aviso" tam={14} />tope</span> : null}
-        {propio ? (
+        {propio && !sl ? (
           <button type="button" className="op-finos__quitar" title={lateral ? 'Volver a su sitio' : 'Volver a automático'}
             aria-label={`${lateral ? 'Volver a su sitio' : 'Volver a automático'}: ${NOMBRES[prop]}`}
             onClick={() => finos.aplicar({ [prop]: null })}>
@@ -194,13 +197,16 @@ function Cifra({ id, prop, finos, actual, error, tope }) {
           </button>
         ) : null}
       </div>
-      <div className="op-finos__stepper">
-        <button type="button" className="op-finos__paso" aria-label={`${MENOS[prop]} (con Mayús, ${PASO_GRANDE} px)`} disabled={tope?.lado === 'min'}
-          onClick={(e) => finos.paso(prop, -1, e.shiftKey)}>{lateral ? '←' : '−'}</button>
+      <div className={cx('op-finos__stepper', sl && 'op-finos__stepper--lectura')}>
+        {sl ? null : (
+          <button type="button" className="op-finos__paso" aria-label={`${MENOS[prop]} (con Mayús, ${PASO_GRANDE} px)`} disabled={tope?.lado === 'min'}
+            onClick={(e) => finos.paso(prop, -1, e.shiftKey)}>{lateral ? '←' : '−'}</button>
+        )}
         <input id={id} className="op-finos__numero" type="text" inputMode="numeric" autoComplete="off" spellCheck={false}
           value={texto} placeholder={heredado ? String(actual.valor) : lateral ? '0' : 'auto'}
-          aria-invalid={error ? 'true' : undefined} aria-describedby={cx(nota && idNota, error && idError, tope && `${id}-tope`) || undefined}
+          aria-invalid={error ? 'true' : undefined} {...camposSoloLectura(sl, cx(nota && idNota, error && idError, tope && `${id}-tope`) || undefined)}
           onBlur={() => {
+            if (sl) return
             // Un ancho escrito por encima de su columna se queda en la columna al salir del campo.
             const col = finos.medidas?.columna ? Math.floor(finos.medidas.columna) : 0
             if (prop === 'ancho' && propio && col && actual.valor > col && actual.valor <= 1440) finos.aplicar({ ancho: col })
@@ -208,6 +214,7 @@ function Cifra({ id, prop, finos, actual, error, tope }) {
           onKeyDown={(e) => {
             if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
             e.preventDefault()
+            if (sl) { sl.avisar(); return }
             finos.paso(prop, e.key === 'ArrowUp' ? 1 : -1, e.shiftKey)
           }}
           onChange={(e) => {
@@ -218,8 +225,10 @@ function Cifra({ id, prop, finos, actual, error, tope }) {
             const n = Number(v)
             if (Number.isFinite(n)) finos.aplicar({ [prop]: Math.round(n) }, { modo: 'escribir' })
           }} />
-        <button type="button" className="op-finos__paso" aria-label={`${MAS[prop]} (con Mayús, ${PASO_GRANDE} px)`} disabled={tope?.lado === 'max'}
-          onClick={(e) => finos.paso(prop, 1, e.shiftKey)}>{lateral ? '→' : '+'}</button>
+        {sl ? null : (
+          <button type="button" className="op-finos__paso" aria-label={`${MAS[prop]} (con Mayús, ${PASO_GRANDE} px)`} disabled={tope?.lado === 'max'}
+            onClick={(e) => finos.paso(prop, 1, e.shiftKey)}>{lateral ? '→' : '+'}</button>
+        )}
       </div>
       {nota ? <span className="op-oculto" id={idNota}>{nota}</span> : null}
       {tope ? <span className="op-oculto" id={`${id}-tope`}>{tope.mensaje}</span> : null}
@@ -265,6 +274,7 @@ function Restablecer({ finos }) {
  */
 export function PestanaFinos({ finos, porCampo = {} }) {
   const id = useId()
+  const sl = useSoloLectura()
   const { elementos, elegido, dispositivo, design, medidas, alineacion } = finos
   const actuales = elegido ? valoresActuales(design, dispositivo, elegido.clave, medidas) : {}
   const error = (prop) => {
@@ -312,14 +322,16 @@ export function PestanaFinos({ finos, porCampo = {} }) {
             {props.includes('proporcion') ? (
               <fieldset className="op-finos__grupo op-finos__grupo--proporcion">
                 <legend className="op-finos__etiqueta">Proporción</legend>
-                <div className="op-finos__proporciones">
+                {sl ? (
+                  <p className="op-finos__nota">{actuales.proporcion?.valor && actuales.proporcion.origen !== 'automatico' ? actuales.proporcion.valor : 'Automática'}</p>
+                ) : (<div className="op-finos__proporciones">
                   <button type="button" className="op-finos__proporcion" aria-pressed={!actuales.proporcion || actuales.proporcion.origen === 'automatico'}
                     aria-label="Proporción automática" onClick={() => finos.aplicar({ proporcion: null })}>Auto</button>
                   {PROPORCIONES.map((p) => (
                     <button key={p} type="button" className="op-finos__proporcion" aria-pressed={actuales.proporcion?.valor === p && actuales.alto?.origen !== 'propio'}
                       onClick={() => finos.aplicar({ proporcion: p })}>{p}</button>
                   ))}
-                </div>
+                </div>)}
                 {actuales.proporcion?.origen === 'heredado' ? <p className="op-finos__nota">Hereda del escritorio: {actuales.proporcion.valor}</p> : null}
                 {error('proporcion') ? <p className="op-error-campo" role="alert">{error('proporcion')}</p> : null}
               </fieldset>
@@ -338,10 +350,12 @@ export function PestanaFinos({ finos, porCampo = {} }) {
         </section>
       ) : <p className="op-ayuda">Elige un elemento aquí arriba o con un clic en la vista previa.</p>}
 
-      <div className="op-finos__pie">
-        <Restablecer finos={finos} />
-      </div>
-      {elegido && finos.activo ? (
+      {sl ? null : (
+        <div className="op-finos__pie">
+          <Restablecer finos={finos} />
+        </div>
+      )}
+      {sl ? null : elegido && finos.activo ? (
         <p className="op-finos__pista">Arrastra las asas o usa <kbd>← ↑ ↓ →</kbd> · <kbd>Mayús</kbd> 10 px</p>
       ) : !finos.activo ? (
         <p className="op-finos__pista op-finos__pista--interruptor">Enciende «Ajustes finos» en la vista previa para ajustar con las asas.</p>
