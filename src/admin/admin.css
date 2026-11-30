@@ -768,6 +768,7 @@ body.op-arrastrando { cursor: grabbing; user-select: none; }
 .op-contenido > .op-cabecera--editor + *:where(:not(.os-site, .os-site *)) { margin-top: 12px; }
 .op-cabecera--editor { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; min-height: 60px; }
 .op-cabecera__migas { margin: 0; font-size: 13px; color: var(--op-secundario); }
+.op-cabecera__migas .op-arbol__ruta { overflow-wrap: anywhere; }
 .op-cabecera__nombre { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .op-cabecera--editor .op-cabecera__titulo { font-size: 24px; }
 .op-cabecera--editor .op-pestanas { border-bottom: 0; align-self: stretch; align-items: flex-end; }
@@ -1367,6 +1368,25 @@ body.op-con-ayuda { overflow: hidden; }
 .op-panel .op-redir__campos .op-ayuda { margin: 0; }
 .op-banda-previa--version { box-shadow: inset 0 -3px 0 var(--op-lima); }
 
+/* Editor › «Descartar cambios de esta página» (tablero L, 1, 2 y 4). */
+.op-descartar { gap: 8px; white-space: nowrap; }
+.op-descartar svg:where(:not(.os-site, .os-site *)) { flex: none; }
+.op-panel .op-descartar__titulo { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: var(--op-texto); }
+.op-panel .op-descartar__lista { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 15px; line-height: 1.45; }
+.op-descartar__aviso { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--op-radio); background: var(--op-ambar-fondo); color: var(--op-ambar-texto); font-size: 15px; line-height: 1.45; }
+.op-panel .op-descartar__aviso > p:where(:not(.os-site, .os-site *)) { margin: 0; }
+.op-descartar__icono { flex: none; display: inline-flex; color: #8A4B00; }
+.op-descartar__ventana .op-modal__cuerpo { display: grid; gap: 16px; }
+.op-descartado {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 40;
+  display: flex; align-items: center; gap: 12px; max-width: min(640px, calc(100vw - 32px));
+  padding: 6px 6px 6px 16px; border-radius: 12px; background: var(--op-oscuro); color: var(--op-fondo);
+  font-size: 15px; font-weight: 600; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+}
+.op-panel .op-descartado > p:where(:not(.os-site, .os-site *)) { margin: 0; flex: 1 1 auto; }
+.op-descartado__ok { flex: none; display: inline-flex; color: var(--op-lima); }
+.op-panel .op-descartado__cerrar { background: transparent; color: var(--op-fondo); border-color: #5A5F4F; flex: none; }
+
 /* Móvil: al final, para no quedar debajo de las reglas generales (ver «Aprendido»). */
 @media (max-width: 900px) {
   .op-barra .op-barra__estado { gap: 8px; }
@@ -1390,6 +1410,9 @@ body.op-con-ayuda { overflow: hidden; }
   .op-redir__sola { text-align: left; }
   .op-redir__campos { grid-template-columns: 1fr; }
   .op-redir__anadir { margin-top: 0; justify-self: start; }
+  /* Descartar cambios: el botón en su propia línea, a lo ancho, y el aviso a lo ancho. */
+  .op-cabecera--editor .op-descartar { order: 5; flex: 1 0 100%; }
+  .op-descartado { left: 16px; right: 16px; transform: none; max-width: none; bottom: 76px; }
 }
 @media (max-width: 600px) {
   /* La ventana ocupa la pantalla y Publicar queda abajo, siempre a mano (tablero J, 9). */

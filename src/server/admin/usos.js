@@ -7,10 +7,15 @@
 // búsqueda la hace shared/medios.js (idsEnValor): un texto igual al id o que
 // contiene «media/<id>/».
 //
+// La copia privada del borrador que se guarda al publicar (para «Descartar
+// cambios», shared/descartar.js) también cuenta: si no, una foto de una sección
+// oculta se podría borrar y, al descartar, la sección volvería sin ella.
+//
 // Una imagen «en uso» no se puede borrar (src/server/admin/medios.js).
 import { esquemaDe } from '../../shared/schemas/index.js'
 import { idsEnValor } from '../../shared/medios.js'
 import { leerJson } from './comun.js'
+import { esParteCopia } from '../../shared/descartar.js'
 
 /** Sentencia que provoca un error (y deshace el lote) si la imagen aparece en algún sitio. */
 export function guardaSinUsos(db, id) {
@@ -89,7 +94,18 @@ export async function buscarUsos(db, soloIds = null) {
   }
   // La web publicada: una sola línea por imagen, aunque salga en varias partes.
   const enLaWeb = new Set()
-  for (const p of publicado) for (const id of idsEnValor(leerJson(p.data, null), conjunto)) enLaWeb.add(id)
+  const copias = []
+  for (const p of publicado) {
+    const datos = leerJson(p.data, null)
+    if (esParteCopia(p.part_key)) copias.push(datos)
+    else for (const id of idsEnValor(datos, conjunto)) enLaWeb.add(id)
+  }
   anotar(enLaWeb, { tipo: 'publicado' })
+  // Las copias privadas solo se nombran si son lo único que guarda la imagen
+  // (p. ej., una sección borrada u oculta): una línea por página.
+  const sinOtroUso = new Set([...conjunto].filter((id) => !usos.get(id)?.length))
+  for (const c of copias) {
+    anotar(idsEnValor(c, sinOtroUso), { tipo: 'copia', pagina_id: c?.id ?? null, pagina: c?.internal_name ?? '' })
+  }
   return usos
 }

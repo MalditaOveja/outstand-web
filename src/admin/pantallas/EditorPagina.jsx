@@ -38,6 +38,7 @@ import { proporcionesDe } from '../../shared/encuadre.js'
 import { disenoPorDefecto } from '../../shared/schemas/index.js'
 import { leerRuta, rutaDe, rutaVistaPrevia } from '../rutas.js'
 import { sitioConPagina, conMedios } from '../vista-en-vivo.js'
+import { useDescartable, BotonDescartar, VentanaDescartar, AvisoDescartado } from '../componentes/Descartar.jsx'
 
 const TIPOS = { inicio: 'Inicio', servicio: 'Servicio', subservicio: 'Subservicio', pagina: 'Página libre', trabajo: 'Trabajo' }
 const CLAVES_AJUSTES = ['internal_name', 'title', 'slug', 'header_style', 'visible', 'show_in_lists', 'seo', 'meta']
@@ -77,7 +78,7 @@ const claveSeccion = (id) => `seccion:${id}`
 const claveAjustes = (id) => `pagina:${id}`
 
 export default function EditorPagina({ params }) {
-  const { navegar, idioma, cliente } = usePanel()
+  const { navegar, idioma, cliente, refrescarEstado } = usePanel()
   const carga = useCarga(`/paginas/${params.id}`)
   // El resto de la web (menú, pie, bloques, otras páginas) para la vista previa.
   const previa = useCarga('/vista-previa')
@@ -92,6 +93,11 @@ export default function EditorPagina({ params }) {
   })
   const { guardador, existente } = edicion
   const pagina = carga.datos?.pagina ?? null
+  // «Descartar cambios» (tablero L): se pregunta cuando cambia lo guardado y no queda nada por guardar.
+  const guardando = edicion.estado.fase === 'guardando'
+  const descartable = useDescartable(params.id, pagina, !guardando)
+  const [ventanaDescartar, setVentanaDescartar] = useState(false)
+  const [descartado, setDescartado] = useState(false)
   const { setDatos } = carga
 
   /** El guardador de una sección (se crea la primera vez que se toca). */
@@ -133,16 +139,39 @@ export default function EditorPagina({ params }) {
   const ir = (cambios) => navegar(rutaDe('editor', { id: pagina.id, pestana, seccion: params.seccion, ...cambios }), { reemplazar: true })
 
   const rutaWeb = pagina.path?.[idioma] ?? pagina.path?.es ?? '/'
+  const conCambios = Boolean(descartable.datos?.disponible)
+  const abrirDescartar = async () => {
+    await edicion.ya()
+    setVentanaDescartar(true)
+  }
+  /** Después de descartar: la página y la vista previa de nuevo, sin historial, y la barra al día. */
+  const alDescartar = () => {
+    setVentanaDescartar(false)
+    descartable.limpiar()
+    edicion.reiniciar()
+    carga.recargar()
+    previa.recargar()
+    refrescarEstado?.()
+    setDescartado(true)
+    if (params.seccion) ir({ seccion: undefined })
+    // El botón ya no está: el foco va al nombre de la página.
+    setTimeout(() => document.querySelector('[data-titulo-pantalla]')?.focus(), 0)
+  }
 
   return (
     <>
       <header className="op-cabecera op-cabecera--editor">
         <div className="op-cabecera__bloque">
-          <p className="op-cabecera__migas"><Enlace a="/admin/paginas">Páginas</Enlace> <span aria-hidden="true">›</span> {TIPOS[pagina.kind]}</p>
+          {/* La dirección va en la línea de las migas: así la cabecera cabe en una fila a 1440 px con «Descartar cambios». */}
+          <p className="op-cabecera__migas"><Enlace a="/admin/paginas">Páginas</Enlace> <span aria-hidden="true">›</span> {TIPOS[pagina.kind]} <span aria-hidden="true">·</span> <span className="op-arbol__ruta">{rutaWeb}</span></p>
           <div className="op-cabecera__nombre">
             <h1 className="op-cabecera__titulo" tabIndex={-1} data-titulo-pantalla>{enPantalla.internal_name}</h1>
-            <span className="op-arbol__ruta">{rutaWeb}</span>
             {!enPantalla.visible ? <Insignia tono="gris">Oculta</Insignia> : <Insignia tono="verde">Visible</Insignia>}
+            {conCambios ? (
+              <Insignia tono="ambar" titulo="Esta página tiene cambios que aún no están en la web">
+                <span className="op-oculto">Cambios </span>Sin publicar
+              </Insignia>
+            ) : null}
           </div>
         </div>
         <div className="op-pestanas op-pestanas--pagina" role="tablist" aria-label="Partes de la página">
@@ -153,6 +182,7 @@ export default function EditorPagina({ params }) {
         </div>
         <div className="op-cabecera__acciones">
           <BarraEdicion edicion={edicion} />
+          {conCambios ? <BotonDescartar guardando={guardando} alPulsar={abrirDescartar} /> : null}
           <a className="op-boton" href={rutaVistaPrevia(rutaWeb)} target="_blank" rel="noopener" title="Vista previa a pantalla completa">
             Vista previa<Icono nombre="fuera" tam={16} /><span className="op-oculto"> a pantalla completa (se abre en otra pestaña)</span>
           </a>
@@ -163,6 +193,8 @@ export default function EditorPagina({ params }) {
         ? <AjustesPagina pagina={pagina} edicion={edicion} referencias={refs.referencias} setDatos={setDatos} recargar={carga.recargar} irAjustes={() => ir({ pestana: 'ajustes' })} />
         : <Secciones pagina={enPantalla} seleccion={params.seccion} ir={ir} recargar={carga.recargar} setDatos={setDatos} referencias={refs.referencias}
             previa={previa} edicion={edicion} gSeccion={gSeccion} />}
+      {ventanaDescartar ? <VentanaDescartar pagina={enPantalla} alCerrar={() => setVentanaDescartar(false)} alDescartar={alDescartar} /> : null}
+      {descartado ? <AvisoDescartado nombre={enPantalla.internal_name} alCerrar={() => setDescartado(false)} /> : null}
     </>
   )
 }

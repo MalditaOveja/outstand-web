@@ -3,7 +3,7 @@
 // si se añade una ruta de escritura sin su caso aquí, la prueba falla.
 import { env } from 'cloudflare:test'
 import { describe, it, expect, beforeEach } from 'vitest'
-import { api, cargarDatos, lineasRegistro } from './ayuda/api.js'
+import { api, get, post, cargarDatos, lineasRegistro } from './ayuda/api.js'
 import { first } from './ayuda/db.js'
 import { RUTAS } from '../src/server/admin/router.js'
 import { subir, fotoValida } from './ayuda/medios.js'
@@ -31,6 +31,13 @@ const EJEMPLOS = {
   'PUT /paginas/:id': async () => ['/paginas/pag_nosotros', { updated_at: await ver('pages', 'id', 'pag_nosotros'), visible: false }],
   'DELETE /paginas/:id': async () => ['/paginas/pag_stands_efimera', undefined],
   'POST /paginas/:id/duplicar': async () => ['/paginas/pag_nosotros/duplicar', undefined],
+  // Descartar necesita una publicación y un cambio desde entonces.
+  'POST /paginas/:id/descartar': async () => {
+    await post('/publicar', { confirmar_avisos: true })
+    await env.DB.prepare(`UPDATE page_sections SET content = json_set(content, '$.titulo.es', 'Cambio') WHERE id = 'pag_nosotros_s01'`).run()
+    const g = await get('/paginas/pag_nosotros/descartar')
+    return ['/paginas/pag_nosotros/descartar', { huella: g.cuerpo.huella }]
+  },
   'POST /paginas/:id/secciones': async () => ['/paginas/pag_nosotros/secciones', { type: 'texto' }],
   'PUT /paginas/:id/secciones/orden': async () => ['/paginas/pag_nosotros/secciones/orden', { ids: (await idsSecciones('pag_nosotros')).reverse() }],
   'PUT /secciones/:id': async () => { const s = await seccionDe('pag_nosotros', 'titulo_pagina'); return [`/secciones/${s.id}`, { updated_at: s.updated_at, hidden: true }] },

@@ -78,6 +78,7 @@ const PRIMEROS_PASOS = [
       ] },
       { titulo: 'En páginas y secciones', items: [
         ['Visible · Oculta', 'Una página o sección oculta sigue en el borrador, pero no sale en la web al publicar.'],
+        ['Descartar cambios', 'En el editor de una página que ya está en la web: la deja como en la web y quita sus cambios del borrador. Ver [[editor-de-pagina#descartar|Descartar cambios]].'],
       ] },
     ],
     partes: [
@@ -116,6 +117,7 @@ const PRIMEROS_PASOS = [
       ['Guardado', 'Todo está en el borrador.'],
       ['Aviso en rojo o ámbar', 'Algo no se ha podido guardar: el aviso dice qué y, si se puede, ofrece **Reintentar**. Un dato que no vale sale en rojo junto a su campo.'],
       ['↶ Deshacer · ↷ Rehacer', 'Recorren los pasos de esta sesión. Varias pulsaciones seguidas de flechas, − o + cuentan como un solo paso.'],
+      ['Después de descartar', 'Al descartar los cambios de una página, deshacer empieza de cero en esa página. Ver [[editor-de-pagina#descartar|Descartar cambios]].'],
     ] }],
     atajos: [['{Ctrl+Z}', 'Deshacer.'], ['{Ctrl+Mayús+Z} · {Ctrl+Y}', 'Rehacer.']],
     notas: [{ titulo: 'Si sales con algo sin guardar', texto: 'En las pantallas con **Guardar**, si te vas con cambios sin guardar, el panel te pregunta antes.' }, { titulo: 'En un Mac', texto: 'Donde dice {Ctrl}, usa {⌘}.' }],
@@ -134,6 +136,7 @@ const PRIMEROS_PASOS = [
     opciones: [{ items: [
       ['Recargar', 'Trae la versión más reciente de esa sección, página o ajuste.'],
       ['Mismo sitio, distinta sección', 'Si cada una edita una sección distinta de la misma página, no hay aviso: cada cambio se guarda en su sección.'],
+      ['Al descartar cambios', 'Si la otra persona cambia la página mientras tienes abierta la ventana de **Descartar cambios**, no se descarta nada y la ventana lo dice: pulsa **Recargar** para ver lo que hay ahora.'],
     ] }],
     notas: [{ titulo: 'Un consejo', texto: 'Para cambios grandes en una misma página, decid antes quién la toca.' }],
     publicar: { llega: ['La última versión guardada de cada cosa.'], noLlega: ['Lo que no se guardó por el aviso.'] },
@@ -247,7 +250,7 @@ const CONTENIDO = [
   },
   {
     clave: 'editor-de-pagina', titulo: 'Editor de página', grupo: 'Contenido',
-    palabras: 'secciones lista formulario editar pagina contenido diseno ojo asa duplicar copiar',
+    palabras: 'secciones lista formulario editar pagina contenido diseno ojo asa duplicar copiar descartar cambios sin publicar como en la web',
     para: 'Aquí montas una página de la web con secciones: eliges una, cambias sus textos, imágenes y diseño, y ves el resultado al momento en la vista previa. Todo se guarda solo en el borrador; la web no cambia hasta que se publica.',
     pasos: [
       'En **Páginas**, pulsa el nombre de la página. El editor tiene tres zonas: la lista de secciones a la izquierda, el formulario en el centro y la vista previa a la derecha.',
@@ -261,10 +264,12 @@ const CONTENIDO = [
     opciones: [
       { titulo: 'Cabecera', items: [
         ['Páginas › Servicio', 'Vuelve a la lista de páginas. La segunda palabra es el tipo de página.'],
-        ['Nombre y dirección', 'Cómo se llama la página y dónde está en la web (por ejemplo, /stands). **Visible** u **Oculta** dice si sale en la web.'],
+        ['Nombre y dirección', 'Cómo se llama la página y, junto al tipo de página, dónde está en la web (por ejemplo, /stands). **Visible** u **Oculta** dice si sale en la web.'],
         ['Secciones · Ajustes de la página', 'El contenido de la página, o sus datos: título, dirección, cómo sale en los buscadores… Ver [[ajustes-de-la-pagina]].'],
+        ['Sin publicar', 'En ámbar, junto al nombre: esta página tiene cambios que todavía no están en la web.'],
         ['Guardado', '«Guardando…», «Guardado» o un aviso si algo no se ha podido guardar.'],
         ['↶ ↷', 'Deshacer y rehacer el último cambio. Al pasar el ratón dicen qué van a deshacer.'],
+        ['Descartar cambios', 'Deja la página como está en la web. Solo sale si la página ya se ha publicado y tiene cambios desde entonces. Ver [[editor-de-pagina#descartar|Descartar cambios]].'],
         ['Vista previa ↗', 'La página entera, como se verá en la web, en otra pestaña.'],
         ['?', 'Abre este apartado a un lado, sin salir del editor.'],
       ] },
@@ -302,6 +307,23 @@ const CONTENIDO = [
     notas: [
       { titulo: 'Para que llegue a la web', texto: 'Lo que cambias aquí se guarda solo en el borrador. Para que se vea en la web, pulsa **Publicar** en la barra de arriba. Ver [[borrador-y-publicar]].' },
       { titulo: 'Si aparece «… ha cambiado esta sección»', texto: 'Otra persona ha cambiado la misma sección mientras la tenías abierta. El guardado se para para no pisar su cambio: pulsa **Recargar** y sigue desde lo último. Ver [[dos-personas-a-la-vez]].' }],
+    partes: [{
+      id: 'descartar', titulo: 'Descartar cambios',
+      para: 'Deja la página exactamente como está en la web y quita del borrador todo lo que has cambiado en ella desde la última publicación. No se puede deshacer, así que antes de descartar el panel te enseña lo que se pierde.',
+      pasos: [
+        'Abre la página en el editor. Si ya está en la web y tiene cambios, junto a su nombre sale **Sin publicar** en ámbar y, arriba, el botón **Descartar cambios**.',
+        'Pulsa **Descartar cambios**. Se abre una ventana en rojo con lo que se pierde: las secciones cambiadas, las nuevas, las borradas (que vuelven), el orden y los Ajustes de la página.',
+        'Léelo con calma: la ventana empieza en **Cancelar**, así que pulsar {Intro} sin querer no descarta nada.',
+        'Si quieres seguir, pulsa **Descartar los cambios**. Abajo sale «Cambios descartados: «Stands» está como en la web.» y la vista previa enseña la página como en la web.',
+      ],
+      opciones: [{ items: [
+        ['Qué vuelve', 'Las secciones como estaban (también las ocultas y los textos en inglés o catalán que se estaban preparando), su orden, sus ajustes finos y los Ajustes de la página. Si vuelve la dirección de antes, sus subpáginas también recuperan la suya.'],
+        ['Qué no cambia', 'Las demás páginas, los bloques globales, las fotos de Medios y el orden de la página en la lista de Páginas.'],
+        ['Deshacer', 'Después de descartar, ↶ empieza de cero: lo descartado no se puede recuperar.'],
+        ['Cuándo no sale', 'En una página que nunca se ha publicado (no tiene a qué volver), en una página sin cambios y si lo que está en la web se publicó antes de poder descartar (al volver a publicar, ya sale).'],
+        ['Si no se puede', 'Si la dirección que tenía la usa ahora otra página, o si ya no existe un bloque global o la página madre que tenía, la ventana lo dice y no cambia nada.'],
+      ] }],
+    }],
     relacionado: ['biblioteca-de-secciones', 'ajustes-finos', 'editor-de-texto', 'cambiar-imagen', 'bloques-globales'],
   },
   {

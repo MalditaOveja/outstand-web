@@ -45,6 +45,8 @@ export function describirUso(u) {
       return { texto: `Legal › «${u.pagina || u.clave}»`, a: rutaDe('legal') }
     case 'publicado':
       return { texto: 'La web publicada (hasta la próxima publicación)', a: null }
+    case 'copia':
+      return { texto: `Guardada para «Descartar cambios» de «${u.pagina || 'una página'}» (hasta la próxima publicación)`, a: null }
     default:
       return { texto: 'Otro sitio', a: null }
   }

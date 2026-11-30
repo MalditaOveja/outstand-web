@@ -21,6 +21,7 @@ import * as vistaPrevia from './vista-previa.js'
 import * as publicar from './publicar.js'
 import * as historial from './historial.js'
 import * as redirecciones from './redirecciones.js'
+import * as descartar from './descartar.js'
 
 const PARAMETROS = {
   id: /^[a-z0-9_]{1,64}$/,
@@ -43,6 +44,9 @@ export const RUTAS = [
   ['PUT', '/paginas/:id', paginas.guardar],
   ['DELETE', '/paginas/:id', paginas.borrar],
   ['POST', '/paginas/:id/duplicar', paginas.duplicar],
+  // «Descartar cambios de esta página» (§7.3): qué se perdería y descartar.
+  ['GET', '/paginas/:id/descartar', descartar.leer],
+  ['POST', '/paginas/:id/descartar', descartar.descartar],
   ['POST', '/paginas/:id/secciones', secciones.crear],
   ['PUT', '/paginas/:id/secciones/orden', secciones.ordenar],
 

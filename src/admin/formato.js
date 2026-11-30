@@ -74,9 +74,10 @@ export const ENTIDADES = {
   publicacion: 'la web', redireccion: 'una redirección',
 }
 
-/** «Silvana cambió una sección» */
+/** «Silvana cambió una sección» (y «Silvana descartó los cambios de una página»). */
 export function frase(linea, nombres = {}) {
   const quien = nombreDe(linea.actor, nombres)
+  if (linea.action === 'editar' && linea.entity === 'pagina' && linea.detail?.descartar === true) return `${quien} descartó los cambios de una página`
   const accion = ACCIONES[linea.action] ?? linea.action
   const que = ENTIDADES[linea.entity] ?? linea.entity
   return `${quien} ${accion}${que ? ` ${que}` : ''}`

@@ -22,6 +22,13 @@
 //     con el borrador», §8.3).
 //  4. Avisa a Cloudflare para que genere la web (Deploy Hook). En local lo
 //     recibe scripts/dev-local.mjs, que hace de Cloudflare.
+//  6. Copia privada del borrador (decisión 28, parte 2b): cada instantánea
+//     guarda también cada página tal como estaba en el borrador (con sus
+//     secciones ocultas, los textos de los idiomas apagados y su nombre
+//     interno) en las partes «borrador:<id>». Nunca salen en la web ni en
+//     /api/public/snapshot; «Descartar cambios» vuelve a ellas
+//     (src/server/admin/descartar.js). «Volver a esta versión» las copia con
+//     lo demás.
 import { ErrorApi, MENSAJES, ok, soloClaves, ejecutarLote, leerJson, bool } from './comun.js'
 import { leerFilasBorrador } from './vista-previa.js'
 import { construirSitio } from '../../shared/sitio.js'
@@ -29,6 +36,7 @@ import { revisar } from '../../shared/revision.js'
 import { sitioPublicable, partesInstantanea, serializarPartes, sitioDeInstantanea, direcciones, MAX_INSTANTANEAS } from '../../shared/snapshot.js'
 import { calcularRedirecciones, mismasRedirecciones } from '../../shared/redirecciones.js'
 import { idiomasActivos, paginaInicio } from '../../shared/sitio.js'
+import { copiaDePagina, claveCopia, PREFIJO_COPIA, SIN_COPIAS, canonico } from '../../shared/descartar.js'
 
 /** Segundos entre dos publicaciones (§8.3, paso 2). */
 export const ESPERA_SEGUNDOS = 120
@@ -44,14 +52,38 @@ async function leerBorrador(db) {
   return { filas, servicios: servicios.results.map((s) => ({ ...s, config: leerJson(s.config), enabled: bool(s.enabled) })) }
 }
 
-/** La instantánea actual: { id, created_at, note, partes } o null. */
+/**
+ * La instantánea actual (o la «id»): { id, created_at, note, partes } o null.
+ * Sin las copias privadas del borrador (partes «borrador:<id>»): para eso, leerCopia.
+ */
 export async function instantaneaActual(db, id = null) {
   const fila = id === null
     ? await db.prepare(`SELECT id, note, created_by, created_at FROM site_snapshots WHERE is_current = 1`).first()
     : await db.prepare(`SELECT id, note, created_by, created_at FROM site_snapshots WHERE id = ?`).bind(id).first()
   if (!fila) return null
-  const { results } = await db.prepare(`SELECT part_key, data FROM snapshot_parts WHERE snapshot_id = ? ORDER BY part_key`).bind(fila.id).all()
+  const { results } = await db.prepare(`SELECT part_key, data FROM snapshot_parts WHERE snapshot_id = ? AND ${SIN_COPIAS} ORDER BY part_key`).bind(fila.id).all()
   return { ...fila, partes: Object.fromEntries(results.map((r) => [r.part_key, leerJson(r.data, null)])) }
+}
+
+
+/** La copia privada de una página en una instantánea (o null si no la tiene). */
+export async function leerCopia(db, snapshotId, paginaId) {
+  const f = await db.prepare(`SELECT data FROM snapshot_parts WHERE snapshot_id = ? AND part_key = ?`).bind(snapshotId, claveCopia(paginaId)).first()
+  return f ? leerJson(f.data, null) : null
+}
+
+/** Las copias privadas de todas las páginas del borrador: Array<[clave, objeto]>. */
+export async function copiasDelBorrador(db) {
+  const [paginas, secciones] = await db.batch([
+    db.prepare(`SELECT * FROM pages ORDER BY id`),
+    db.prepare(`SELECT * FROM page_sections ORDER BY page_id, sort_order, created_at`),
+  ])
+  const porPagina = new Map()
+  for (const s of secciones.results) {
+    if (!porPagina.has(s.page_id)) porPagina.set(s.page_id, [])
+    porPagina.get(s.page_id).push(s)
+  }
+  return paginas.results.map((p) => [claveCopia(p.id), copiaDePagina(p, porPagina.get(p.id) ?? [])])
 }
 
 /** Segundos que faltan para poder publicar otra vez (0 = ya se puede). */
@@ -102,11 +134,13 @@ export async function publicar({ db, env, cuerpo, admin }) {
     tipo = 'republicar'
     detalle = { desde, nota: nota.trim() }
     const redirecciones = redireccionesAlVolver(actual?.partes, vieja.partes)
+    const copias = (await db.prepare(`SELECT count(*) AS n FROM snapshot_parts WHERE snapshot_id = ? AND NOT (${SIN_COPIAS})`).bind(desde).first())?.n ?? 0
     sentencias = [
       guardaEspera(db),
       db.prepare(`UPDATE site_snapshots SET is_current = 0 WHERE is_current = 1`),
       db.prepare(`INSERT INTO site_snapshots (is_current, note, parts_count, created_by) VALUES (1, ?, ?, ?)`)
-        .bind(nota.trim() || `Vuelta a la versión ${desde}`, Object.keys({ ...vieja.partes, redirects: 1 }).length, admin.email),
+        .bind(nota.trim() || `Vuelta a la versión ${desde}`, Object.keys({ ...vieja.partes, redirects: 1 }).length + copias, admin.email),
+      // Todas sus partes, también las copias privadas del borrador (para «Descartar»).
       db.prepare(`INSERT INTO snapshot_parts (snapshot_id, part_key, data) SELECT ${ID_NUEVA}, part_key, data FROM snapshot_parts WHERE snapshot_id = ? AND part_key <> 'redirects'`).bind(desde),
       db.prepare(`INSERT INTO snapshot_parts (snapshot_id, part_key, data) VALUES (${ID_NUEVA}, 'redirects', ?)`).bind(JSON.stringify(redirecciones)),
     ]
@@ -129,7 +163,8 @@ export async function publicar({ db, env, cuerpo, admin }) {
       existentes,
       inicio: paginaInicio(publicado)?.id,
     })
-    const partes = serializarPartes(partesInstantanea(publicado, redirecciones))
+    // Lo público y, aparte, la copia privada de cada página del borrador.
+    const partes = serializarPartes({ ...partesInstantanea(publicado, redirecciones), ...Object.fromEntries(await copiasDelBorrador(db)) })
     tipo = 'publicar'
     detalle = { nota: nota.trim(), paginas: Object.keys(publicado.paginas).length, avisos: rev.ambar.reduce((n, g) => n + g.total, 0) }
 
@@ -203,14 +238,6 @@ export function redireccionesAlVolver(partesActuales, partesViejas) {
   return lista.map((r) => ({ from: r.from_path, to: r.to_path, status: r.status ?? 301 }))
 }
 
-/** Un valor como texto con las claves ordenadas (para comparar partes). */
-function canonico(v) {
-  if (Array.isArray(v)) return `[${v.map(canonico).join(',')}]`
-  if (v && typeof v === 'object') {
-    return `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canonico(v[k])}`).join(',')}}`
-  }
-  return JSON.stringify(v ?? null)
-}
 
 /**
  * ¿Lo publicado es igual a lo que se publicaría ahora con el borrador?
@@ -221,7 +248,7 @@ export async function coincideConBorrador(db, actual) {
   if (!actual) return false
   const { filas, servicios } = await leerBorrador(db)
   const nuevas = JSON.parse(JSON.stringify(partesInstantanea(sitioPublicable(construirSitio(filas), { servicios }))))
-  const claves = (o) => Object.keys(o ?? {}).filter((k) => k !== 'redirects').sort()
+  const claves = (o) => Object.keys(o ?? {}).filter((k) => k !== 'redirects' && !k.startsWith(PREFIJO_COPIA)).sort()
   const a = claves(actual.partes)
   const b = claves(nuevas)
   if (a.length !== b.length || a.some((k, i) => k !== b[i])) return false

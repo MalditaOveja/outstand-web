@@ -102,6 +102,13 @@ export function crearHistorial({ pausa = PAUSA_HISTORIAL, limite = LIMITE_HISTOR
       avisar()
     },
 
+    /** Lo vacía todo (después de «Descartar cambios»: no se puede volver a lo descartado). */
+    vaciar() {
+      atras = []
+      adelante = []
+      avisar()
+    },
+
     suscribir(fn) { oyentes.add(fn); return () => oyentes.delete(fn) },
   }
 }

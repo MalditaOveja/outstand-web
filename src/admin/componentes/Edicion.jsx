@@ -86,6 +86,18 @@ export function useEdicion({ mismaPantalla } = {}) {
     historial.olvidar(clave)
   }, [historial])
 
+  /**
+   * Empieza de cero (después de «Descartar cambios»): sin guardadores y con el
+   * historial vacío, porque deshacer no puede devolver lo descartado.
+   */
+  const reiniciar = useCallback(() => {
+    for (const g of registro.current.values()) g.parar()
+    registro.current.clear()
+    historial.vaciar()
+    setAviso(null)
+    refrescar()
+  }, [historial, refrescar])
+
   const anunciar = (texto, tono = 'ok') => setAviso({ texto, tono, t: Date.now() })
   const mover = useCallback(async (sentido) => {
     const puede = sentido === 'deshacer' ? historial.puedeDeshacer : historial.puedeRehacer
@@ -153,7 +165,7 @@ export function useEdicion({ mismaPantalla } = {}) {
 
   const estado = estadoConjunto(lista())
   return {
-    vuelta, estado, aviso, historial, guardador, existente, cambiar, olvidar, recargar, deshacer, rehacer, ya,
+    vuelta, estado, aviso, historial, guardador, existente, cambiar, olvidar, recargar, reiniciar, deshacer, rehacer, ya,
     reintentar: () => Promise.all(lista().filter((g) => g.estado.fase === 'error').map((g) => g.reintentar())),
     anunciar,
   }
