@@ -89,3 +89,104 @@ export function mismasRedirecciones(a = [], b = []) {
   const sb = b.map(clave).sort()
   return sa.length === sb.length && sa.every((x, i) => x === sb[i])
 }
+
+// ── Redirecciones añadidas a mano (Ajustes › Redirecciones) ──────────
+// Las de la web antigua: «/servicios-antiguos» → «/stands». Lo usan el panel
+// (para avisar del formato mientras se escribe) y la API (que lo comprueba todo).
+
+export const MAX_DIRECCION = 300
+/** Primeros tramos que son del panel o de la propia web: nunca se redirigen. */
+export const TRAMOS_RESERVADOS = ['admin', 'api', 'assets', 'data', 'media']
+/** Archivos de la web generada que tampoco se redirigen. */
+export const ARCHIVOS_RESERVADOS = ['/404', '/404.html', '/sitemap.xml', '/robots.txt', '/version.json', '/_redirects', '/_headers', '/favicon.ico']
+const FORMATO_DIRECCION = /^\/[A-Za-z0-9._~%-]+(?:\/[A-Za-z0-9._~%-]+)*$/
+
+/**
+ * Limpia lo que se escribe: sin espacios alrededor, sin la parte
+ * «https://dominio» si se pega una dirección entera y sin la barra final.
+ * «https://outstandesign.com/servicios/» → «/servicios».
+ */
+export function normalizarDireccion(texto) {
+  let d = String(texto ?? '').trim()
+  const completa = /^https?:\/\/[^/?#]+(\/[^?#]*)?$/i.exec(d)
+  if (completa) d = completa[1] || '/'
+  if (d.length > 1) d = d.replace(/\/+$/, '')
+  return d
+}
+
+/**
+ * El formato de una dirección: null si vale, o la frase que lo explica.
+ * @param {string} d  ya normalizada
+ */
+export function errorFormato(d) {
+  if (!d) return 'Escribe la dirección, por ejemplo /servicios-antiguos.'
+  if (!d.startsWith('/')) return 'La dirección empieza por /, por ejemplo /servicios-antiguos.'
+  if (d.length > MAX_DIRECCION) return `La dirección tiene como mucho ${MAX_DIRECCION} letras.`
+  if (/[\s?#]/.test(d)) return 'Sin espacios, sin ? y sin #: solo la dirección, por ejemplo /servicios-antiguos.'
+  if (d !== '/' && !FORMATO_DIRECCION.test(d)) return 'Solo letras sin tilde, números, guiones (-), guiones bajos (_), puntos y barras (/), sin dos barras seguidas.'
+  return null
+}
+
+/** ¿Es del panel o de los archivos de la web? */
+export function direccionReservada(d) {
+  const tramo = d.split('/')[1]?.toLowerCase()
+  return TRAMOS_RESERVADOS.includes(tramo) || ARCHIVOS_RESERVADOS.includes(d.toLowerCase())
+}
+
+/**
+ * Comprueba una redirección nueva escrita a mano.
+ * @param {{
+ *   desde: string, hacia: string,                 lo escrito
+ *   ocupadas: Set<string>,                        direcciones de páginas (en el borrador, aunque estén ocultas, y en la web)
+ *   destinos: Set<string>,                        direcciones a las que se puede llevar (páginas publicadas)
+ *   noPublicadas?: Set<string>,                   direcciones de páginas ocultas o sin publicar (para explicar el error)
+ *   existentes?: Array<{ id, from_path, to_path, auto }>,
+ * }} datos
+ * @returns {{ errores: Array<{ campo: 'desde'|'hacia', mensaje: string }>, desde: string, hacia: string,
+ *             repuntar: string[], quitar: string[] }}
+ *   repuntar: ids de las que llegaban a «desde» y ahora van directas a «hacia» (sin cadenas);
+ *   quitar: ids de las que harían un bucle.
+ */
+export function validarRedireccion({ desde: d0, hacia: h0, ocupadas = new Set(), destinos = new Set(), noPublicadas = new Set(), existentes = [] }) {
+  const desde = normalizarDireccion(d0)
+  const hacia = normalizarDireccion(h0)
+  const errores = []
+  const formatoDesde = errorFormato(desde)
+  const formatoHacia = errorFormato(hacia)
+  if (formatoDesde) errores.push({ campo: 'desde', mensaje: formatoDesde })
+  if (formatoHacia) errores.push({ campo: 'hacia', mensaje: formatoHacia })
+  if (errores.length) return { errores, desde, hacia, repuntar: [], quitar: [] }
+
+  if (desde === hacia) {
+    errores.push({ campo: 'hacia', mensaje: 'Una dirección no puede llevar a sí misma.' })
+    return { errores, desde, hacia, repuntar: [], quitar: [] }
+  }
+  if (desde === '/') errores.push({ campo: 'desde', mensaje: 'Inicio no se puede redirigir.' })
+  else if (direccionReservada(desde)) errores.push({ campo: 'desde', mensaje: 'Esa dirección es del panel o de la propia web: no se puede redirigir.' })
+  else if (ocupadas.has(desde)) errores.push({ campo: 'desde', mensaje: 'Esa dirección es una página de la web: si la redirigieras, nadie podría verla.' })
+  else {
+    const ya = existentes.find((r) => r.from_path === desde)
+    if (ya) {
+      errores.push({ campo: 'desde', mensaje: ya.auto
+        ? 'Ya hay una redirección automática desde esa dirección, y las automáticas no se cambian.'
+        : 'Ya hay una redirección desde esa dirección. Quítala antes si quieres que lleve a otro sitio.' })
+    }
+  }
+  if (!destinos.has(hacia)) {
+    errores.push({ campo: 'hacia', mensaje: noPublicadas.has(hacia)
+      ? 'Esa página está oculta o no está publicada: la redirección llevaría a una página que no existe.'
+      : 'Esa dirección no es una página de la web. Elige una de la lista.' })
+  }
+  if (errores.length) return { errores, desde, hacia, repuntar: [], quitar: [] }
+
+  // Sin cadenas: las que llegaban a «desde» van directas a «hacia».
+  // La que saliera de «hacia» haría un bucle (hacia → desde → hacia): se quita.
+  const repuntar = []
+  const quitar = []
+  for (const r of existentes) {
+    if (r.to_path !== desde) continue
+    if (r.from_path === hacia) quitar.push(r.id)
+    else repuntar.push(r.id)
+  }
+  return { errores, desde, hacia, repuntar, quitar }
+}

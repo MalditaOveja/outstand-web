@@ -12,7 +12,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/tiktok-sans/standard.css'
 import './admin.css'
 import { crearCliente } from './api.js'
-import { ContextoPanel, usePanel } from './contexto.js'
+import { ContextoPanel, ContextoPublicacion, usePanel } from './contexto.js'
 import { leerRuta, menuVisible, rutaDe, pantallaDelMenu, PANTALLAS } from './rutas.js'
 import { IconoPantalla, Icono } from './componentes/Iconos.jsx'
 import { Cargando, AvisoError } from './componentes/comun.jsx'
@@ -187,6 +187,7 @@ function App() {
 
   return (
     <ContextoPanel.Provider value={contexto}>
+      <ContextoPublicacion.Provider value={publicacion}>
       <div className="op-panel">
         <a className="op-saltar" href="#contenido">Saltar al contenido</a>
         <BarraSuperior menuAbierto={menuAbierto} setMenuAbierto={setMenuAbierto} publicacion={publicacion} ventanaPublicar={ventanaPublicar} alPublicar={abrirPublicar} />
@@ -204,6 +205,7 @@ function App() {
             alPublicado={(r) => { setVentanaPublicar(false); publicacion.empezar(r) }} />
         ) : null}
       </div>
+      </ContextoPublicacion.Provider>
     </ContextoPanel.Provider>
   )
 }

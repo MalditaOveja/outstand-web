@@ -738,7 +738,10 @@ body.op-arrastrando { cursor: grabbing; user-select: none; }
 .op-barra__marca { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* Menú lateral: el botón para plegar va abajo; plegado, el nombre sale al pasar el ratón. */
-.op-menu { display: flex; flex-direction: column; }
+/* «sticky» crea su propia capa: sin z-index, lo que viene detrás (el contenido)
+   tapaba el nombre que sale al pasar el ratón. Por encima del contenido y de la
+   barra (20), por debajo de las ventanas (50) y del panel de ayuda (70). */
+.op-menu { display: flex; flex-direction: column; z-index: 30; }
 .op-menu__enlace { gap: 10px; }
 .op-menu__icono { flex: none; }
 .op-barra .op-barra__menu:hover:not(:disabled) { background: #2A2D1E; }
@@ -1307,6 +1310,63 @@ body.op-con-ayuda { overflow: hidden; }
 .op-panel .op-revision__mas { margin: 4px 0 0; color: var(--op-secundario); font-weight: 600; }
 .op-revision__todos { justify-self: start; padding: 0; color: var(--op-texto); }
 
+/* Ajustes › Historial de publicaciones y Redirecciones (tablero K). */
+.op-ajustes__cuerpo { display: grid; gap: 12px; }
+.op-panel .op-ajustes__cuerpo > .op-ayuda { margin: 0; }
+.op-historial { list-style: none; margin: 0; padding: 0; border: 1px solid var(--op-borde); border-radius: var(--op-radio); overflow: hidden; }
+.op-historial__fila {
+  display: grid; grid-template-columns: 230px minmax(0, 1fr) max-content; align-items: center; gap: 8px 16px;
+  padding: 10px 14px; border-top: 1px solid var(--op-borde); background: var(--op-blanco);
+}
+.op-historial__fila:first-child { border-top: 0; }
+.op-historial__version { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.op-insignia--web { background: var(--op-oscuro); color: var(--op-lima); }
+.op-historial__numero { font-weight: 700; }
+.op-historial__datos { display: grid; grid-template-columns: 110px minmax(80px, 140px) minmax(0, 1fr); gap: 4px 12px; align-items: baseline; min-width: 0; font-size: 15px; }
+.op-historial__fecha { color: var(--op-texto); font-variant-numeric: tabular-nums; }
+.op-historial__quien { font-weight: 600; overflow-wrap: anywhere; }
+.op-historial__nota { overflow-wrap: anywhere; }
+.op-historial__nota--sin { color: var(--op-secundario); font-style: italic; }
+.op-historial__volver svg:where(:not(.os-site, .os-site *)), .op-redir__acciones .op-boton svg:where(:not(.os-site, .os-site *)) { flex: none; }
+.op-historial__acciones { display: flex; justify-content: flex-end; gap: 8px; }
+/* «Ver» y «Volver a esta versión» en una línea; la columna mide lo que miden los dos (lo mismo en todas las filas). */
+.op-historial { --op-historial-acciones: 340px; }
+.op-historial__acciones { width: var(--op-historial-acciones); }
+.op-historial__acciones .op-boton { white-space: nowrap; }
+/* Si la lista es estrecha (panel a menos de unos 1300 px con el menú abierto),
+   los botones bajan a su propia línea y los datos no se aprietan. */
+.op-historial { container-type: inline-size; }
+@container (max-width: 980px) {
+  .op-historial__fila { grid-template-columns: 200px minmax(0, 1fr); }
+  .op-historial__acciones { grid-column: 1 / -1; justify-content: flex-start; width: auto; }
+}
+.op-historial__acciones .op-boton { gap: 6px; }
+.op-panel .op-volver__lista { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.op-panel .op-volver__ver { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 700; color: var(--op-texto); text-decoration: underline; text-underline-offset: 3px; }
+
+.op-redir { list-style: none; margin: 0; padding: 0; border: 1px solid var(--op-borde); border-radius: var(--op-radio); overflow: hidden; }
+.op-redir__cabecera, .op-redir__fila {
+  display: grid; grid-template-columns: minmax(0, 1.3fr) 20px minmax(0, 1.3fr) 110px 150px 220px; align-items: center; gap: 8px 12px;
+}
+.op-redir__cabecera { padding: 0 14px 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--op-secundario); border-bottom: 1px solid var(--op-borde); }
+.op-redir__fila { min-height: 56px; padding: 6px 14px; border-top: 1px solid var(--op-borde); background: var(--op-blanco); }
+.op-redir__fila:first-child { border-top: 0; }
+.op-redir__desde, .op-redir__hacia { min-width: 0; overflow-wrap: anywhere; }
+.op-redir code:where(:not(.os-site, .os-site *)) { font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace; font-size: 14px; color: var(--op-texto); background: #F1F3EE; padding: 2px 6px; border-radius: 6px; }
+.op-redir__etiqueta { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.op-redir__flecha { color: var(--op-secundario); text-align: center; }
+.op-redir__cuando { font-size: 14px; font-variant-numeric: tabular-nums; }
+.op-redir__acciones { display: flex; justify-content: flex-end; }
+.op-redir__sola { font-size: 13px; color: var(--op-secundario); text-align: right; }
+.op-redir__aviso:empty { display: none; }
+.op-redir__aviso .op-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.op-redir__aviso .op-aviso > p:where(:not(.os-site, .os-site *)) { flex: 1 1 280px; margin: 0; }
+.op-redir__nueva { display: grid; gap: 8px; padding: 14px; border-radius: var(--op-radio); background: #F1F3EE; }
+.op-redir__campos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.op-redir__anadir { margin-top: 30px; }
+.op-panel .op-redir__campos .op-ayuda { margin: 0; }
+.op-banda-previa--version { box-shadow: inset 0 -3px 0 var(--op-lima); }
+
 /* Móvil: al final, para no quedar debajo de las reglas generales (ver «Aprendido»). */
 @media (max-width: 900px) {
   .op-barra .op-barra__estado { gap: 8px; }
@@ -1315,6 +1375,21 @@ body.op-con-ayuda { overflow: hidden; }
   .op-modal--publicar .op-publicar__motivo { flex: 1 0 100%; }
   .op-modal--publicar .op-modal__pie .op-boton { flex: 1 1 0; }
   .op-revision__donde { white-space: normal; }
+  /* Historial y Redirecciones: en el móvil, tarjetas (sin desplazarse a los lados). */
+  .op-historial__fila { grid-template-columns: 1fr; }
+  .op-historial__datos { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+  .op-historial__nota { flex: 1 0 100%; }
+  .op-historial__acciones { justify-content: flex-start; flex-wrap: wrap; width: auto; }
+  .op-historial__acciones .op-boton { white-space: normal; }
+  .op-redir__cabecera { display: none; }
+  .op-redir__fila { grid-template-columns: minmax(0, 1fr) auto; padding: 10px 14px; }
+  .op-redir__desde, .op-redir__hacia { grid-column: 1 / -1; }
+  .op-redir__etiqueta { position: static; width: auto; height: auto; overflow: visible; clip: auto; white-space: normal; font-size: 13px; font-weight: 700; color: var(--op-secundario); }
+  .op-redir__flecha { display: none; }
+  .op-redir__acciones { grid-column: 1 / -1; justify-content: flex-start; }
+  .op-redir__sola { text-align: left; }
+  .op-redir__campos { grid-template-columns: 1fr; }
+  .op-redir__anadir { margin-top: 0; justify-self: start; }
 }
 @media (max-width: 600px) {
   /* La ventana ocupa la pantalla y Publicar queda abajo, siempre a mano (tablero J, 9). */

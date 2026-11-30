@@ -39,6 +39,7 @@ export async function leerVersionWeb() {
 export function usePublicacion({ estado, refrescarEstado, leerVersion = leerVersionWeb, intervalo = INTERVALO_VERSION_MS, limite = LIMITE_VERSION_MS, duracion = DURACION_PUBLICADO_MS }) {
   const [fase, setFase] = useState('reposo')
   const [version, setVersion] = useState(null)
+  const [vuelta, setVuelta] = useState(null) // «Volver a esta versión»: la versión que vuelve a la web
   const [hasta, setHasta] = useState(0) // hora (ms) a partir de la que se puede volver a publicar
   const [ahora, setAhora] = useState(() => Date.now())
   const temporizadores = useRef([])
@@ -74,9 +75,10 @@ export function usePublicacion({ estado, refrescarEstado, leerVersion = leerVers
     temporizadores.current.push(setTimeout(mirar, intervalo))
   }, [leerVersion, intervalo, limite, duracion, refrescarEstado])
 
-  /** Después de un POST /publicar correcto. */
-  const empezar = useCallback(({ publicacion, construccion, espera: segundos }) => {
+  /** Después de un POST /publicar correcto (con «vuelta», al volver a una versión). */
+  const empezar = useCallback(({ publicacion, construccion, espera: segundos }, { vuelta: aVersion = null } = {}) => {
     setVersion(publicacion.id)
+    setVuelta(aVersion)
     setHasta(Date.now() + (segundos ?? 120) * 1000)
     refrescarEstado?.()
     // Si Cloudflare no ha aceptado el aviso, la web no va a cambiar: se dice ya.
@@ -94,13 +96,14 @@ export function usePublicacion({ estado, refrescarEstado, leerVersion = leerVers
   const cerrarAviso = useCallback(() => { limpiar(); setFase('reposo') }, [])
   const esperar = useCallback((segundos) => setHasta(Date.now() + segundos * 1000), [])
 
-  return { fase, version, espera, empezar, comprobarOtraVez, cerrarAviso, esperar }
+  return { fase, version, vuelta, espera, empezar, comprobarOtraVez, cerrarAviso, esperar }
 }
 
 /** El chip de estado de la barra superior (tablero J, tiras 1 a 4). */
 export function EstadoPublicacion({ estado, publicacion }) {
   if (publicacion.fase === 'publicando') {
-    return <span className="op-estado op-estado--neutro"><span className="op-giro" aria-hidden="true" /><span className="op-estado__largo">Publicando… la web cambia en 1–3 minutos</span><span className="op-estado__corto" aria-hidden="true">Publicando…</span></span>
+    const que = publicacion.vuelta ? `Publicando la versión ${publicacion.vuelta}…` : 'Publicando…'
+    return <span className="op-estado op-estado--neutro"><span className="op-giro" aria-hidden="true" /><span className="op-estado__largo">{que} la web cambia en 1–3 minutos</span><span className="op-estado__corto" aria-hidden="true">{que}</span></span>
   }
   if (publicacion.fase === 'publicado') {
     return <span className="op-estado op-estado--publicado"><span>Publicado ✓<span className="op-estado__largo"> · versión {publicacion.version}</span></span></span>
@@ -109,6 +112,14 @@ export function EstadoPublicacion({ estado, publicacion }) {
     return <span className="op-estado op-estado--pendiente"><span className="op-estado__largo">La web no está al día</span><span className="op-estado__corto" aria-hidden="true">Sin actualizar</span></span>
   }
   if (!estado) return null
+  // Después de «Volver a esta versión»: la web enseña una versión anterior (tablero J, tira 7).
+  if (estado.no_coincide) {
+    return (
+      <span className="op-estado op-estado--pendiente" title={estado.publicado ? `Última publicación: ${fechaHora(estado.publicado.fecha)}` : undefined}>
+        <span className="op-estado__largo">Lo publicado no coincide con el borrador</span><span className="op-estado__corto" aria-hidden="true">No coincide</span>
+      </span>
+    )
+  }
   const sinPublicar = estado.cambios_sin_publicar
   return (
     <span className={`op-estado op-estado--${sinPublicar ? 'pendiente' : 'publicado'}`} title={estado.publicado ? `Última publicación: ${fechaHora(estado.publicado.fecha)}` : 'Todavía no se ha publicado nunca'}>
@@ -131,7 +142,7 @@ export function BotonPublicar({ estado, publicacion, abierta, alAbrir }) {
   }
   const publicando = publicacion.fase === 'publicando'
   const espera = publicacion.espera
-  const destacado = Boolean(estado?.cambios_sin_publicar) || !estado?.publicado
+  const destacado = Boolean(estado?.cambios_sin_publicar) || Boolean(estado?.no_coincide) || !estado?.publicado
   if (publicando || espera > 0) {
     return (
       <>
@@ -262,6 +273,7 @@ export function resumenCambios(estado) {
   if (c.bloques?.length) partes.push(n(c.bloques.length, 'bloque global', 'bloques globales'))
   if (c.ajustes?.length) partes.push('los ajustes')
   if (c.otros?.length) partes.push(n(c.otros.length, 'cosa más (colores, idiomas, legal, imágenes…)', 'cosas más (colores, idiomas, legal, imágenes…)'))
+  if (estado.no_coincide && (!estado.cambios_sin_publicar || !partes.length)) return 'La web enseña una versión anterior: al publicar, enseñará otra vez el borrador.'
   if (!estado.cambios_sin_publicar || !partes.length) return 'No hay cambios desde la última publicación: se publica lo mismo otra vez.'
   const lista = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} y ${partes[partes.length - 1]}` : partes[0]
   return `Cambios desde la última publicación (${fechaHora(estado.publicado.fecha)}): ${lista}.`

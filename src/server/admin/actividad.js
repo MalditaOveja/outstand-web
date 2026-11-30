@@ -2,14 +2,14 @@
 // administradoras (solo lectura) (especificación §3.0, §3.2 y §3.18).
 //
 //   GET /api/admin/yo                 la persona que ha entrado
-//   GET /api/admin/estado             «Todo publicado» o «Cambios sin publicar», con la lista
+//   GET /api/admin/estado             «Todo publicado», «Cambios sin publicar» o «Lo publicado no coincide con el borrador», con la lista
 //   GET /api/admin/actividad          registro de actividad (audit_log), de 50 en 50
 //   GET /api/admin/administradoras    quién tiene acceso y cuándo entró por última vez
 //
 // Las administradoras se dan de alta y de baja SOLO desde la consola (§13.3,
 // regla 11): aquí no hay ninguna ruta para cambiarlas.
 import { ErrorApi, MENSAJES, ok, enteroDe, leerJson, bool } from './comun.js'
-import { segundosDeEspera } from './publicar.js'
+import { segundosDeEspera, coincideConBorrador, instantaneaActual } from './publicar.js'
 
 export async function yo({ admin, env }) {
   return ok({ email: admin.email, name: admin.name, entorno: env.ENVIRONMENT ?? null })
@@ -43,8 +43,17 @@ export async function estado({ db }) {
              EXISTS (SELECT 1 FROM redirects WHERE updated_at > ?1) AS redirecciones`).bind(desde),
   ])
 
+  // Después de «Volver a esta versión» (§8.3): ¿lo publicado sigue siendo
+  // distinto del borrador? Solo se calcula entonces (compara toda la web).
+  const vuelta = publicado
+    ? (await db.prepare(`SELECT kind FROM deploy_log WHERE snapshot_id = ? ORDER BY id DESC LIMIT 1`).bind(publicado.id).first())?.kind === 'republicar'
+    : false
+  const noCoincide = vuelta ? !(await coincideConBorrador(db, await instantaneaActual(db))) : false
+
   return ok({
     ultimo_cambio: ultimoCambio,
+    // «Lo publicado no coincide con el borrador»: la web enseña una versión anterior.
+    no_coincide: noCoincide,
     // Segundos que faltan para poder publicar otra vez (una cada 2 minutos, §13.2).
     espera_publicar: await segundosDeEspera(db),
     publicado: publicado ? { id: publicado.id, nota: publicado.note, por: publicado.created_by, fecha: publicado.created_at } : null,
@@ -58,7 +67,7 @@ export async function estado({ db }) {
   })
 }
 
-const ENTIDADES = ['pagina', 'seccion', 'bloque', 'ajuste', 'color', 'idioma', 'titular', 'pagina_legal', 'cookie', 'servicio_externo', 'mensaje', 'sesion', 'publicacion']
+const ENTIDADES = ['pagina', 'seccion', 'bloque', 'ajuste', 'color', 'idioma', 'titular', 'pagina_legal', 'cookie', 'servicio_externo', 'mensaje', 'sesion', 'publicacion', 'redireccion']
 const POR_PAGINA = 50
 
 export async function listarActividad({ db, url }) {

@@ -29,7 +29,7 @@ const PRIMEROS_PASOS = [
     opciones: [
       { titulo: 'Barra superior', items: [
         ['Outstand panel', 'Vuelve a Inicio.'],
-        ['Cambios sin publicar · Todo publicado', 'Dice si el borrador tiene cambios que todavía no están en la web. Ver [[borrador-y-publicar]].'],
+        ['Cambios sin publicar · Todo publicado', 'Dice si el borrador tiene cambios que todavía no están en la web. Si se ha vuelto a una versión anterior, dice «Lo publicado no coincide con el borrador». Ver [[borrador-y-publicar]].'],
         ['Publicar', 'Al lado del estado. Abre la revisión y pasa el borrador a la web. En lima si hay cambios. Ver [[borrador-y-publicar#publicar|Publicar]].'],
         ['Editando en ES · EN · CA', 'El idioma en el que escribes los textos. Ver [[idiomas-al-escribir]].'],
         ['Tu nombre', 'Con quién has entrado. En la web real, al lado sale **Salir**.'],
@@ -63,9 +63,10 @@ const PRIMEROS_PASOS = [
       { titulo: 'En la barra superior', items: [
         ['Cambios sin publicar', 'En ámbar: el borrador tiene algo que la web todavía no tiene. En Inicio sale la lista.'],
         ['Todo publicado', 'En verde: la web y el borrador son iguales.'],
+        ['Lo publicado no coincide con el borrador', 'En ámbar, después de **Volver a esta versión**: la web enseña una versión anterior y el borrador sigue como estaba. Se quita al publicar. Ver [[borrador-y-publicar#historial|Historial]].'],
         ['Publicar', 'En lima si hay cambios; sin destacar si está todo publicado (se puede publicar igualmente).'],
         ['Publicar en 1:23', 'Se puede publicar una vez cada 2 minutos: el botón dice cuánto falta.'],
-        ['Publicando…', 'La web se está actualizando. Tarda de 1 a 3 minutos; puedes seguir trabajando.'],
+        ['Publicando…', 'La web se está actualizando. Tarda de 1 a 3 minutos; puedes seguir trabajando. Al volver a una versión dice «Publicando la versión 12…».'],
         ['Publicado ✓', 'La web ya enseña la versión nueva. Al lado, **Ver la web ↗** la abre en otra pestaña.'],
       ] },
       { titulo: 'En la ventana Publicar', items: [
@@ -92,10 +93,13 @@ const PRIMEROS_PASOS = [
         id: 'si-no-se-actualiza', titulo: 'Si la web no se actualiza',
         para: 'Si a los 6 minutos la web sigue sin cambiar, debajo de la barra sale «La web aún no se ha actualizado. Sigue en línea la versión anterior; avisa a Adrián.». La web no se rompe: sigue la de antes. **Comprobar otra vez** vuelve a mirar.',
       },
+      {
+        id: 'historial', titulo: 'Historial y volver a una versión',
+        para: 'Cada publicación queda guardada como una versión, con su fecha, quién la hizo y su nota; se guardan las 30 últimas. En [[ajustes#historial|Ajustes › Historial de publicaciones]], **Ver** enseña cómo era la web en esa versión, y **Volver a esta versión** la pone otra vez en la web. Volver no borra nada: se guarda como una versión nueva, así que siempre puedes volver a la de antes. **El borrador no cambia**: lo que estés preparando sigue ahí, y la barra dice «Lo publicado no coincide con el borrador» hasta que vuelvas a publicar.',
+      },
     ],
-    noDisponible: [{ titulo: 'Historial de publicaciones', texto: 'Cada publicación quedará guardada con su fecha, quién la hizo y su nota, y se podrá volver a cualquiera de las 30 últimas.' }],
     publicar: { llega: ['Todo el borrador: páginas, secciones, menú, pie, colores, textos legales y ajustes.', 'Las direcciones nuevas: si cambias o borras la dirección de una página publicada, la antigua lleva sola a la nueva (o a su página madre), y los enlaces de Google no se rompen.'], noLlega: ['Lo oculto (páginas y secciones).', 'Los idiomas que estén en preparación.'] },
-    relacionado: ['inicio', 'vista-previa', 'guardado-y-deshacer'],
+    relacionado: ['inicio', 'vista-previa', 'guardado-y-deshacer', 'ajustes'],
   },
   {
     clave: 'guardado-y-deshacer', titulo: 'Guardado y deshacer', grupo: 'Primeros pasos',
@@ -712,22 +716,56 @@ const GESTION = [
   },
   {
     clave: 'ajustes', titulo: 'Ajustes', grupo: 'Gestión',
-    palabras: 'general dominio telefono redes seo modulos textos interfaz 404 botones',
-    para: 'Los ajustes generales de la web: nombre, dominio, teléfono, redes, cómo sale en Google, módulos y textos fijos. Nada de esto es secreto: todo puede acabar en la web.',
-    pasos: ['Pulsa **Abrir** en la parte que quieras.', 'Cambia lo que necesites.', 'Pulsa **Guardar**.'],
+    palabras: 'general dominio telefono redes seo modulos textos interfaz 404 botones historial versiones version volver publicaciones redirecciones redireccion direcciones antiguas web antigua',
+    para: 'Los ajustes generales de la web (nombre, dominio, teléfono, redes, cómo sale en Google, módulos y textos fijos), el historial de publicaciones y las redirecciones. Nada de esto es secreto: todo puede acabar en la web.',
+    pasos: ['Pulsa **Abrir** en la parte que quieras.', 'Cambia lo que necesites.', 'Pulsa **Guardar**. En el Historial y en las Redirecciones no hace falta: cada cosa se hace al momento.'],
     opciones: [{ items: [
       ['General', 'Nombre de la web, dominio, teléfono visible y redes sociales.'],
       ['Correo visible', 'El correo que sale en la web.'],
       ['SEO global', 'La plantilla del título de todas las páginas: %s se cambia por el título de cada una (por ejemplo, «%s · Outstand»). Y la imagen para compartir por defecto.'],
       ['Módulos', 'Blog, Trabajos y Newsletter. Al apagar uno, su pantalla desaparece del menú.'],
       ['Textos de la interfaz', 'Botones, errores del formulario, página de «no encontrada», aviso de cookies… en el idioma de «Editando en».'],
+      ['Historial de publicaciones', 'Las 30 últimas versiones publicadas, con **Ver** y **Volver a esta versión**. Ver [[ajustes#historial|más abajo]].'],
+      ['Redirecciones', 'Las direcciones antiguas que llevan a otra página. Ver [[ajustes#redirecciones|más abajo]].'],
     ] }],
-    noDisponible: [
-      { titulo: 'Redirecciones', texto: 'La lista de las direcciones antiguas que llevan a otra página: las que se crean solas al cambiar o borrar una página y las de la web anterior.' },
-      { titulo: 'Historial de publicaciones', texto: 'Cada publicación con su fecha, quién la hizo y su nota, con **Ver** y **Volver a esta versión**.' },
+    partes: [
+      {
+        id: 'historial', titulo: 'Historial de publicaciones',
+        para: 'Cada vez que se publica, la web queda guardada como una versión nueva. La lista enseña las 30 últimas, la más nueva arriba: su número, la fecha, quién publicó y la nota. La que está ahora en la web lleva **En la web**, y la que se publicó al volver atrás lleva **Vuelta a la 9** (la versión de la que viene).',
+        pasos: [
+          'Pulsa **Ver** para ver cómo era la web en esa versión. Se abre en otra pestaña y se puede navegar por todas sus páginas; no cambia nada.',
+          'Si quieres que la web vuelva a estar así, pulsa **Volver a esta versión**.',
+          'La ventana dice quién la publicó y cuándo, y qué va a pasar. Pulsa **Volver a la versión 12** (o **Cancelar**, o {Esc}).',
+          'En la barra sale «Publicando la versión 12…» y, en 1 a 3 minutos, la web la enseña.',
+        ],
+        opciones: [{ items: [
+          ['Ver', 'Abre esa versión en otra pestaña, con una banda arriba que dice qué versión es. **Volver al panel** te trae a este historial.'],
+          ['Volver a esta versión', 'Vuelve a poner esa versión en la web. Se puede deshacer: se guarda como una versión nueva y el historial no se borra, así que puedes volver a la de antes igual.'],
+          ['Volver en 1:23', 'Como Publicar, se puede hacer una vez cada 2 minutos: el botón dice cuánto falta.'],
+          ['El borrador', 'No cambia: lo que estés preparando sigue en el panel, pero no está en la web. La barra dice «Lo publicado no coincide con el borrador» hasta que publiques.'],
+          ['Las direcciones', 'Si una página tenía otra dirección en la versión que se quita, esa dirección lleva sola a la de la versión que vuelve: ningún enlace se rompe.'],
+        ] }],
+      },
+      {
+        id: 'redirecciones', titulo: 'Redirecciones',
+        para: 'Una redirección hace que, al entrar en una dirección antigua, la web lleve sola a otra página, y Google lo entiende. Hay dos tipos: las **automáticas**, que se crean al publicar un cambio de dirección o al borrar u ocultar una página, y las **de a mano**, para las direcciones de la web antigua.',
+        pasos: [
+          'Abre **Redirecciones**. Arriba está la lista: desde qué dirección, a dónde lleva, su tipo y desde cuándo está.',
+          'Para añadir una de la web antigua, escribe la **Dirección antigua** (por ejemplo /servicios-antiguos; también puedes pegar la dirección entera) y en **Lleva a** elige una página de la web.',
+          'Pulsa **Añadir**. Si algo no vale, lo dice debajo del campo.',
+          'Publica para que llegue a la web.',
+        ],
+        opciones: [{ items: [
+          ['Automática', 'La crea la web al publicar. No se puede cambiar ni quitar: se quita sola si su dirección vuelve a ser una página.'],
+          ['A mano', 'Las que añades tú. **Quitar** la quita al momento; el aviso de debajo tiene **Deshacer** por si te equivocas.'],
+          ['Desde cuándo', 'La fecha y la versión que la llevó a la web. «Sin publicar» si todavía no ha llegado.'],
+          ['Lo que no vale', 'Una dirección que ya es una página (aunque esté oculta), las del panel, Inicio, una que lleva a sí misma o una que ya tiene redirección. Y solo se puede llevar a una página que esté en la web.'],
+          ['Sin cadenas', 'Si otra redirección llegaba a la dirección que añades, pasa a llevar directa a su destino final. Al publicar, la web también acorta las automáticas: si /a lleva a /b y /b a /c, /a lleva directa a /c.'],
+        ] }],
+      },
     ],
-    publicar: { llega: ['Todo lo de Ajustes.'], noLlega: ['Los módulos apagados.'] },
-    relacionado: ['newsletter', 'cookies'],
+    publicar: { llega: ['Todo lo de Ajustes.', 'Las redirecciones de a mano que hayas añadido o quitado.'], noLlega: ['Los módulos apagados.', 'El historial: es solo del panel.'] },
+    relacionado: ['borrador-y-publicar', 'paginas', 'newsletter', 'cookies'],
   },
   {
     clave: 'seguridad', titulo: 'Seguridad', grupo: 'Gestión',

@@ -62,6 +62,11 @@ const EJEMPLOS = {
   'PUT /media/:id': async () => ['/media/mlibre', { updated_at: await ver('media', 'id', 'mlibre'), alt: { es: 'Una imagen' } }],
   'DELETE /media/:id': async () => ['/media/mlibre', undefined],
   'POST /publicar': async () => ['/publicar', { confirmar_avisos: true, nota: 'Prueba' }],
+  'POST /redirecciones': async () => ['/redirecciones', { desde: '/servicios-antiguos', hacia: '/stands' }],
+  'DELETE /redirecciones/:id': async () => {
+    await env.DB.prepare(`INSERT INTO redirects (id, from_path, to_path, auto) VALUES ('red_a_mano', '/vieja', '/stands', 0)`).run()
+    return ['/redirecciones/red_a_mano', {}]
+  },
 }
 
 const ESCRITURAS = RUTAS.filter(([m]) => m !== 'GET').map(([m, p]) => `${m} ${p}`)

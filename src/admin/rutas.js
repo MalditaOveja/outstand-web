@@ -97,6 +97,11 @@ export function leerRuta(pathname, search = '') {
   if (partes.length > 1) return { pantalla: 'no_encontrada', params: {} }
   const p = POR_RUTA.get(primera)
   if (!p || p.ruta === '') return { pantalla: 'no_encontrada', params: {} }
+  // Ajustes con el Historial o las Redirecciones abiertos (desde la vista previa de una versión).
+  if (p.clave === 'ajustes') {
+    const abrir = consulta.get('abrir')
+    if (abrir === 'historial' || abrir === 'redirecciones') return { pantalla: 'ajustes', params: { abrir } }
+  }
   // Medios con una imagen ya abierta («Editar en Medios» desde «Cambiar imagen»).
   if (p.clave === 'medios') {
     const imagen = consulta.get('imagen')
@@ -117,6 +122,7 @@ export function rutaDe(pantalla, params = {}) {
     return `${BASE}/paginas/${encodeURIComponent(params.id)}${pestana}${seccion}`
   }
   if (pantalla === 'bloque') return `${BASE}/bloques/${encodeURIComponent(params.id)}`
+  if (pantalla === 'ajustes' && params.abrir) return `${BASE}/ajustes?abrir=${encodeURIComponent(params.abrir)}`
   if (pantalla === 'medios' && params.imagen) return `${BASE}/medios?imagen=${encodeURIComponent(params.imagen)}`
   if (pantalla === 'manual') {
     const q = params.buscar ? `?buscar=${encodeURIComponent(params.buscar)}` : ''
@@ -165,4 +171,23 @@ export function rutaVistaPrevia(ruta = '/') {
   const idioma = IDIOMAS_VISTA.includes(partes[0]) && partes[0] !== 'es' ? partes.shift() : 'es'
   const destino = [BASE_VISTA_PREVIA, idioma, ...partes].join('/')
   return ancla ? `${destino}#${ancla}` : destino
+}
+
+// ── Vista previa de una versión publicada (Historial › Ver, §8.2) ────
+// /admin/vista-previa/version/12/es/stands: la misma vista, con los datos de esa
+// versión. «version» no puede ser la dirección de una página (está reservada).
+const RE_VERSION = /^[1-9][0-9]{0,11}$/
+
+/**
+ * 'version/12/es/stands' → { version: 12, resto: 'es/stands' }; sin versión → { version: null, resto }.
+ */
+export function leerVersionVistaPrevia(resto = '') {
+  const partes = String(resto ?? '').split('/').filter(Boolean)
+  if (partes[0] !== 'version' || !RE_VERSION.test(partes[1] ?? '')) return { version: null, resto: partes.join('/') }
+  return { version: Number(partes[1]), resto: partes.slice(2).join('/') }
+}
+
+/** Dirección de la vista previa de una versión: (12, '/stands') → '/admin/vista-previa/version/12/es/stands'. */
+export function rutaVistaPreviaVersion(version, ruta = '/') {
+  return rutaVistaPrevia(ruta).replace(`${BASE_VISTA_PREVIA}/`, `${BASE_VISTA_PREVIA}/version/${version}/`)
 }

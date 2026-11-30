@@ -14,7 +14,12 @@
 //     actual, guarda sus partes, actualiza las redirecciones, borra las que
 //     pasen de 30 y deja su línea en deploy_log y en audit_log.
 //     Con «from» («Volver a esta versión»): copia aquella instantánea como
-//     nueva actual; el borrador y las redirecciones no cambian.
+//     nueva actual; el borrador y la tabla de redirecciones no cambian. La copia
+//     lleva además las 301 de las direcciones que desaparecen de la web (las de
+//     la versión que se quita), para que nada dé 404.
+//  5. coincideConBorrador: después de volver a una versión, si lo publicado
+//     es igual al borrador (GET /estado lo usa para «Lo publicado no coincide
+//     con el borrador», §8.3).
 //  4. Avisa a Cloudflare para que genere la web (Deploy Hook). En local lo
 //     recibe scripts/dev-local.mjs, que hace de Cloudflare.
 import { ErrorApi, MENSAJES, ok, soloClaves, ejecutarLote, leerJson, bool } from './comun.js'
@@ -92,16 +97,18 @@ export async function publicar({ db, env, cuerpo, admin }) {
   let tipo
   if (desde !== undefined) {
     // «Volver a esta versión»: copia aquella instantánea como nueva actual (§8.3).
-    const vieja = await db.prepare(`SELECT id, parts_count FROM site_snapshots WHERE id = ?`).bind(desde).first()
+    const [vieja, actual] = await Promise.all([instantaneaActual(db, desde), instantaneaActual(db)])
     if (!vieja) throw new ErrorApi(404, 'Esa versión ya no está en el historial.')
     tipo = 'republicar'
     detalle = { desde, nota: nota.trim() }
+    const redirecciones = redireccionesAlVolver(actual?.partes, vieja.partes)
     sentencias = [
       guardaEspera(db),
       db.prepare(`UPDATE site_snapshots SET is_current = 0 WHERE is_current = 1`),
       db.prepare(`INSERT INTO site_snapshots (is_current, note, parts_count, created_by) VALUES (1, ?, ?, ?)`)
-        .bind(nota.trim() || `Vuelta a la versión ${desde}`, vieja.parts_count, admin.email),
-      db.prepare(`INSERT INTO snapshot_parts (snapshot_id, part_key, data) SELECT ${ID_NUEVA}, part_key, data FROM snapshot_parts WHERE snapshot_id = ?`).bind(desde),
+        .bind(nota.trim() || `Vuelta a la versión ${desde}`, Object.keys({ ...vieja.partes, redirects: 1 }).length, admin.email),
+      db.prepare(`INSERT INTO snapshot_parts (snapshot_id, part_key, data) SELECT ${ID_NUEVA}, part_key, data FROM snapshot_parts WHERE snapshot_id = ? AND part_key <> 'redirects'`).bind(desde),
+      db.prepare(`INSERT INTO snapshot_parts (snapshot_id, part_key, data) VALUES (${ID_NUEVA}, 'redirects', ?)`).bind(JSON.stringify(redirecciones)),
     ]
   } else {
     const { filas, servicios } = await leerBorrador(db)
@@ -170,6 +177,55 @@ export async function publicar({ db, env, cuerpo, admin }) {
     construccion,
     espera: ESPERA_SEGUNDOS,
   })
+}
+
+/**
+ * Las redirecciones de la versión a la que se vuelve, más las 301 de las
+ * direcciones de la versión que se quita y que dejan de existir (y las que ya
+ * tenía la web). Cadenas acortadas y sin bucles (shared/redirecciones.js).
+ * @returns {Array<{ from, to, status }>}  como la parte «redirects»
+ */
+export function redireccionesAlVolver(partesActuales, partesViejas) {
+  const vieja = sitioDeInstantanea(partesViejas ?? {})
+  const actual = partesActuales ? sitioDeInstantanea(partesActuales) : null
+  // Las de la web de ahora y, encima, las de la versión que vuelve.
+  const existentes = new Map()
+  for (const r of [...(actual?.redirecciones ?? []), ...vieja.redirecciones]) {
+    existentes.set(r.from, { from_path: r.from, to_path: r.to, status: r.status ?? 301, auto: true })
+  }
+  const lista = calcularRedirecciones({
+    antes: actual ? direcciones(actual) : {},
+    despues: direcciones(vieja),
+    activos: idiomasActivos(vieja),
+    existentes: [...existentes.values()],
+    inicio: paginaInicio(vieja)?.id,
+  })
+  return lista.map((r) => ({ from: r.from_path, to: r.to_path, status: r.status ?? 301 }))
+}
+
+/** Un valor como texto con las claves ordenadas (para comparar partes). */
+function canonico(v) {
+  if (Array.isArray(v)) return `[${v.map(canonico).join(',')}]`
+  if (v && typeof v === 'object') {
+    return `{${Object.keys(v).filter((k) => v[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canonico(v[k])}`).join(',')}}`
+  }
+  return JSON.stringify(v ?? null)
+}
+
+/**
+ * ¿Lo publicado es igual a lo que se publicaría ahora con el borrador?
+ * Se compara todo menos las redirecciones (al volver a una versión, la copia
+ * lleva 301 de más que el borrador no tiene, y no cambian lo que se ve).
+ */
+export async function coincideConBorrador(db, actual) {
+  if (!actual) return false
+  const { filas, servicios } = await leerBorrador(db)
+  const nuevas = JSON.parse(JSON.stringify(partesInstantanea(sitioPublicable(construirSitio(filas), { servicios }))))
+  const claves = (o) => Object.keys(o ?? {}).filter((k) => k !== 'redirects').sort()
+  const a = claves(actual.partes)
+  const b = claves(nuevas)
+  if (a.length !== b.length || a.some((k, i) => k !== b[i])) return false
+  return a.every((k) => canonico(actual.partes[k]) === canonico(nuevas[k]))
 }
 
 function esperaError(segundos) {

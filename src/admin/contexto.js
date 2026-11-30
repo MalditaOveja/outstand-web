@@ -10,3 +10,12 @@ export function usePanel() {
   if (!c) throw new Error('usePanel fuera del panel')
   return c
 }
+
+// La publicación en curso (fase, versión, espera de 2 minutos y «empezar»),
+// aparte del resto: cambia cada segundo mientras dura la espera y así solo se
+// vuelven a dibujar las pantallas que la usan (Ajustes › Historial).
+export const ContextoPublicacion = createContext(null)
+
+export function usePublicacionPanel() {
+  return useContext(ContextoPublicacion) ?? { fase: 'reposo', espera: 0, version: null, vuelta: null, empezar: () => {} }
+}

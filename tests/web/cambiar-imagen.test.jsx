@@ -50,7 +50,7 @@ let cliente
 let referencias
 
 /** La ventana abierta desde un botón, con el valor en un estado (como el formulario). */
-function Arnes({ campo, inicial, proporciones, donde }) {
+function Arnes({ campo, inicial, proporciones, donde, pausaTeclas = 30 }) {
   const [valor, setValor] = useState(inicial)
   const [abierta, setAbierta] = useState(false)
   const contexto = useMemo(() => ({ cliente, idioma: 'es', navegar: () => {}, registrarSalida: () => {}, nombres: {}, yo: { email: 'dev@outstand.local' } }), [])
@@ -60,7 +60,7 @@ function Arnes({ campo, inicial, proporciones, donde }) {
         <button type="button" id="abrir" onClick={() => setAbierta(true)}>Cambiar imagen</button>
         <output id="valor">{JSON.stringify(valor ?? null)}</output>
         {abierta ? (
-          <CambiarImagen campo={campo} valor={valor} proporciones={proporciones} donde={donde} referencias={referencias} idioma="es" pausaTeclas={30}
+          <CambiarImagen campo={campo} valor={valor} proporciones={proporciones} donde={donde} referencias={referencias} idioma="es" pausaTeclas={pausaTeclas}
             alCambiar={(v, o) => { cambios.push({ v, o }); setValor(v) }}
             alCerrar={() => { cerrada++; setAbierta(false) }} />
         ) : null}
@@ -87,11 +87,19 @@ async function tecla(el, key, { shift = false, arriba = true } = {}) {
 }
 const puntero = (el, tipo, x, y) => act(async () => { el.dispatchEvent(new window.PointerEvent(tipo, { bubbles: true, cancelable: true, button: 0, pointerId: 1, clientX: x, clientY: y })) })
 const dormir = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms)) })
+/** Espera por tiempo (Date.now, no por vueltas) hasta que se cumpla la condición. */
+async function esperarHasta(condicion, ms = 3000) {
+  const fin = Date.now() + ms
+  while (!condicion()) {
+    if (Date.now() > fin) throw new Error('No ha llegado a tiempo')
+    await dormir(20)
+  }
+}
 
-async function abrir({ campo = GALERIA, inicial = { media: 'natura', x: 50, y: 50, zoom: 1, decorativa: false }, proporciones = proporcionesDe({ tipo: 'galeria', design: { columnas: 3, proporcion: 'libre' } }), donde = 'Stands › 2. Galería › Imagen 1 de 3' } = {}) {
+async function abrir({ campo = GALERIA, inicial = { media: 'natura', x: 50, y: 50, zoom: 1, decorativa: false }, proporciones = proporcionesDe({ tipo: 'galeria', design: { columnas: 3, proporcion: 'libre' } }), donde = 'Stands › 2. Galería › Imagen 1 de 3', pausaTeclas } = {}) {
   await act(async () => {
     raiz = createRoot(document.getElementById('raiz'))
-    raiz.render(<Arnes campo={campo} inicial={inicial} proporciones={proporciones} donde={donde} />)
+    raiz.render(<Arnes campo={campo} inicial={inicial} proporciones={proporciones} donde={donde} pausaTeclas={pausaTeclas} />)
   })
   $('#abrir').focus()
   await clic($('#abrir'))
@@ -212,20 +220,23 @@ describe('Paso 2: encuadre', () => {
     expect($('.op-cambiar__foco').getAttribute('aria-label')).toMatch(/^Punto focal: 70 % horizontal, 35 % vertical/)
   })
   it('con el teclado: las flechas mueven el punto (Mayús, de 10 en 10); las pulsaciones seguidas son UN paso', async () => {
-    await abrir()
+    // Pausa larga (400 ms): en Windows, con todas las pruebas a la vez, entre dos
+    // pulsaciones pueden pasar más de 40 ms y el paso se cerraba antes de tiempo.
+    const PAUSA = 400
+    await abrir({ pausaTeclas: PAUSA })
     const foco = $('.op-cambiar__foco')
     await tecla(foco, 'ArrowRight')
     await tecla(foco, 'ArrowRight')
     await tecla(foco, 'ArrowRight')
     expect(cambios).toEqual([]) // sigue pulsando: todavía no hay paso
     expect($('.op-cambiar__foco').style.left).toBe('53%')
-    await dormir(60)
+    await esperarHasta(() => cambios.length === 1)
     expect(cambios).toEqual([{ v: { media: 'natura', x: 53, y: 50, zoom: 1, decorativa: false }, o: { etiqueta: 'Mover el punto focal', paso: true } }])
     await tecla(foco, 'ArrowDown', { shift: true })
-    await dormir(60)
+    await esperarHasta(() => cambios.length === 2)
     expect(cambios.at(-1).v).toMatchObject({ x: 53, y: 60 })
     await tecla(foco, '+')
-    await dormir(60)
+    await esperarHasta(() => cambios.length === 3)
     expect(cambios.at(-1).v.zoom).toBe(1.05)
     expect(cambios.at(-1).o.etiqueta).toBe('Cambiar el zoom')
     await tecla(foco, 'Home')

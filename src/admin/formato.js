@@ -10,6 +10,35 @@ export function fechaHora(iso) {
   return new Intl.DateTimeFormat('es-ES', { dateStyle: 'short', timeStyle: 'short', timeZone: ZONA }).format(d)
 }
 
+const partesFecha = (d) => Object.fromEntries(new Intl.DateTimeFormat('es-ES', {
+  year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: ZONA,
+}).formatToParts(d).map((p) => [p.type, p.value]))
+
+/**
+ * Fecha corta para listas (hora de España): «Hoy, 18:42», «Ayer, 09:05»,
+ * «28/11, 17:05» y, de otro año, «28/11/2025, 17:05».
+ * Con conDe: «hoy a las 18:42», «el 28/11 a las 17:05» (para una frase).
+ */
+export function fechaCorta(iso, { conDe = false, ahora = new Date() } = {}) {
+  if (!iso) return '—'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return '—'
+  const f = partesFecha(d)
+  const hoy = partesFecha(ahora)
+  const ayer = partesFecha(new Date(ahora.getTime() - 86_400_000))
+  const hora = `${f.hour}:${f.minute}`
+  const mismoDia = (x) => x.year === f.year && x.month === f.month && x.day === f.day
+  const dia = f.year === hoy.year ? `${f.day}/${f.month}` : `${f.day}/${f.month}/${f.year}`
+  if (conDe) {
+    if (mismoDia(hoy)) return `hoy a las ${hora}`
+    if (mismoDia(ayer)) return `ayer a las ${hora}`
+    return `el ${dia} a las ${hora}`
+  }
+  if (mismoDia(hoy)) return `Hoy, ${hora}`
+  if (mismoDia(ayer)) return `Ayer, ${hora}`
+  return `${dia}, ${hora}`
+}
+
 /** «27 nov 2026». */
 export function fecha(iso) {
   if (!iso) return '—'
@@ -42,6 +71,7 @@ export const ENTIDADES = {
   pagina: 'una página', seccion: 'una sección', bloque: 'un bloque global', ajuste: 'un ajuste', color: 'un color',
   idioma: 'un idioma', titular: 'un titular', pagina_legal: 'una página legal', cookie: 'una cookie',
   servicio_externo: 'un servicio externo', mensaje: 'un mensaje', medio: 'una imagen', sesion: '',
+  publicacion: 'la web', redireccion: 'una redirección',
 }
 
 /** «Silvana cambió una sección» */

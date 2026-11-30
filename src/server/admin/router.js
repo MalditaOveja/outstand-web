@@ -19,6 +19,8 @@ import * as blog from './blog.js'
 import * as medios from './medios.js'
 import * as vistaPrevia from './vista-previa.js'
 import * as publicar from './publicar.js'
+import * as historial from './historial.js'
+import * as redirecciones from './redirecciones.js'
 
 const PARAMETROS = {
   id: /^[a-z0-9_]{1,64}$/,
@@ -91,6 +93,13 @@ export const RUTAS = [
   // Publicar (§8.3 y §8.4).
   ['GET', '/revision', publicar.revision],
   ['POST', '/publicar', publicar.publicar],
+  // Historial de publicaciones (solo lectura; volver a una versión es POST /publicar con «from»).
+  ['GET', '/historial', historial.listar],
+  ['GET', '/historial/:id', historial.leer],
+  // Redirecciones: las de a mano se añaden y se quitan; las automáticas no se tocan.
+  ['GET', '/redirecciones', redirecciones.listar],
+  ['POST', '/redirecciones', redirecciones.crear],
+  ['DELETE', '/redirecciones/:id', redirecciones.borrar],
 
   ['GET', '/mensajes', mensajes.listar],
   ['PUT', '/mensajes/:id', mensajes.marcar],
